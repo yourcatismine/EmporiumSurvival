@@ -1,0 +1,6 @@
+name: EmporiumSurvival
+version: 1.0.0
+main: com.emporium.survival.EmporiumSurvival
+api-version: 1.21
+authors: [h2ph]
+description: Stacks ground items within a configurable radius globally.
