@@ -2,6 +2,8 @@ package com.emporium.survival;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
@@ -54,12 +56,16 @@ public class ExtremePlusManager implements Listener {
             EntityType.HUSK
     );
 
-        // Auto-clean config
-        private boolean autoCleanEnabled = true;
-        private int totalMobCap = 1000;
-        private int perMobTypeCap = 500;
-        private int cleanupIntervalTicks = 200;
-        private boolean logRemovals = false;
+    // Auto-clean config
+    private boolean autoCleanEnabled = true;
+    private int totalMobCap = 1000;
+    private int perMobTypeCap = 500;
+    private int cleanupIntervalTicks = 200;
+    private boolean logRemovals = false;
+
+    // Vanilla-like spawn rules and ignored worlds
+    private boolean useVanillaRules = true;
+    private final List<String> ignoredWorldNames = new ArrayList<>();
 
     public ExtremePlusManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -113,6 +119,9 @@ public class ExtremePlusManager implements Listener {
         perMobTypeCap = plugin.getConfig().getInt("settings.extreme-plus.performance.spawn.auto-clean.per-mob-type-cap", perMobTypeCap);
         cleanupIntervalTicks = plugin.getConfig().getInt("settings.extreme-plus.performance.spawn.auto-clean.cleanup-interval-ticks", cleanupIntervalTicks);
         logRemovals = plugin.getConfig().getBoolean("settings.extreme-plus.performance.spawn.auto-clean.log-removals", logRemovals);
+        useVanillaRules = plugin.getConfig().getBoolean("settings.extreme-plus.use-vanilla-rules", true);
+        ignoredWorldNames.clear();
+        ignoredWorldNames.addAll(plugin.getConfig().getStringList("settings.extreme-plus.ignored-worlds"));
     }
 
     @EventHandler
@@ -170,10 +179,17 @@ public class ExtremePlusManager implements Listener {
                     Chunk chunk = world.getChunkAt(x >> 4, z >> 4);
                     if (!chunk.isLoaded()) continue;
 
+                    // Skip spawn in ignored worlds
+                    if (ignoredWorldNames.contains(world.getName())) continue;
+
                     // Pick a random hostile mob
                     EntityType toSpawn = hostileMobs.get(random.nextInt(hostileMobs.size()));
+
+                    // If using vanilla-like rules, validate spawn location
+                    if (useVanillaRules && !canSpawnAt(world, x, y, z, toSpawn)) continue;
+
                     try {
-                        world.spawnEntity(new org.bukkit.Location(world, x + 0.5, y, z + 0.5), toSpawn);
+                        world.spawnEntity(new Location(world, x + 0.5, y, z + 0.5), toSpawn);
                         extraSpawnBudget--;
                         // record that we performed a spawn for this world (enforce cooldown)
                         lastSpawnMillis.put(world, System.currentTimeMillis());
@@ -188,6 +204,38 @@ public class ExtremePlusManager implements Listener {
     private boolean isNightTime(long time) {
         // Basic check for night, ignoring night-length-multiplier for now.
         return time >= 13000L && time <= 23000L;
+    }
+
+    private boolean canSpawnAt(World world, int x, int y, int z, EntityType type) {
+        // Basic vanilla-like checks:
+        // - block below must be solid (not air, not water) for most mob types
+        // - spawn block must be air
+        // - light level must be low enough for hostile mobs
+        // - handle water mobs (DROWNED) specifically
+
+        if (y <= 1 || y > world.getMaxHeight() - 2) return false;
+
+        Material below = world.getBlockAt(x, y - 1, z).getType();
+        Material at = world.getBlockAt(x, y, z).getType();
+
+        // Drowned prefer water
+        if (type == EntityType.DROWNED) {
+            // require water at spawn position
+            String atName = at.name();
+            return atName.contains("WATER") || at == Material.BUBBLE_COLUMN;
+        }
+
+        // Do not spawn inside blocks
+        if (!at.isAir()) return false;
+
+        // Requires solid block below (not leaves or air or liquids)
+        if (!below.isSolid()) return false;
+
+        // Light level check (hostile mobs need low light)
+        int light = world.getBlockAt(x, y, z).getLightLevel();
+        if (light > 7) return false;
+
+        return true;
     }
 
     /**

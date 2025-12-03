@@ -191,6 +191,15 @@ settings:
     # when night starts (hint for a later implementation).
     night-spawn-bonus-per-player: 4
 
+    # When true, the extra-spawn logic will try to follow vanilla-like spawn
+    # rules (light level, solid ground, air above). This is an approximation
+    # and helps prevent spawning mobs in invalid positions.
+    use-vanilla-rules: true
+
+    # Worlds to ignore for EXTREME_PLUS extra spawning (by world name).
+    # Example: ['world_nether', 'hub']
+    ignored-worlds: [spawn]
+
     # PERFORMANCE GUARDS: settings to limit CPU / tick work and avoid low TPS.
     # The plugin should read these and apply safeguards (throttle or disable
     # heavy features) when necessary. Reasonable defaults are chosen to favor
