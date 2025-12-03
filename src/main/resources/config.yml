@@ -27,6 +27,34 @@ settings:
   # - EXTREME_PLUS: extremely hard gameplay (most severe effects)
   difficulty: EXTREME_PLUS
 
+  # Seed anti-cracker: prevents players from obtaining the world seed using
+  # client exploits or by running /seed. Configure worlds to protect and the
+  # action to take when an attempt is detected.
+  seed-anti-cracker:
+    # Enable the anti-cracker feature
+    enabled: true
+    # Worlds to protect (exact world names). Empty list = protect in all worlds.
+    worlds: [world, world_nether, world_the_end]
+    # Action to take when a non-op player attempts to use /seed: cancel, kick, ban, spoof
+    # - cancel: block and send message
+    # - kick: kick player
+    # - ban: ban player
+    # - spoof: send a fake/spoof seed to the player (does not reveal real seed)
+    action: ban
+    # If action is 'ban', this controls duration in minutes. 0 = permanent
+    ban-duration-minutes: 0
+    ban-reason: "Attempted to obtain world seed"
+    # Message shown when command is blocked (or used as kick message)
+    kick-message: "You are not allowed to use that command."
+    # Spoof options: used when action == spoof
+    spoof:
+      # Mode: 'random' generates a random long-like seed, 'static' uses a configured value
+      mode: random
+      # If mode == static, this string will be returned as the fake seed
+      static-seed: "69"
+      # Message format shown to the player. Use {seed} as placeholder.
+      message-format: "World seed: {seed}"
+
   # Settings that only apply when `difficulty: EXTREME_PLUS` is selected.
   # These are intended to make survival much harder: more mobs, higher damage,
   # faster hunger, longer nights, and (optionally) mobs can break doors/blocks

@@ -32,6 +32,11 @@ public class EmporiumSurvival extends JavaPlugin {
             new ExtremePlusManager(this);
         }
 
+        // Seed anti-cracker (block /seed usage in configured worlds)
+        if (getConfig().getBoolean("settings.seed-anti-cracker.enabled", false)) {
+            new SeedAntiCracker(this);
+        }
+
         getLogger().info("EmporiumSurvival has been enabled!");
         getLogger().info("Item Stacking Radius: " + mergeRadius);
 
