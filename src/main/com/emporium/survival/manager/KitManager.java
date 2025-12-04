@@ -1,5 +1,6 @@
-package com.emporium.survival;
+package com.emporium.survival.manager;
 
+import com.emporium.survival.EmporiumSurvival;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.Material;
@@ -53,7 +54,6 @@ public class KitManager {
             for (String key : kitCfg.getConfigurationSection("others").getKeys(false)) {
                 int amount = kitCfg.getInt("others." + key, 1);
                 String matName = kitCfg.getString("others." + key + "-material", key.toUpperCase());
-                // Backwards-compatible: if value is a number, try to map key name
                 Material m = Material.matchMaterial(matName);
                 if (m == null) m = Material.matchMaterial(key.toUpperCase());
                 if (m != null) returnKit.add(new ItemStack(m, Math.max(1, amount)));
@@ -81,7 +81,6 @@ public class KitManager {
             ItemStack clone = is.clone();
             Material type = clone.getType();
 
-            // Equip armor into proper slots if possible
             if (type.name().endsWith("_HELMET")) {
                 if (inv.getHelmet() == null || inv.getHelmet().getType().isAir()) {
                     inv.setHelmet(clone);
@@ -104,7 +103,6 @@ public class KitManager {
                 }
             }
 
-            // Default: add to inventory (if armor slot was occupied or not armor)
             inv.addItem(clone);
         }
 

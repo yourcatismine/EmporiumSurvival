@@ -1,321 +1,59 @@
-# EmporiumSurvival Configuration
+# EmporiumSurvival Configuration (cleaned)
 
 settings:
-  # The radius in blocks to search for items to stack.
-  # If an item is within this distance of another similar item, they will merge.
+  # Item stacking
   merge-radius: 5
-
-  # How often (in ticks) the server checks for items to stack.
-  # 20 ticks = 1 second.
-  # Lower values = smoother stacking but higher server load.
-  # Higher values = better performance but items sit separate longer.
-  check-interval-ticks: 40
-
-  # Print messages to console when items merge? (Useful for testing)
+  check-interval-ticks: 10
   debug: false
-  # When enabled, players who die without a bed spawn will be returned to
-  # the configured world (or world's spawn) and given a small loot kit.
+
+  # Return-on-death: if player has no bed spawn, return them and give kit
   return-on-death:
-    # Enable the return-and-kit behavior
     enabled: true
-    # World name to return players to. If empty or missing, server default world
-    # will be used. Set this to the world name you want (e.g. 'world').
     world: spawn
-    # Optional custom location to use instead of the world's spawn. If set,
-    # the plugin will use these coordinates for respawn.
     #location:
     #  x: 0.0
     #  y: 64.0
     #  z: 0.0
     #  yaw: 0.0
     #  pitch: 0.0
-  # Server difficulty options: EASY, NORMAL, HARD, VERY_HARD, EXTREME, EXTREME_PLUS
-  # NOTE: This `difficulty` setting controls SURVIVAL GAMEPLAY (for example:
-  # player damage taken, mob health on spawn, natural regeneration, and mob drops).
-  # It DOES NOT control item stacking logic. Item stacking is governed by the
-  # merge-radius and check-interval-ticks values above.
-  #
-  # - EASY: more forgiving gameplay (lower damage, easier mobs, more drops)
-  # - NORMAL: default gameplay
-  # - HARD: tougher gameplay (higher damage, stronger mobs, fewer drops)
-  # - VERY_HARD: significantly tougher than HARD
-  # - EXTREME: very hard gameplay
-  # - EXTREME_PLUS: extremely hard gameplay (most severe effects)
-  difficulty: EXTREME_PLUS
 
-  # Seed anti-cracker: prevents players from obtaining the world seed using
-  # client exploits or by running /seed. Configure worlds to protect and the
-  # action to take when an attempt is detected.
+  # Random teleport (/rtp) settings
+  rtp:
+    world: "world"
+    min-x: -1000.0
+    min-y: 64.0
+    min-z: -1000.0
+    max-x: 1000.0
+    max-y: 150.0
+    max-z: 1000.0
+    protection-seconds: 20
+    ignore-blocks:
+      - WATER
+      - LAVA
+      - POWDER_SNOW
+      - WATER_CAULDRON
+      - LAVA_CAULDRON
+    search-attempts: 20
+    # queue message can be customized; use & color codes
+    queue-message: "&7ꜰɪɴᴅɪɴɢ ѕᴀꜰᴇ ʟᴏᴄᴀᴛɪᴏɴѕ ǫᴜᴇᴜᴇ &b#{position}"
+    title:
+      # Main title shown after teleport (supports & color codes)
+      title: "&cɢᴏᴏᴅʟᴜᴄᴋ"
+      # Subtitle; {biome} will be replaced with the landing biome name
+      subtitle: "{biome} | &aᴏᴠᴇʀᴡᴏʀʟᴅ"
+      # Sound to play when teleport completes. Use namespaced form or vanilla
+      # (example: "minecraft:entity.zombified_piglin.death"). If invalid, sound is skipped.
+      sound: "minecraft:entity.zombified_piglin.death"
+
+  # Seed anti-cracker
   seed-anti-cracker:
-    # Enable the anti-cracker feature
     enabled: true
-    # Worlds to protect (exact world names). Empty list = protect in all worlds.
     worlds: [world, world_nether, world_the_end]
-    # Action to take when a non-op player attempts to use /seed: cancel, kick, ban, spoof
-    # - cancel: block and send message
-    # - kick: kick player
-    # - ban: ban player
-    # - spoof: send a fake/spoof seed to the player (does not reveal real seed)
     action: ban
-    # If action is 'ban', this controls duration in minutes. 0 = permanent
     ban-duration-minutes: 0
     ban-reason: "Attempted to obtain world seed"
-    # Message shown when command is blocked (or used as kick message)
     kick-message: "You are not allowed to use that command."
-    # Spoof options: used when action == spoof
     spoof:
-      # Mode: 'random' generates a random long-like seed, 'static' uses a configured value
       mode: random
-      # If mode == static, this string will be returned as the fake seed
       static-seed: "69"
-      # Message format shown to the player. Use {seed} as placeholder.
       message-format: "World seed: {seed}"
-
-  # Settings that only apply when `difficulty: EXTREME_PLUS` is selected.
-  # These are intended to make survival much harder: more mobs, higher damage,
-  # faster hunger, longer nights, and (optionally) mobs can break doors/blocks
-  # slowly if players try to barricade themselves.
-  extreme-plus:
-    # Multiply the natural spawn attempts / custom spawn logic by this value.
-    # Note: Plugin code must read this value to apply increased spawns.
-    spawn-multiplier: 3.0
-
-    # Extra damage multiplier applied to mob attacks (in addition to general
-    # player damage multiplier already present). Values >1 increase damage.
-    mob-damage-multiplier: 2.5
-
-    # Multiplier for how fast players become hungry. Values >1 increase hunger
-    # exhaustion rate (faster hunger drain).
-    hunger-exhaustion-multiplier: 2.0
-
-    # Multiplier applied to night length. 1.0 = default, >1 means night lasts
-    # longer proportionally. Plugin must apply this to world time progression
-    # or schedule sunrise accordingly.
-    night-length-multiplier: 2.5
-
-    # How "smart" mobs become. This is a hint value (0-3). Plugin logic can
-    # use this to enable pathfinding, block-targeting, or door-aware behavior.
-    # 0 = normal, 1 = slightly smarter, 2 = much smarter, 3 = very smart
-    mob-smartness-level: 3
-
-    # Skeleton-specific tuning: increase skeleton bow accuracy and aiming.
-    # These values are applied only when `difficulty: EXTREME_PLUS` is active.
-    # The plugin must read and apply them (e.g. reduce projectile spread,
-    # lead targets, and increase aim update rate).
-    skeletons:
-      # Multiplier applied to skeleton aim accuracy. Values >1 make skeletons
-      # more accurate (reduce inaccuracy/spread). 1.0 = vanilla accuracy.
-      accuracy-multiplier: 2.0
-
-      # If true, skeletons will attempt to lead moving targets (predictive
-      # aiming) using `aim-leading-factor` to scale how much leading is used.
-      predict-player-movement: true
-
-      # 0.0 = no leading, 1.0 = full predictive leading. Tweak to avoid
-      # overshooting; values around 0.5-0.9 are usually reasonable.
-      aim-leading-factor: 0.8
-
-      # Increase how quickly skeletons update/track their target (higher =>
-      # more responsive aiming). This is a hint for plugin logic and should
-      # be applied carefully to avoid excessive CPU usage.
-      aim-update-rate-multiplier: 1.5
-
-      # Long-range accuracy boost: when true, skeletons will keep accuracy
-      # improvements at longer distances (helps sniping behavior).
-      long-range-accuracy: true
-
-
-    # If enabled, mobs can attempt to break blocks when a player is enclosed
-    # (e.g. inside a 1-block hole or behind a closed door). The plugin must
-    # implement the actual block-breaking logic and check this flag.
-    mob-break-blocks:
-      enabled: true
-      # Time (in seconds) it takes for a mob to break a single block/door.
-      # Smaller = faster breaking. Keep >= 1.0 for gradual breaking.
-      break-speed-seconds: 10.0
-      # List of block types mobs are allowed to break. Uses material names
-      # (example names shown). Plugin should compare using material keys.
-      breakable-blocks:
-        # Doors (wood variants)
-        - "minecraft:oak_door"
-        - "minecraft:spruce_door"
-        - "minecraft:birch_door"
-        - "minecraft:jungle_door"
-        - "minecraft:acacia_door"
-        - "minecraft:dark_oak_door"
-        - "minecraft:crimson_door"
-        - "minecraft:warped_door"
-
-        # Trapdoors
-        - "minecraft:oak_trapdoor"
-        - "minecraft:spruce_trapdoor"
-        - "minecraft:birch_trapdoor"
-        - "minecraft:jungle_trapdoor"
-        - "minecraft:acacia_trapdoor"
-        - "minecraft:dark_oak_trapdoor"
-        - "minecraft:crimson_trapdoor"
-        - "minecraft:warped_trapdoor"
-
-        # Fence / gates
-        - "minecraft:oak_fence"
-        - "minecraft:spruce_fence"
-        - "minecraft:birch_fence"
-        - "minecraft:jungle_fence"
-        - "minecraft:acacia_fence"
-        - "minecraft:dark_oak_fence"
-        - "minecraft:oak_fence_gate"
-        - "minecraft:spruce_fence_gate"
-
-        # Wood logs & planks
-        - "minecraft:oak_log"
-        - "minecraft:spruce_log"
-        - "minecraft:birch_log"
-        - "minecraft:jungle_log"
-        - "minecraft:acacia_log"
-        - "minecraft:dark_oak_log"
-        - "minecraft:stripped_oak_log"
-        - "minecraft:oak_planks"
-        - "minecraft:spruce_planks"
-        - "minecraft:birch_planks"
-        - "minecraft:jungle_planks"
-        - "minecraft:acacia_planks"
-        - "minecraft:dark_oak_planks"
-
-        # Slabs / stairs / basic blocks
-        - "minecraft:oak_slab"
-        - "minecraft:stone_slab"
-        - "minecraft:oak_stairs"
-        - "minecraft:stone_stairs"
-
-        # Soft / breakable blocks (dirt, sand, gravel, glass, etc.)
-        - "minecraft:dirt"
-        - "minecraft:grass_block"
-        - "minecraft:coarse_dirt"
-        - "minecraft:sand"
-        - "minecraft:gravel"
-        - "minecraft:glass"
-        - "minecraft:glass_pane"
-
-        # Building blocks commonly breakable by hand/pickaxe
-        - "minecraft:stone"
-        - "minecraft:cobblestone"
-        - "minecraft:stone_bricks"
-        - "minecraft:mossy_stone_bricks"
-        - "minecraft:bricks"
-        - "minecraft:andesite"
-        - "minecraft:diorite"
-        - "minecraft:granite"
-
-        # Furnishings and utility blocks
-        - "minecraft:bookshelf"
-        - "minecraft:chest"
-        - "minecraft:trapped_chest"
-        - "minecraft:crafting_table"
-        - "minecraft:furnace"
-
-        # Plants / foliage (quick to break)
-        - "minecraft:oak_leaves"
-        - "minecraft:spruce_leaves"
-        - "minecraft:birch_leaves"
-        - "minecraft:jungle_leaves"
-        - "minecraft:grass"
-
-        # Note: Excluded blocks that are unbreakable or intentionally too
-        # tough (e.g., bedrock, barrier, command blocks, end portal frames,
-        # and other administrative blocks). Also excluded very hard-to-break
-        # blocks like obsidian to keep mob-breaking reasonable.
-
-    # If enabled, mobs will try to slowly break closed doors specifically.
-    mob-break-doors:
-      enabled: true
-      # How many seconds between door damage ticks (visual/logic ticks).
-      door-break-tick-seconds: 2.0
-
-    # Misc tuning: how many extra mobs (per player) to attempt to spawn nearby
-    # when night starts (hint for a later implementation).
-    night-spawn-bonus-per-player: 4
-
-    # When true, the extra-spawn logic will try to follow vanilla-like spawn
-    # rules (light level, solid ground, air above). This is an approximation
-    # and helps prevent spawning mobs in invalid positions.
-    use-vanilla-rules: true
-
-    # Worlds to ignore for EXTREME_PLUS extra spawning (by world name).
-    # Example: ['world_nether', 'hub']
-    ignored-worlds: [spawn]
-
-    # PERFORMANCE GUARDS: settings to limit CPU / tick work and avoid low TPS.
-    # The plugin should read these and apply safeguards (throttle or disable
-    # heavy features) when necessary. Reasonable defaults are chosen to favor
-    # stability on most servers.
-    performance:
-      # Globally enable the performance guard system. If true, heavy features
-      # such as block-breaking and extra spawns will be throttled/disabled
-      # based on the thresholds below.
-      enable-perf-guards: true
-
-      # Server load thresholds (recommended): if server TPS falls below
-      # `tps-disable-threshold` OR mspt rises above `mspt-disable-threshold`,
-      # features listed in `disable-features` will be turned off automatically.
-      # Note: plugin code must measure TPS/MSPT and apply these rules.
-      tps-disable-threshold: 15.0
-      mspt-disable-threshold: 50.0
-
-      # Caps for concurrent/queued block-break operations so mobs don't flood
-      # the server with work. These are global caps (not per mob).
-      max-concurrent-block-breaks: 6
-      max-block-breaks-per-chunk: 2
-      block-break-check-interval-ticks: 40
-
-      # Only allow mob block/door breaking in chunks that are loaded and where
-      # a player is within this many chunks. Reduces needless work in distant
-      # areas.
-      only-break-in-loaded-chunks: true
-      only-break-when-player-nearby-chunks: 2
-
-      # Spawn throttling: the plugin should cap how many extra mobs it spawns
-      # in a single tick to avoid spawn storms. A conservative default is used.
-      spawn:
-        max-extra-spawns-per-tick: 8
-        # When night starts, cap the total extra mobs that can be spawned in
-        # the initial burst (per world) to avoid huge bursts on large servers.
-        night-spawn-burst-cap: 32
-        # Cooldown (in seconds) between extra-spawn bursts per world. Set to 0 to
-        # allow spawning every scheduled tick. Default is 300 (5 minutes).
-        spawn-cooldown-seconds: 300
-
-      # Automatic mob cleanup: if too many mobs accumulate, the plugin can
-      # automatically remove excess hostile mobs to protect server performance.
-      auto-clean:
-        # Enable automatic cleanup when caps are exceeded.
-        enabled: true
-        # Total hostile mob cap per world. If total hostile mobs > this, excess
-        # will be removed during cleanup runs.
-        total-mob-cap: 1000
-        # Per-type cap (applies to each hostile mob type). If a single mob type
-        # count > this, excess of that type will be removed.
-        per-mob-type-cap: 500
-        # Interval (in ticks) between cleanup runs. Default 200 ticks (~10s).
-        cleanup-interval-ticks: 200
-        # Whether to log when cleanup removes mobs (can be noisy on busy servers).
-        log-removals: false
-
-      # If the server is under heavy load, which features should be auto-disabled
-      # (true = disable when thresholds crossed). These flags give fine control
-      # to avoid crashing the server on low TPS.
-      disable-features:
-        mob-break-blocks: true
-        mob-break-doors: true
-        extra-spawning: true
-        night-extensions: false
-
-      # Lower-level tuning: give a small budget of block-break attempts per tick
-      # so the system can spread work over multiple ticks instead of doing it
-      # all at once.
-      block-break-budget-per-tick: 2
-
-      # Logging: set to true to log when features are auto-disabled (helps
-      # debugging). Keep false on production servers to avoid spam.
-      log-auto-disable: false
-
-    # End performance settings

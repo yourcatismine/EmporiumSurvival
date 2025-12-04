@@ -1,4 +1,4 @@
-package com.emporium.survival;
+package com.emporium.survival.listener;
 
 import org.bukkit.BanList;
 import org.bukkit.Bukkit;
@@ -70,9 +70,6 @@ public class SeedAntiCracker implements Listener {
                 player.kickPlayer(kickMessage);
                 break;
             case "ban":
-                // Try to use the BanList API; some server implementations (Paper)
-                // may expect different generic types and throw a ClassCastException.
-                // Fall back to OfflinePlayer#setBanned(true) if that happens.
                 try {
                     BanList bl = Bukkit.getBanList(BanList.Type.NAME);
                     if (banDurationMillis > 0) {
@@ -82,14 +79,10 @@ public class SeedAntiCracker implements Listener {
                         bl.addBan(player.getName(), banReason, (Instant) null, "SeedAntiCracker");
                     }
                 } catch (ClassCastException ex) {
-                    // Fallback: use console commands to ban/pardon so we avoid
-                    // implementation-specific BanList issues. This works across
-                    // server implementations without relying on OfflinePlayer APIs.
                     String banCmd = "ban " + player.getName() + " " + banReason;
                     try {
                         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), banCmd);
                     } catch (Exception e) {
-                        // silent fail
                     }
                     if (banDurationMillis > 0) {
                         long ticks = Math.max(1L, banDurationMillis / 50L);
@@ -98,7 +91,6 @@ public class SeedAntiCracker implements Listener {
                             try {
                                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), pardCmd);
                             } catch (Exception e) {
-                                // silent fail
                             }
                         }, ticks);
                     }
@@ -106,12 +98,10 @@ public class SeedAntiCracker implements Listener {
                 player.kickPlayer(banReason);
                 break;
             case "spoof":
-                // Generate fake seed according to config
                 String fakeSeed;
                 if ("static".equals(spoofMode)) {
                     fakeSeed = spoofStaticSeed;
                 } else {
-                    // use a positive long-like decimal string
                     long v = random.nextLong();
                     if (v == Long.MIN_VALUE) v = 0;
                     fakeSeed = Long.toString(Math.abs(v));

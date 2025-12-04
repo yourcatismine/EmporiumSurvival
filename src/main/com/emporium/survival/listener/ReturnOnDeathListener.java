@@ -1,7 +1,7 @@
 package com.emporium.survival.listener;
 
 import com.emporium.survival.EmporiumSurvival;
-import com.emporium.survival.KitManager;
+import com.emporium.survival.manager.KitManager;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -24,8 +24,23 @@ public class ReturnOnDeathListener implements Listener {
     public void onPlayerRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
 
-        // If player has a bed spawn, do nothing
-        if (player.getBedSpawnLocation() != null) return;
+        // If player has a bed spawn and it's not the world's spawn, let
+        // normal respawn handling occur (respect bed spawn). We explicitly
+        // do NOT treat the world's spawn location as a valid bed spawn.
+        Location bedSpawn = player.getBedSpawnLocation();
+        if (bedSpawn != null) {
+            try {
+                Location worldSpawn = player.getWorld().getSpawnLocation();
+                // If bed spawn is not equal to the world's spawn, allow bed respawn
+                if (!bedSpawn.getWorld().equals(worldSpawn.getWorld()) || bedSpawn.distanceSquared(worldSpawn) > 0.001) {
+                    return;
+                }
+                // otherwise fall through and treat as "no bed"
+            } catch (Exception e) {
+                // fallback: if any error occurs, but bedSpawn exists, respect it
+                return;
+            }
+        }
 
         // Config toggle
         if (!plugin.getConfig().getBoolean("settings.return-on-death.enabled", true)) return;
