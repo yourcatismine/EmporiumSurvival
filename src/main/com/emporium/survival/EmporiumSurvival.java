@@ -8,8 +8,13 @@ import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.plugin.PluginManager;
+
+import com.emporium.survival.listener.ReturnOnDeathListener;
 
 import java.util.List;
+import java.io.File;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 public class EmporiumSurvival extends JavaPlugin {
 
@@ -17,12 +22,17 @@ public class EmporiumSurvival extends JavaPlugin {
     private int checkInterval;
     private boolean debugMode;
     private ServerDifficulty difficulty;
+    private KitManager kitManager;
 
     @Override
     public void onEnable() {
         // Load configuration
         saveDefaultConfig();
         loadConfigValues();
+
+        // Ensure kit file exists in plugin folder and load it
+        saveResource("kit.yml", false);
+        kitManager = new KitManager(this);
 
         // Register gameplay difficulty manager to apply survival modifiers
         new GameplayDifficultyManager(this, difficulty);
@@ -36,6 +46,10 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getConfig().getBoolean("settings.seed-anti-cracker.enabled", false)) {
             new SeedAntiCracker(this);
         }
+
+        // Register listener for returning players and giving kits
+        PluginManager pm = getServer().getPluginManager();
+        pm.registerEvents(new ReturnOnDeathListener(this, kitManager), this);
 
         getLogger().info("EmporiumSurvival has been enabled!");
         getLogger().info("Item Stacking Radius: " + mergeRadius);

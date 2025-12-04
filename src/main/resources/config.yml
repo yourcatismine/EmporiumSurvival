@@ -13,6 +13,22 @@ settings:
 
   # Print messages to console when items merge? (Useful for testing)
   debug: false
+  # When enabled, players who die without a bed spawn will be returned to
+  # the configured world (or world's spawn) and given a small loot kit.
+  return-on-death:
+    # Enable the return-and-kit behavior
+    enabled: true
+    # World name to return players to. If empty or missing, server default world
+    # will be used. Set this to the world name you want (e.g. 'world').
+    world: spawn
+    # Optional custom location to use instead of the world's spawn. If set,
+    # the plugin will use these coordinates for respawn.
+    #location:
+    #  x: 0.0
+    #  y: 64.0
+    #  z: 0.0
+    #  yaw: 0.0
+    #  pitch: 0.0
   # Server difficulty options: EASY, NORMAL, HARD, VERY_HARD, EXTREME, EXTREME_PLUS
   # NOTE: This `difficulty` setting controls SURVIVAL GAMEPLAY (for example:
   # player damage taken, mob health on spawn, natural regeneration, and mob drops).
