@@ -34,8 +34,20 @@ public class RTPCommand implements CommandExecutor {
         if (!(sender instanceof Player)) return true; // only players
         Player player = (Player) sender;
 
-        // OP-only: silently ignore non-ops (do not show usage/messages)
-        if (!player.isOp()) return true;
+        // If allowed-worlds is configured and non-empty, only allow command
+        // when player is standing in one of those worlds.
+        java.util.List<String> allowed = plugin.getConfig().getStringList("settings.rtp.allowed-worlds");
+        if (allowed != null && !allowed.isEmpty()) {
+            String current = player.getWorld().getName();
+            boolean ok = false;
+            for (String w : allowed) {
+                if (w != null && w.equalsIgnoreCase(current)) { ok = true; break; }
+            }
+            if (!ok) {
+                player.sendMessage(org.bukkit.ChatColor.RED + "You cannot use /rtp from this world.");
+                return true;
+            }
+        }
 
         // Enqueue the player for RTP processing and show their queue position via action bar
         int pos = plugin.enqueueRtp(player);

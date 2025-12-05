@@ -44,6 +44,9 @@ settings:
       # Sound to play when teleport completes. Use namespaced form or vanilla
       # (example: "minecraft:entity.zombified_piglin.death"). If invalid, sound is skipped.
       sound: "minecraft:entity.zombified_piglin.death"
+    # Optional: list of world names where players are allowed to run /rtp.
+    # If empty or missing, /rtp is allowed from any world.
+    allowed-worlds: [spawn]
 
   # Seed anti-cracker
   seed-anti-cracker:
