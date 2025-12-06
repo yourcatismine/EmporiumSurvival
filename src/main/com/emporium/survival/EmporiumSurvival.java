@@ -14,6 +14,7 @@ import org.bukkit.plugin.PluginManager;
 import com.emporium.survival.listener.ReturnOnDeathListener;
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
+import com.emporium.survival.placeholder.PAPIHook;
 // gameplay difficulty manager removed
 
 import java.util.List;
@@ -81,43 +82,8 @@ public class EmporiumSurvival extends JavaPlugin {
         pm.registerEvents(new com.emporium.survival.listener.RTPProtectionListener(this), this);
         pm.registerEvents(new com.emporium.survival.listener.MaceLookerListener(this), this);
 
-        // Try to register PlaceholderAPI placeholder for %player_mace% if PlaceholderAPI is present.
-        try {
-            if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
-                try {
-                    Class<?> papiClass = Class.forName("me.clip.placeholderapi.PlaceholderAPI");
-                    java.lang.reflect.Method[] methods = papiClass.getMethods();
-                    java.lang.reflect.Method regMethod = null;
-                    for (java.lang.reflect.Method m : methods) {
-                        if (m.getName().equals("registerPlaceholder") && m.getParameterCount() == 3) {
-                            regMethod = m;
-                            break;
-                        }
-                    }
-                    if (regMethod != null) {
-                        Class<?> replacerType = regMethod.getParameterTypes()[2];
-                        Object replacer = java.lang.reflect.Proxy.newProxyInstance(replacerType.getClassLoader(), new Class<?>[]{replacerType}, (proxy, method, args) -> {
-                            if ("onPlaceholderRequest".equals(method.getName())) {
-                                Player p = (Player) args[0];
-                                String id = (String) args[1];
-                                if ("player_mace".equals(id)) {
-                                    java.util.UUID u = getMaceHolder();
-                                    if (u == null) return "None";
-                                    Player h = Bukkit.getPlayer(u);
-                                    return (h != null) ? h.getName() : "None";
-                                }
-                                return null;
-                            }
-                            return null;
-                        });
-                        regMethod.invoke(null, this, "player_mace", replacer);
-                        getLogger().info("Registered PlaceholderAPI placeholder: %player_mace%");
-                    }
-                } catch (ClassNotFoundException cnf) {
-                    // PlaceholderAPI classes not available at runtime; ignore
-                }
-            }
-        } catch (Throwable ignored) {}
+        // Register PlaceholderAPI expansion (if PlaceholderAPI is present)
+        new PAPIHook(this).register();
 
         // Register /rtp command (OP only)
         if (getCommand("rtp") != null) {
@@ -482,9 +448,13 @@ public class EmporiumSurvival extends JavaPlugin {
         try {
             java.util.UUID u = maceHolder;
             if (u != null) {
-                Player p = Bukkit.getPlayer(u);
-                if (p != null && p.isOnline()) maceName = p.getName();
-                else maceName = "None";
+                org.bukkit.OfflinePlayer off = Bukkit.getOfflinePlayer(u);
+                if (off != null && off.getName() != null) {
+                    maceName = off.getName();
+                } else {
+                    Player p = Bukkit.getPlayer(u);
+                    maceName = (p != null) ? p.getName() : "None";
+                }
             }
         } catch (Throwable ignored) {}
 
@@ -736,7 +706,11 @@ public class EmporiumSurvival extends JavaPlugin {
                 try {
                     if (maceHolder == null) { cancel(); return; }
                     Player p = Bukkit.getPlayer(maceHolder);
-                    if (p == null || !p.isOnline()) { clearMaceHolder(); cancel(); return; }
+                    if (p == null || !p.isOnline()) {
+                        // Keep the tracked holder for display even if they log out; just stop the expiry loop.
+                        cancel();
+                        return;
+                    }
                     if (maceExpiryRemainingSeconds <= 0) {
                         // destroy mace
                         removeMaceFromPlayer(p);

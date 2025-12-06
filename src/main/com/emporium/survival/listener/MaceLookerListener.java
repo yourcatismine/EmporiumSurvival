@@ -44,13 +44,8 @@ public class MaceLookerListener implements Listener {
     }
 
     private boolean isHoldingMace(Player p) {
-        try {
-            ItemStack main = p.getInventory().getItemInMainHand();
-            if (itemIsMace(main)) return true;
-            ItemStack off = p.getInventory().getItemInOffHand();
-            if (itemIsMace(off)) return true;
-        } catch (Throwable ignored) {}
-        return false;
+        // Use the plugin's inventory-wide check so we find the mace even if it's not in hand.
+        return plugin.isPlayerHoldingMace(p);
     }
 
     private boolean itemIsMace(ItemStack it) {
@@ -93,8 +88,8 @@ public class MaceLookerListener implements Listener {
                 } catch (Throwable ignored) {}
             }
         } else {
-            // If this player was holder but no longer has it, clear
-            if (current != null && current.equals(p.getUniqueId())) {
+            // If this player was holder but no longer has the mace anywhere, clear.
+            if (current != null && current.equals(p.getUniqueId()) && !plugin.isPlayerHoldingMace(p)) {
                 plugin.clearMaceHolder();
             }
         }
@@ -252,11 +247,7 @@ public class MaceLookerListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent ev) {
-        Player p = ev.getPlayer();
-        java.util.UUID current = plugin.getMaceHolder();
-        if (current != null && current.equals(p.getUniqueId())) {
-            plugin.clearMaceHolder();
-        }
+        // Do not clear the mace holder on quit so placeholders can still show the last holder while offline.
     }
 
     @EventHandler

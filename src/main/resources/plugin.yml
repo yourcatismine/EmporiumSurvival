@@ -4,8 +4,9 @@ main: com.emporium.survival.EmporiumSurvival
 api-version: 1.21
 authors: [h2ph]
 description: Stacks ground items within a configurable radius globally.
+softdepend:
+  - PlaceholderAPI
 commands:
   rtp:
     description: Random teleport (OP only)
     usage: /rtp
-  # testmace removed
