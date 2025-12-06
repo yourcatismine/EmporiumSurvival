@@ -60,3 +60,14 @@ settings:
       mode: random
       static-seed: "69"
       message-format: "World seed: {seed}"
+  # Mace tracking (used by placeholder %player_mace%)
+  mace:
+    # Display name fragment to detect as the "Mace" item (case-insensitive)
+    # The listener looks for the item display name containing this string.
+    item-name: "mace"
+    # Lore format applied to Mace items when a player becomes the holder.
+    # Supports color codes (&) and placeholders {days}, {hours}, {minutes}.
+    lore: "&c{days}ᴅ {total_hours}ʜ {total_hours}ᴍ"
+    # Duration in seconds used to populate the {days}/{hours}/{minutes} placeholders.
+    # Default: 24 hours
+    self-destruct-duration-seconds: 86400

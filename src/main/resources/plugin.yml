@@ -8,3 +8,4 @@ commands:
   rtp:
     description: Random teleport (OP only)
     usage: /rtp
+  # testmace removed

@@ -6,6 +6,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.plugin.PluginManager;
@@ -51,6 +52,11 @@ public class EmporiumSurvival extends JavaPlugin {
     private final Random rtpRandom = new Random();
     private boolean rtpBusy = false;
     private BukkitRunnable rtpQueueNotifier = null;
+    // UUID of the player currently holding the Mace (if any)
+    private volatile java.util.UUID maceHolder = null;
+    // Mace expiry task / remaining seconds
+    private BukkitRunnable maceExpiryTask = null;
+    private long maceExpiryRemainingSeconds = 0L;
 
     @Override
     public void onEnable() {
@@ -73,11 +79,51 @@ public class EmporiumSurvival extends JavaPlugin {
         PluginManager pm = getServer().getPluginManager();
         pm.registerEvents(new ReturnOnDeathListener(this, kitManager), this);
         pm.registerEvents(new com.emporium.survival.listener.RTPProtectionListener(this), this);
+        pm.registerEvents(new com.emporium.survival.listener.MaceLookerListener(this), this);
+
+        // Try to register PlaceholderAPI placeholder for %player_mace% if PlaceholderAPI is present.
+        try {
+            if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
+                try {
+                    Class<?> papiClass = Class.forName("me.clip.placeholderapi.PlaceholderAPI");
+                    java.lang.reflect.Method[] methods = papiClass.getMethods();
+                    java.lang.reflect.Method regMethod = null;
+                    for (java.lang.reflect.Method m : methods) {
+                        if (m.getName().equals("registerPlaceholder") && m.getParameterCount() == 3) {
+                            regMethod = m;
+                            break;
+                        }
+                    }
+                    if (regMethod != null) {
+                        Class<?> replacerType = regMethod.getParameterTypes()[2];
+                        Object replacer = java.lang.reflect.Proxy.newProxyInstance(replacerType.getClassLoader(), new Class<?>[]{replacerType}, (proxy, method, args) -> {
+                            if ("onPlaceholderRequest".equals(method.getName())) {
+                                Player p = (Player) args[0];
+                                String id = (String) args[1];
+                                if ("player_mace".equals(id)) {
+                                    java.util.UUID u = getMaceHolder();
+                                    if (u == null) return "None";
+                                    Player h = Bukkit.getPlayer(u);
+                                    return (h != null) ? h.getName() : "None";
+                                }
+                                return null;
+                            }
+                            return null;
+                        });
+                        regMethod.invoke(null, this, "player_mace", replacer);
+                        getLogger().info("Registered PlaceholderAPI placeholder: %player_mace%");
+                    }
+                } catch (ClassNotFoundException cnf) {
+                    // PlaceholderAPI classes not available at runtime; ignore
+                }
+            }
+        } catch (Throwable ignored) {}
 
         // Register /rtp command (OP only)
         if (getCommand("rtp") != null) {
             getCommand("rtp").setExecutor(new com.emporium.survival.commands.RTPCommand(this));
         }
+        // temporary test command removed
 
         getLogger().info("EmporiumSurvival has been enabled!");
         getLogger().info("Item Stacking Radius: " + mergeRadius);
@@ -376,16 +422,9 @@ public class EmporiumSurvival extends JavaPlugin {
                     String subtitleCfg = getConfig().getString("settings.rtp.title.subtitle", "{biome} | &aᴏᴠᴇʀᴡᴏʀʟᴅ");
                     String soundCfg = getConfig().getString("settings.rtp.title.sound", "minecraft:entity.zombified_piglin.death");
 
-                    // Resolve biome placeholder
-                    String biomeName = "unknown";
-                    try {
-                        org.bukkit.block.Biome b = player.getLocation().getBlock().getBiome();
-                        biomeName = b.name().replace('_', ' ').toLowerCase();
-                        biomeName = Character.toUpperCase(biomeName.charAt(0)) + biomeName.substring(1);
-                    } catch (Throwable ignored) {}
-
-                    String titleText = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', titleCfg.replace("{biome}", biomeName));
-                    String subtitleText = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', subtitleCfg.replace("{biome}", biomeName));
+                    // Use the placeholder resolver to support {biome} and %player_mace% etc.
+                    String titleText = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', resolvePlaceholders(titleCfg, player));
+                    String subtitleText = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', resolvePlaceholders(subtitleCfg, player));
 
                     // Send title (fadeIn=10, stay=60, fadeOut=10)
                     player.sendTitle(titleText, subtitleText, 10, 60, 10);
@@ -422,5 +461,455 @@ public class EmporiumSurvival extends JavaPlugin {
                 }.runTaskTimer(EmporiumSurvival.this, 2L, 2L);
             }
         }.runTaskLater(this, 1L);
+    }
+
+    // Placeholder resolver: supports {biome} and %player_mace% (also {player_mace})
+    public String resolvePlaceholders(String input, Player player) {
+        if (input == null) return "";
+        String out = input;
+
+        // biome replacement
+        String biomeName = "unknown";
+        try {
+            org.bukkit.block.Biome b = player.getLocation().getBlock().getBiome();
+            biomeName = b.name().replace('_', ' ').toLowerCase();
+            biomeName = Character.toUpperCase(biomeName.charAt(0)) + biomeName.substring(1);
+        } catch (Throwable ignored) {}
+        out = out.replace("{biome}", biomeName);
+
+        // player_mace placeholder - support %player_mace% and {player_mace}
+        String maceName = "None";
+        try {
+            java.util.UUID u = maceHolder;
+            if (u != null) {
+                Player p = Bukkit.getPlayer(u);
+                if (p != null && p.isOnline()) maceName = p.getName();
+                else maceName = "None";
+            }
+        } catch (Throwable ignored) {}
+
+        out = out.replace("%player_mace%", maceName);
+        out = out.replace("{player_mace}", maceName);
+
+        return out;
+    }
+
+    // API for Mace holder tracking
+    public void setMaceHolder(java.util.UUID playerUuid) {
+        this.maceHolder = playerUuid;
+        // start expiry/task for the new holder
+        try {
+            if (playerUuid == null) {
+                cancelMaceExpiryTask();
+                return;
+            }
+            Player p = Bukkit.getPlayer(playerUuid);
+            if (p == null || !p.isOnline()) {
+                cancelMaceExpiryTask();
+                return;
+            }
+            // consolidate to single mace, remove ground mace items, apply lore and start expiry
+            consolidateMaceToSingle(p);
+            removeGroundMaceItems();
+            long configured = getConfig().getLong("settings.mace.self-destruct-duration-seconds", 86400L);
+            this.maceExpiryRemainingSeconds = Math.max(0L, configured);
+            applyMaceLoreToPlayer(p, this.maceExpiryRemainingSeconds);
+            startMaceExpiryTask(p);
+        } catch (Throwable ignored) {}
+    }
+
+    public void clearMaceHolder() {
+        this.maceHolder = null;
+        cancelMaceExpiryTask();
+    }
+
+    public java.util.UUID getMaceHolder() {
+        return this.maceHolder;
+    }
+
+    // Remove all items matching the Mace definition from a player's inventory (no drops)
+    public void removeMaceFromPlayer(Player p) {
+        if (p == null) return;
+        String maceName = getConfig().getString("settings.mace.item-name", "Mace");
+        try {
+            // inventory contents
+            org.bukkit.inventory.PlayerInventory inv = p.getInventory();
+            for (int i = 0; i < inv.getSize(); i++) {
+                ItemStack it = inv.getItem(i);
+                if (itemMatchesMace(it, maceName)) {
+                    inv.setItem(i, null);
+                }
+            }
+            // armor
+            ItemStack[] armor = inv.getArmorContents();
+            for (int i = 0; i < armor.length; i++) {
+                if (itemMatchesMace(armor[i], maceName)) armor[i] = null;
+            }
+            inv.setArmorContents(armor);
+            // ender chest
+            try {
+                org.bukkit.inventory.Inventory ender = p.getEnderChest();
+                removeMaceFromInventory(ender, maceName);
+            } catch (Throwable ignored) {}
+            // Update player inventory to client
+            p.updateInventory();
+        } catch (Throwable ignored) {}
+    }
+
+    // Remove matching items from a generic inventory
+    public void removeMaceFromInventory(org.bukkit.inventory.Inventory inv, String maceName) {
+        if (inv == null) return;
+        try {
+            for (int i = 0; i < inv.getSize(); i++) {
+                ItemStack it = inv.getItem(i);
+                if (itemMatchesMace(it, maceName)) inv.setItem(i, null);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    // Check whether any Mace exists anywhere on the server (players, enderchest, containers, ground, item frames)
+    public boolean maceExistsAnywhere() {
+        String maceName = getConfig().getString("settings.mace.item-name", "Mace");
+        // if we already have a tracked holder, quick true
+        if (maceHolder != null) return true;
+        try {
+            // online players inventory + ender chest
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (isPlayerHoldingMace(p)) return true;
+                try {
+                    org.bukkit.inventory.Inventory ender = p.getEnderChest();
+                    for (ItemStack it : ender.getContents()) {
+                        if (itemMatchesMace(it, maceName)) return true;
+                    }
+                } catch (Throwable ignored) {}
+            }
+
+            // ground items and item frames and entity inventories
+            for (World w : Bukkit.getWorlds()) {
+                // ground items
+                List<Item> items = (List<Item>) w.getEntitiesByClass(Item.class);
+                for (Item it : items) {
+                    if (itemMatchesMace(it.getItemStack(), maceName)) return true;
+                }
+
+                // tile-entity inventories in loaded chunks
+                for (org.bukkit.Chunk c : w.getLoadedChunks()) {
+                    try {
+                        for (org.bukkit.block.BlockState bs : c.getTileEntities()) {
+                            if (bs instanceof org.bukkit.inventory.InventoryHolder) {
+                                org.bukkit.inventory.Inventory inv = ((org.bukkit.inventory.InventoryHolder) bs).getInventory();
+                                for (ItemStack is : inv.getContents()) {
+                                    if (itemMatchesMace(is, maceName)) return true;
+                                }
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+
+                // entity-based inventories (minecart chests etc.) and item frames
+                for (org.bukkit.entity.Entity e : w.getEntities()) {
+                    try {
+                        if (e instanceof org.bukkit.entity.ItemFrame) {
+                            org.bukkit.entity.ItemFrame f = (org.bukkit.entity.ItemFrame) e;
+                            if (itemMatchesMace(f.getItem(), maceName)) return true;
+                        }
+                        if (e instanceof org.bukkit.inventory.InventoryHolder) {
+                            org.bukkit.inventory.Inventory inv = ((org.bukkit.inventory.InventoryHolder) e).getInventory();
+                            for (ItemStack is : inv.getContents()) {
+                                if (itemMatchesMace(is, maceName)) return true;
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    // Remove any Mace items server-wide except optionally for one player's inventory (pass null to remove everywhere)
+    public void removeMaceFromAllExcept(Player except) {
+        String maceName = getConfig().getString("settings.mace.item-name", "Mace");
+        try {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (except != null && p.getUniqueId().equals(except.getUniqueId())) continue;
+                removeMaceFromPlayer(p);
+                // also clear ender chest
+                try { removeMaceFromInventory(p.getEnderChest(), maceName); } catch (Throwable ignored) {}
+            }
+
+            for (World w : Bukkit.getWorlds()) {
+                // ground
+                List<Item> items = (List<Item>) w.getEntitiesByClass(Item.class);
+                for (Item it : items) {
+                    try { if (itemMatchesMace(it.getItemStack(), maceName)) it.remove(); } catch (Throwable ignored) {}
+                }
+                // chunks
+                for (org.bukkit.Chunk c : w.getLoadedChunks()) {
+                    try {
+                        for (org.bukkit.block.BlockState bs : c.getTileEntities()) {
+                            if (bs instanceof org.bukkit.inventory.InventoryHolder) {
+                                org.bukkit.inventory.Inventory inv = ((org.bukkit.inventory.InventoryHolder) bs).getInventory();
+                                removeMaceFromInventory(inv, maceName);
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                // entity inventories and item frames
+                for (org.bukkit.entity.Entity e : w.getEntities()) {
+                    try {
+                        if (e instanceof org.bukkit.entity.ItemFrame) {
+                            org.bukkit.entity.ItemFrame f = (org.bukkit.entity.ItemFrame) e;
+                            if (itemMatchesMace(f.getItem(), maceName)) f.setItem(null);
+                        }
+                        if (e instanceof org.bukkit.inventory.InventoryHolder) {
+                            org.bukkit.inventory.Inventory inv = ((org.bukkit.inventory.InventoryHolder) e).getInventory();
+                            removeMaceFromInventory(inv, maceName);
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    // Consolidate multiple Mace items in player's inventory down to a single item.
+    // Keeps main hand if present, otherwise keeps the first found.
+    public void consolidateMaceToSingle(Player p) {
+        if (p == null) return;
+        String maceName = getConfig().getString("settings.mace.item-name", "Mace");
+        try {
+            org.bukkit.inventory.PlayerInventory inv = p.getInventory();
+            int keepIndex = -1;
+            // prefer main hand
+            ItemStack main = inv.getItemInMainHand();
+            if (itemMatchesMace(main, maceName)) {
+                // find index of main hand slot in inventory
+                keepIndex = inv.getHeldItemSlot();
+            }
+            // find first matching if none in main
+            if (keepIndex == -1) {
+                for (int i = 0; i < inv.getSize(); i++) {
+                    ItemStack it = inv.getItem(i);
+                    if (itemMatchesMace(it, maceName)) { keepIndex = i; break; }
+                }
+            }
+            // remove all other matching items
+            if (keepIndex != -1) {
+                for (int i = 0; i < inv.getSize(); i++) {
+                    if (i == keepIndex) continue;
+                    ItemStack it = inv.getItem(i);
+                    if (itemMatchesMace(it, maceName)) inv.setItem(i, null);
+                }
+                // armor
+                ItemStack[] armor = inv.getArmorContents();
+                for (int i = 0; i < armor.length; i++) {
+                    if (itemMatchesMace(armor[i], maceName)) armor[i] = null;
+                }
+                inv.setArmorContents(armor);
+                p.updateInventory();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    // Remove any Mace item entities on the ground across all worlds
+    public void removeGroundMaceItems() {
+        String maceName = getConfig().getString("settings.mace.item-name", "Mace");
+        try {
+            for (World w : Bukkit.getWorlds()) {
+                List<Item> items = (List<Item>) w.getEntitiesByClass(Item.class);
+                for (Item it : items) {
+                    try {
+                        if (itemMatchesMace(it.getItemStack(), maceName)) {
+                            it.remove();
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void startMaceExpiryTask(Player holder) {
+        cancelMaceExpiryTask();
+        if (holder == null) return;
+        maceExpiryTask = new BukkitRunnable() {
+            @Override
+            public void run() {
+                try {
+                    if (maceHolder == null) { cancel(); return; }
+                    Player p = Bukkit.getPlayer(maceHolder);
+                    if (p == null || !p.isOnline()) { clearMaceHolder(); cancel(); return; }
+                    if (maceExpiryRemainingSeconds <= 0) {
+                        // destroy mace
+                        removeMaceFromPlayer(p);
+                        try { p.sendMessage(org.bukkit.ChatColor.RED + "The Mace has self-destructed."); } catch (Throwable ignored) {}
+                        try { p.getWorld().playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f); } catch (Throwable ignored) {}
+                        clearMaceHolder();
+                        cancel();
+                        return;
+                    }
+                    // update lore with remaining seconds
+                    applyMaceLoreToPlayer(p, maceExpiryRemainingSeconds);
+                    // decrement by 60 seconds (task runs every minute)
+                    maceExpiryRemainingSeconds = Math.max(0L, maceExpiryRemainingSeconds - 60L);
+                } catch (Throwable ignored) {}
+            }
+        };
+        // run every 60 seconds (1200 ticks)
+        maceExpiryTask.runTaskTimer(this, 0L, 1200L);
+    }
+
+    private void cancelMaceExpiryTask() {
+        try {
+            if (maceExpiryTask != null) {
+                maceExpiryTask.cancel();
+                maceExpiryTask = null;
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    // Check if a player has the configured Mace anywhere in their inventory (main/off hand, inventory, armor)
+    public boolean isPlayerHoldingMace(Player p) {
+        if (p == null) return false;
+        String maceName = getConfig().getString("settings.mace.item-name", "Mace");
+        try {
+            // main + off
+            ItemStack main = p.getInventory().getItemInMainHand();
+            if (itemMatchesMace(main, maceName)) return true;
+            ItemStack off = p.getInventory().getItemInOffHand();
+            if (itemMatchesMace(off, maceName)) return true;
+
+            // inventory contents
+            for (ItemStack it : p.getInventory().getContents()) {
+                if (itemMatchesMace(it, maceName)) return true;
+            }
+
+            // armor
+            for (ItemStack it : p.getInventory().getArmorContents()) {
+                if (itemMatchesMace(it, maceName)) return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
+    private boolean itemMatchesMace(ItemStack it, String maceName) {
+        if (it == null) return false;
+        String needle = (maceName == null) ? "" : maceName.trim().toLowerCase();
+        // First try display name if present
+        try {
+            if (it.hasItemMeta()) {
+                ItemMeta meta = it.getItemMeta();
+                if (meta != null && meta.hasDisplayName()) {
+                    String display = org.bukkit.ChatColor.stripColor(meta.getDisplayName()).toLowerCase();
+                    if (!needle.isEmpty() && display.contains(needle)) return true;
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        // Fallback: match by material name (e.g. material MACE)
+        try {
+            String mat = (it.getType() == null) ? "" : it.getType().name().toLowerCase();
+            if (!needle.isEmpty() && mat.contains(needle)) return true;
+        } catch (Throwable ignored) {}
+
+        return false;
+    }
+
+    // Force a rescan of online players to find the current mace holder.
+    // Picks the first online player who matches and sets them as holder; clears otherwise.
+    public void rescanMaceHolder() {
+        java.util.UUID found = null;
+        String maceName = getConfig().getString("settings.mace.item-name", "Mace");
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            try {
+                if (isPlayerHoldingMace(p)) {
+                    found = p.getUniqueId();
+                    break;
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (found != null) setMaceHolder(found);
+        else clearMaceHolder();
+    }
+
+    // Apply configured lore to all Mace items a player has (inventory, hands, armor)
+    // This overload takes the remaining seconds to render into the lore.
+    public void applyMaceLoreToPlayer(Player p, long seconds) {
+        if (p == null) return;
+        String loreFmt = getConfig().getString("settings.mace.lore", "&cѕᴇʟꜰ ᴅɪѕᴛʀᴜᴄᴛ {days} {hours} {minutes}");
+        String rendered = renderDurationPlaceholders(loreFmt, seconds);
+        java.util.List<String> loreLines = new java.util.ArrayList<>();
+        loreLines.add(net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', rendered));
+        try {
+            org.bukkit.inventory.PlayerInventory inv = p.getInventory();
+            for (int i = 0; i < inv.getSize(); i++) {
+                ItemStack it = inv.getItem(i);
+                if (itemMatchesMace(it, getConfig().getString("settings.mace.item-name", "Mace"))) {
+                    if (it.getItemMeta() == null) continue;
+                    ItemMeta meta = it.getItemMeta();
+                    meta.setLore(loreLines);
+                    it.setItemMeta(meta);
+                    inv.setItem(i, it);
+                }
+            }
+            // hands
+            ItemStack main = inv.getItemInMainHand();
+            if (itemMatchesMace(main, getConfig().getString("settings.mace.item-name", "Mace"))) {
+                ItemMeta meta = main.getItemMeta();
+                if (meta != null) {
+                    meta.setLore(loreLines);
+                    main.setItemMeta(meta);
+                    inv.setItemInMainHand(main);
+                }
+            }
+            ItemStack off = inv.getItemInOffHand();
+            if (itemMatchesMace(off, getConfig().getString("settings.mace.item-name", "Mace"))) {
+                ItemMeta meta = off.getItemMeta();
+                if (meta != null) {
+                    meta.setLore(loreLines);
+                    off.setItemMeta(meta);
+                    inv.setItemInOffHand(off);
+                }
+            }
+            // armor
+            ItemStack[] armor = inv.getArmorContents();
+            for (int i = 0; i < armor.length; i++) {
+                if (itemMatchesMace(armor[i], getConfig().getString("settings.mace.item-name", "Mace"))) {
+                    ItemMeta meta = armor[i].getItemMeta();
+                    if (meta != null) {
+                        meta.setLore(loreLines);
+                        armor[i].setItemMeta(meta);
+                    }
+                }
+            }
+            inv.setArmorContents(armor);
+            p.updateInventory();
+        } catch (Throwable ignored) {}
+    }
+
+    // Backwards-compatible overload that uses configured seconds
+    public void applyMaceLoreToPlayer(Player p) {
+        long seconds = getConfig().getLong("settings.mace.self-destruct-duration-seconds", 86400L);
+        applyMaceLoreToPlayer(p, seconds);
+    }
+
+    private String renderDurationPlaceholders(String fmt, long seconds) {
+        if (fmt == null) return "";
+        // Compute totals first so placeholders are consistent.
+        long totalHours = seconds / 3600L;
+        long totalMinutes = seconds / 60L;
+        // Derive days from total hours (so 24h -> 1 day)
+        long days = totalHours / 24L;
+        // Hours within current day (0-23)
+        long hours = (seconds % 86400L) / 3600L;
+        // Render minutes as a countdown within the current hour so full-hour values
+        // display as "59" at the start (e.g. 86400s -> 59 minutes).
+        long minutes = 0L;
+        if (seconds > 0) {
+            minutes = ((seconds - 1L) % 3600L) / 60L;
+        } else {
+            minutes = 0L;
+        }
+        String out = fmt.replace("{days}", Long.toString(days)).replace("{hours}", Long.toString(hours)).replace("{minutes}", Long.toString(minutes));
+        out = out.replace("{total_hours}", Long.toString(totalHours)).replace("{total_minutes}", Long.toString(totalMinutes));
+        return out;
     }
 }
