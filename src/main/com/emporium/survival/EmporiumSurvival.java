@@ -19,6 +19,12 @@ import com.emporium.survival.placeholder.PAPIHook;
 
 import java.util.List;
 import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import org.bukkit.configuration.file.YamlConfiguration;
 import java.util.Map;
 import java.util.Queue;
@@ -85,6 +91,11 @@ public class EmporiumSurvival extends JavaPlugin {
         // Register PlaceholderAPI expansion (if PlaceholderAPI is present)
         new PAPIHook(this).register();
 
+        // Load persisted mace holder from disk (if present)
+        try {
+            loadMaceHolderFromDisk();
+        } catch (Throwable ignored) {}
+
         // Register /rtp command (OP only)
         if (getCommand("rtp") != null) {
             getCommand("rtp").setExecutor(new com.emporium.survival.commands.RTPCommand(this));
@@ -100,6 +111,8 @@ public class EmporiumSurvival extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        // Ensure persisted state saved
+        try { saveMaceHolderToDisk(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
     }
 
@@ -123,6 +136,50 @@ public class EmporiumSurvival extends JavaPlugin {
                 stackItems();
             }
         }.runTaskTimer(this, checkInterval, checkInterval);
+    }
+
+    // Persistence helpers for mace holder
+    private Path getMaceDbPath() {
+        File data = getDataFolder();
+        if (!data.exists()) data.mkdirs();
+        return data.toPath().resolve("mace.db");
+    }
+
+    private void saveMaceHolderToDisk() {
+        try {
+            Path p = getMaceDbPath();
+            if (maceHolder == null) {
+                try { Files.deleteIfExists(p); } catch (IOException ignored) {}
+                return;
+            }
+            Files.writeString(p, maceHolder.toString(), StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+        } catch (Throwable t) {
+            getLogger().warning("Failed to save mace.db: " + t.getMessage());
+        }
+    }
+
+    private void loadMaceHolderFromDisk() {
+        try {
+            Path p = getMaceDbPath();
+            if (!Files.exists(p)) return;
+            String s = Files.readString(p, StandardCharsets.UTF_8).trim();
+            if (s.isEmpty()) return;
+            try {
+                java.util.UUID u = java.util.UUID.fromString(s);
+                // If the holder is online, initialize via setMaceHolder to start tasks/lore.
+                Player holderPlayer = Bukkit.getPlayer(u);
+                if (holderPlayer != null && holderPlayer.isOnline()) {
+                    setMaceHolder(u);
+                } else {
+                    this.maceHolder = u;
+                }
+                getLogger().info("Loaded mace holder from mace.db: " + s);
+            } catch (IllegalArgumentException ia) {
+                getLogger().warning("Invalid UUID in mace.db: " + s);
+            }
+        } catch (Throwable t) {
+            getLogger().warning("Failed to read mace.db: " + t.getMessage());
+        }
     }
 
     private void stackItems() {
@@ -486,11 +543,14 @@ public class EmporiumSurvival extends JavaPlugin {
             applyMaceLoreToPlayer(p, this.maceExpiryRemainingSeconds);
             startMaceExpiryTask(p);
         } catch (Throwable ignored) {}
+        // persist new holder
+        try { saveMaceHolderToDisk(); } catch (Throwable ignored) {}
     }
 
     public void clearMaceHolder() {
         this.maceHolder = null;
         cancelMaceExpiryTask();
+        try { saveMaceHolderToDisk(); } catch (Throwable ignored) {}
     }
 
     public java.util.UUID getMaceHolder() {
