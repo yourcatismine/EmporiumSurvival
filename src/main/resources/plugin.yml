@@ -10,3 +10,6 @@ commands:
   rtp:
     description: Random teleport (OP only)
     usage: /rtp
+  link:
+    description: Redeem a link code
+    usage: /link <code>

@@ -6,6 +6,22 @@ settings:
   check-interval-ticks: 10
   debug: false
 
+  # Link code API (/emporium/link/generate) and in-game /link <code>
+  link-api:
+    enabled: true
+    bind-address: "0.0.0.0"
+    port: 25185
+    code-length: 6
+    expires-seconds: 60
+    max-active-codes: 1024
+    messages:
+      usage: "&cUsage: /link <code>"
+      disabled: "&cLinking is not enabled."
+      success: "&aYour account is now linked!"
+      invalid: "&cThis code seems to be invalid or expired. Please try again."
+      success-sound: "minecraft:block.note_block.bell"
+      invalid-sound: "minecraft:block.note_block.bass"
+
   # Return-on-death: if player has no bed spawn, return them and give kit
   return-on-death:
     enabled: true

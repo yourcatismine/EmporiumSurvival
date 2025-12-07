@@ -15,6 +15,7 @@ import com.emporium.survival.listener.ReturnOnDeathListener;
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
 import com.emporium.survival.placeholder.PAPIHook;
+import com.emporium.survival.link.LinkService;
 // gameplay difficulty manager removed
 
 import java.util.List;
@@ -52,6 +53,7 @@ public class EmporiumSurvival extends JavaPlugin {
     private boolean debugMode;
     
     private KitManager kitManager;
+    private LinkService linkService;
     // map of player UUID -> protection expiry epoch millis
     private final Map<UUID, Long> rtpProtected = new ConcurrentHashMap<>();
     // RTP queue (players waiting to be processed)
@@ -88,6 +90,10 @@ public class EmporiumSurvival extends JavaPlugin {
         pm.registerEvents(new com.emporium.survival.listener.RTPProtectionListener(this), this);
         pm.registerEvents(new com.emporium.survival.listener.MaceLookerListener(this), this);
 
+        // Start link code API (HTTP) if enabled
+        linkService = new LinkService(this);
+        linkService.start();
+
         // Register PlaceholderAPI expansion (if PlaceholderAPI is present)
         new PAPIHook(this).register();
 
@@ -99,6 +105,9 @@ public class EmporiumSurvival extends JavaPlugin {
         // Register /rtp command (OP only)
         if (getCommand("rtp") != null) {
             getCommand("rtp").setExecutor(new com.emporium.survival.commands.RTPCommand(this));
+        }
+        if (getCommand("link") != null) {
+            getCommand("link").setExecutor(new com.emporium.survival.commands.LinkCommand(this));
         }
         // temporary test command removed
 
@@ -113,6 +122,7 @@ public class EmporiumSurvival extends JavaPlugin {
     public void onDisable() {
         // Ensure persisted state saved
         try { saveMaceHolderToDisk(); } catch (Throwable ignored) {}
+        try { if (linkService != null) linkService.stop(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
     }
 
@@ -269,6 +279,10 @@ public class EmporiumSurvival extends JavaPlugin {
     public void protectPlayerForRtp(UUID playerUuid, int seconds) {
         long expiry = System.currentTimeMillis() + Math.max(1, seconds) * 1000L;
         rtpProtected.put(playerUuid, expiry);
+    }
+
+    public LinkService getLinkService() {
+        return linkService;
     }
 
     public void unprotectPlayerForRtp(UUID playerUuid) {
