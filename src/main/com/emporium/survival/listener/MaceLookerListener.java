@@ -117,9 +117,10 @@ public class MaceLookerListener implements Listener {
             org.bukkit.inventory.Inventory top = ev.getView().getTopInventory();
             ItemStack cursor = ev.getCursor();
             ItemStack current = ev.getCurrentItem();
+            boolean topIsAnvil = top != null && top.getType() == InventoryType.ANVIL;
 
             // If player is trying to place the mace into a top inventory (container)
-            if (clicked != null && top != null && !clicked.equals(p.getInventory())) {
+            if (clicked != null && top != null && !clicked.equals(p.getInventory()) && !topIsAnvil) {
                 // placing via cursor
                 if (itemIsMace(cursor)) {
                     ev.setCancelled(true);
@@ -133,7 +134,7 @@ public class MaceLookerListener implements Listener {
                 // current is the item that would be moved
                 if (itemIsMace(current)) {
                     // destination would be top inventory (if top != player's inventory)
-                    if (top != null && !top.equals(p.getInventory())) {
+                    if (top != null && !top.equals(p.getInventory()) && !topIsAnvil) {
                         ev.setCancelled(true);
                         p.sendMessage(org.bukkit.ChatColor.RED + "You cannot put the Mace into containers.");
                         return;
@@ -158,8 +159,9 @@ public class MaceLookerListener implements Listener {
         try {
             ItemStack cursor = ev.getOldCursor();
             if (itemIsMace(cursor)) {
-                // If any target slot is in the top inventory (container), cancel
                 org.bukkit.inventory.Inventory top = ev.getView().getTopInventory();
+                if (top != null && top.getType() == InventoryType.ANVIL) return; // allow anvil use
+                // If any target slot is in the top inventory (container), cancel
                 for (int raw : ev.getRawSlots()) {
                     if (raw >= 0 && raw < top.getSize()) {
                         ev.setCancelled(true);
