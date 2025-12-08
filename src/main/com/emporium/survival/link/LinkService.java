@@ -38,8 +38,10 @@ public class LinkService {
     }
 
     public void start() {
-        if (!plugin.getConfig().getBoolean("settings.link-api.enabled", true)) {
-            plugin.getLogger().info("Link API disabled in config.");
+        boolean linkEnabled = plugin.getConfig().getBoolean("settings.link-api.enabled", true);
+        boolean lagApiEnabled = plugin.getConfig().getBoolean("settings.lagclear.api.enabled", true);
+        if (!linkEnabled && !lagApiEnabled) {
+            plugin.getLogger().info("All HTTP APIs disabled in config.");
             return;
         }
         int port = plugin.getConfig().getInt("settings.link-api.port", 8081);
@@ -47,11 +49,16 @@ public class LinkService {
         try {
             InetSocketAddress address = new InetSocketAddress(host, port);
             server = HttpServer.create(address, 0);
-            server.createContext("/emporium/link/generate", new GenerateHandler());
+            if (linkEnabled) {
+                server.createContext("/emporium/link/generate", new GenerateHandler());
+            }
+            if (lagApiEnabled) {
+                server.createContext("/emporium/survival/listen", new LagLogHandler());
+            }
             executor = Executors.newCachedThreadPool();
             server.setExecutor(executor);
             server.start();
-            plugin.getLogger().info("Link API started on " + host + ":" + port);
+            plugin.getLogger().info("HTTP API started on " + host + ":" + port);
         } catch (IOException ex) {
             plugin.getLogger().warning("Failed to start Link API: " + ex.getMessage());
         }
@@ -231,6 +238,40 @@ public class LinkService {
         if (raw == null) return null;
         String code = raw.trim().toUpperCase();
         return code.isEmpty() ? null : code;
+    }
+
+    private final class LagLogHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            try {
+                if (!plugin.getConfig().getBoolean("settings.lagclear.api.enabled", true)) {
+                    send(exchange, 404, "application/json", "{\"error\":\"lag_api_disabled\"}");
+                    return;
+                }
+                com.emporium.survival.lag.LagClearService lag = plugin.getLagClearService();
+                if (lag == null || !lag.isApiEnabled()) {
+                    send(exchange, 503, "application/json", "{\"error\":\"lag_api_unavailable\"}");
+                    return;
+                }
+
+                Map<String, String> query = parseQuery(exchange.getRequestURI());
+                String token = exchange.getRequestHeaders().getFirst("X-API-Token");
+                if (token == null || token.isEmpty()) {
+                    token = query.get("token");
+                }
+                String expected = lag.getApiToken();
+                if (expected == null || expected.isEmpty() || token == null || !expected.equals(token)) {
+                    send(exchange, 403, "application/json", "{\"error\":\"forbidden\"}");
+                    return;
+                }
+
+                String body = lag.renderEventsJson();
+                send(exchange, 200, "application/json", body);
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Lag log API error: " + t.getMessage());
+                send(exchange, 500, "application/json", "{\"error\":\"internal\"}");
+            }
+        }
     }
 
     private String generateCode(int length) {

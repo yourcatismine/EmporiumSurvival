@@ -10,7 +10,7 @@ settings:
   link-api:
     enabled: true
     bind-address: "0.0.0.0"
-    port: 25185
+    port: 11566
     code-length: 6
     expires-seconds: 60
     max-active-codes: 1024
@@ -21,6 +21,31 @@ settings:
       invalid: "&cThis code seems to be invalid or expired. Please try again."
       success-sound: "minecraft:block.note_block.bell"
       invalid-sound: "minecraft:block.note_block.bass"
+
+  # Lag clear to keep entity counts sane
+  lagclear:
+    enabled: true
+    # How often to scan (ticks). 200 = 10 seconds.
+    check-interval-ticks: 200
+    # Max living entities (non-player) allowed per world. Set 0 to disable world total limit.
+    world-total-limit: 1000
+    # Default per-entity cap (applies to all non-ignored types unless overridden below). 0 disables default.
+    default-per-entity-limit: 30
+    # Radius around each player to sample entity counts (no removal).
+    sample-radius: 50
+    # Per-entity overrides (optional). Keys are Bukkit EntityType names.
+    per-entity-limits: { }
+    # Entity types never trimmed.
+    ignored-types: [PLAYER, ARMOR_STAND, ITEM_FRAME, GLOW_ITEM_FRAME]
+    # Nearby player radius for context in API logs.
+    near-player-radius: 50
+    alert:
+      mspt-threshold: 50   # alert=true when mspt >= this (0 disables)
+      tps-threshold: 18    # alert=true when tps <= this (0 disables)
+    api:
+      enabled: true
+      # Token required as X-API-Token header or ?token= query when calling /emporium/survival/listen
+      token: "475bf8fa0bd04e3f94610458e0bbf80762ce6f656ea24b11981851976d0c21b6"
 
   # Return-on-death: if player has no bed spawn, return them and give kit
   return-on-death:

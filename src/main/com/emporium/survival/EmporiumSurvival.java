@@ -16,6 +16,7 @@ import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
 import com.emporium.survival.placeholder.PAPIHook;
 import com.emporium.survival.link.LinkService;
+import com.emporium.survival.lag.LagClearService;
 // gameplay difficulty manager removed
 
 import java.util.List;
@@ -54,6 +55,7 @@ public class EmporiumSurvival extends JavaPlugin {
     
     private KitManager kitManager;
     private LinkService linkService;
+    private LagClearService lagClearService;
     // map of player UUID -> protection expiry epoch millis
     private final Map<UUID, Long> rtpProtected = new ConcurrentHashMap<>();
     // RTP queue (players waiting to be processed)
@@ -83,6 +85,10 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getConfig().getBoolean("settings.seed-anti-cracker.enabled", false)) {
             new SeedAntiCracker(this);
         }
+
+        // Start lag clear monitor
+        lagClearService = new LagClearService(this);
+        lagClearService.start();
 
         // Register listener for returning players and giving kits
         PluginManager pm = getServer().getPluginManager();
@@ -123,6 +129,7 @@ public class EmporiumSurvival extends JavaPlugin {
         // Ensure persisted state saved
         try { saveMaceHolderToDisk(); } catch (Throwable ignored) {}
         try { if (linkService != null) linkService.stop(); } catch (Throwable ignored) {}
+        try { if (lagClearService != null) lagClearService.stop(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
     }
 
@@ -283,6 +290,10 @@ public class EmporiumSurvival extends JavaPlugin {
 
     public LinkService getLinkService() {
         return linkService;
+    }
+
+    public LagClearService getLagClearService() {
+        return lagClearService;
     }
 
     public void unprotectPlayerForRtp(UUID playerUuid) {
