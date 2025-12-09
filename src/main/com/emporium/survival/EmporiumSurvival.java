@@ -462,7 +462,17 @@ public class EmporiumSurvival extends JavaPlugin {
 
         String worldName = getConfig().getString("settings.rtp.world", player.getWorld().getName());
         World targetWorld = Bukkit.getWorld(worldName);
-        if (targetWorld == null) targetWorld = player.getWorld();
+        if (targetWorld == null) {
+            player.sendMessage(org.bukkit.ChatColor.RED + "Configured RTP world '" + worldName + "' is not loaded.");
+            // skip and move on to next in queue
+            new BukkitRunnable() {
+                @Override
+                public void run() {
+                    processNextRtp();
+                }
+            }.runTask(this);
+            return;
+        }
 
         // Prepare ignore-materials from config
         List<String> ignoreNames = getConfig().getStringList("settings.rtp.ignore-blocks");

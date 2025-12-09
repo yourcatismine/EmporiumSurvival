@@ -88,17 +88,17 @@ settings:
     # Optional: list of world names where players are allowed to run /rtp.
     # If empty or missing, /rtp is allowed from any world.
     allowed-worlds: [spawn]
-      unsafe-blocks:
-        - LAVA
-        - WATER
-        - CACTUS
-        - MAGMA_BLOCK
-        - FIRE
-        - SOUL_FIRE
-        - CAMPFIRE
-        - SOUL_CAMPFIRE
-        - POWDER_SNOW
-        - SWEET_BERRY_BUSH
+    unsafe-blocks:
+      - LAVA
+      - WATER
+      - CACTUS
+      - MAGMA_BLOCK
+      - FIRE
+      - SOUL_FIRE
+      - CAMPFIRE
+      - SOUL_CAMPFIRE
+      - POWDER_SNOW
+      - SWEET_BERRY_BUSH
 
   # Seed anti-cracker
   seed-anti-cracker:
