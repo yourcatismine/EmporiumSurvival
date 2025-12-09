@@ -13,3 +13,17 @@ commands:
   link:
     description: Redeem a link code
     usage: /link <code>
+  emporiumsurvival:
+    description: Reload EmporiumSurvival configs
+    usage: /emporiumsurvival reload
+    aliases: [emporium, esreload]
+    permission: emporiumsurvival.reload
+    permission-message: "You do not have permission"
+  supplydrop:
+    description: Supply drop admin GUI
+    usage: /supplydrop admin
+  mineevent:
+    description: Mine event admin GUI
+    usage: /mineevent admin
+    permission: emporiumsurvival.mineevent.admin
+    permission-message: "You do not have permission"

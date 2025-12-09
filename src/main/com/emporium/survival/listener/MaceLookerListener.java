@@ -23,14 +23,20 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.inventory.meta.ItemMeta;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.UUID;
 
 public class MaceLookerListener implements Listener {
     private final EmporiumSurvival plugin;
     private final String maceName;
+    private final long maceCheckIntervalMs;
+    private final Map<UUID, Long> nextCheck = new HashMap<>();
 
     public MaceLookerListener(EmporiumSurvival plugin) {
         this.plugin = plugin;
         this.maceName = plugin.getConfig().getString("settings.mace.item-name", "Mace");
+        this.maceCheckIntervalMs = Math.max(50L, plugin.getConfig().getLong("settings.mace.check-interval-ticks", 20L) * 50L);
 
         // initial scan of online players
         new BukkitRunnable() {
@@ -46,6 +52,16 @@ public class MaceLookerListener implements Listener {
     private boolean isHoldingMace(Player p) {
         // Use the plugin's inventory-wide check so we find the mace even if it's not in hand.
         return plugin.isPlayerHoldingMace(p);
+    }
+
+    private boolean shouldThrottle(Player p) {
+        long now = System.currentTimeMillis();
+        Long next = nextCheck.get(p.getUniqueId());
+        if (next != null && now < next) {
+            return true;
+        }
+        nextCheck.put(p.getUniqueId(), now + maceCheckIntervalMs);
+        return false;
     }
 
     private boolean itemIsMace(ItemStack it) {
@@ -71,6 +87,7 @@ public class MaceLookerListener implements Listener {
     }
 
     private void checkAndUpdate(Player p) {
+        if (shouldThrottle(p)) return;
         boolean holds = isHoldingMace(p);
         java.util.UUID current = plugin.getMaceHolder();
         if (holds) {
@@ -249,6 +266,7 @@ public class MaceLookerListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent ev) {
+        nextCheck.remove(ev.getPlayer().getUniqueId());
         // Do not clear the mace holder on quit so placeholders can still show the last holder while offline.
     }
 

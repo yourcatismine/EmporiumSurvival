@@ -1,0 +1,31 @@
+# Apocalypse event configuration
+# Each event has its own schedule, bossbar, and ignored worlds list.
+
+enabled: true
+initial-delay-minutes: 10 # first apocalypse starts after this delay
+interval-minutes: 90      # time between apocalypses after one ends
+duration-minutes: 20      # how long the apocalypse lasts
+ignored-worlds:
+  - spawn
+  - world_nether
+  - world_the_end
+
+bossbar:
+  title-waiting: "&cApocalypse begins in {time}"
+  title-active: "&4Apocalypse active ({time})"
+  style: SEGMENTED_20
+  flash-last-seconds: 5
+  start-sound: "minecraft:event.mob_effect.raid_omen"
+
+titles:
+  start:
+    title: "<#FF0000>&lᴀ<#FF0000>&lᴘ<#FF0000>&lᴏ<#FF0000>&lᴄ<#FF0000>&lᴀ<#FF0000>&lʟ<#FF0000>&lʏ<#FF0000>&lᴘ<#FF0000>&lѕ<#FF0000>&lᴇ"
+    subtitle: "&7Survive the hordes!"
+
+actionbar:
+  start: "&cThe apocalypse has begun!"
+
+apocalypse:
+  wave-interval-seconds: 80
+  zombie-wave-size: 12
+  extra-zombies-per-player: 20

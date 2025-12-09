@@ -11,6 +11,12 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.plugin.PluginManager;
 
+import com.emporium.survival.events.ApocalypseEvent;
+import com.emporium.survival.events.MineEvent;
+import com.emporium.survival.events.SupplyDrops;
+import com.emporium.survival.commands.ReloadCommand;
+import com.emporium.survival.commands.SupplyDropAdminCommand;
+import com.emporium.survival.commands.MineEventAdminCommand;
 import com.emporium.survival.listener.ReturnOnDeathListener;
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
@@ -69,6 +75,11 @@ public class EmporiumSurvival extends JavaPlugin {
     private BukkitRunnable maceExpiryTask = null;
     private long maceExpiryRemainingSeconds = 0L;
 
+    // Timed events
+    private ApocalypseEvent apocalypseEvent;
+    private SupplyDrops supplyDrops;
+    private MineEvent mineEvent;
+
     @Override
     public void onEnable() {
         // Load configuration
@@ -117,6 +128,19 @@ public class EmporiumSurvival extends JavaPlugin {
         }
         // temporary test command removed
 
+        // Start timed events (Apocalypse, Supply Drops, Mine Event)
+        initTimedEvents();
+
+        if (getCommand("emporiumsurvival") != null) {
+            getCommand("emporiumsurvival").setExecutor(new ReloadCommand(this));
+        }
+        if (getCommand("supplydrop") != null) {
+            getCommand("supplydrop").setExecutor(new SupplyDropAdminCommand(this, supplyDrops));
+        }
+        if (getCommand("mineevent") != null) {
+            getCommand("mineevent").setExecutor(new MineEventAdminCommand(this, mineEvent));
+        }
+
         getLogger().info("EmporiumSurvival has been enabled!");
         getLogger().info("Item Stacking Radius: " + mergeRadius);
 
@@ -130,7 +154,46 @@ public class EmporiumSurvival extends JavaPlugin {
         try { saveMaceHolderToDisk(); } catch (Throwable ignored) {}
         try { if (linkService != null) linkService.stop(); } catch (Throwable ignored) {}
         try { if (lagClearService != null) lagClearService.stop(); } catch (Throwable ignored) {}
+        try { shutdownTimedEvents(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
+    }
+
+    private void initTimedEvents() {
+        // Ensure default event configs exist
+        saveResource("events/apocalypse.yml", false);
+        saveResource("events/supply_drops.yml", false);
+
+        apocalypseEvent = new ApocalypseEvent(this);
+        supplyDrops = new SupplyDrops(this);
+        mineEvent = new MineEvent(this);
+
+        apocalypseEvent.start();
+        supplyDrops.start();
+        mineEvent.start();
+    }
+
+    // Reload all configs and restart timed events
+    public void reloadAll() {
+        reloadConfig();
+        loadConfigValues();
+
+        if (lagClearService != null) {
+            try { lagClearService.stop(); } catch (Throwable ignored) {}
+            lagClearService.start();
+        }
+
+        if (apocalypseEvent != null) apocalypseEvent.shutdown();
+        if (supplyDrops != null) supplyDrops.shutdown();
+        if (mineEvent != null) mineEvent.shutdown();
+
+        // Restart timed events to pick up new configs
+        initTimedEvents();
+    }
+
+    private void shutdownTimedEvents() {
+        if (apocalypseEvent != null) apocalypseEvent.shutdown();
+        if (supplyDrops != null) supplyDrops.shutdown();
+        if (mineEvent != null) mineEvent.shutdown();
     }
 
     private void loadConfigValues() {
@@ -393,10 +456,8 @@ public class EmporiumSurvival extends JavaPlugin {
     public void performRtp(Player player) {
         // Read min/max from config
         double minX = getConfig().getDouble("settings.rtp.min-x", -1000.0);
-        double minY = getConfig().getDouble("settings.rtp.min-y", 64.0);
         double minZ = getConfig().getDouble("settings.rtp.min-z", -1000.0);
         double maxX = getConfig().getDouble("settings.rtp.max-x", 1000.0);
-        double maxY = getConfig().getDouble("settings.rtp.max-y", getServer().getWorlds().get(0).getMaxHeight() - 10);
         double maxZ = getConfig().getDouble("settings.rtp.max-z", 1000.0);
 
         String worldName = getConfig().getString("settings.rtp.world", player.getWorld().getName());
@@ -411,26 +472,36 @@ public class EmporiumSurvival extends JavaPlugin {
             if (m != null) ignoreMaterials.add(m);
         }
 
+        // Unsafe blocks to land on (defaults cover suffocation/hazard cases)
+        List<String> unsafeNames = getConfig().getStringList("settings.rtp.unsafe-blocks");
+        java.util.Set<Material> unsafeBlocks = new java.util.HashSet<>();
+        if (unsafeNames == null || unsafeNames.isEmpty()) {
+            String[] defaults = new String[] {"LAVA", "WATER", "CACTUS", "MAGMA_BLOCK", "FIRE", "SOUL_FIRE", "CAMPFIRE", "SOUL_CAMPFIRE", "POWDER_SNOW", "SWEET_BERRY_BUSH"};
+            for (String d : defaults) {
+                Material m = Material.matchMaterial(d);
+                if (m != null) unsafeBlocks.add(m);
+            }
+        } else {
+            for (String name : unsafeNames) {
+                Material m = Material.matchMaterial(name);
+                if (m != null) unsafeBlocks.add(m);
+            }
+        }
+
         // How many attempts to try finding a safe spot
         int attempts = getConfig().getInt("settings.rtp.search-attempts", 20);
 
         Location teleportLoc = null;
-        double chosenX = 0, chosenZ = 0;
         for (int i = 0; i < attempts; i++) {
             double tx = minX + rtpRandom.nextDouble() * (maxX - minX);
             double tz = minZ + rtpRandom.nextDouble() * (maxZ - minZ);
-            int xi = (int) Math.floor(tx);
-            int zi = (int) Math.floor(tz);
-
-            org.bukkit.block.Block top = targetWorld.getHighestBlockAt(xi, zi);
-            if (top == null) continue;
-            Material topMat = top.getType();
-            if (ignoreMaterials.contains(topMat)) continue;
-
-            chosenX = tx;
-            chosenZ = tz;
-            teleportLoc = new Location(targetWorld, chosenX, maxY, chosenZ);
-            break;
+            Location candidate = findSafeLocation(targetWorld, tx, tz, ignoreMaterials, unsafeBlocks);
+            if (candidate != null) {
+                candidate.setPitch(player.getLocation().getPitch());
+                candidate.setYaw(player.getLocation().getYaw());
+                teleportLoc = candidate;
+                break;
+            }
         }
 
         if (teleportLoc == null) {
@@ -509,6 +580,32 @@ public class EmporiumSurvival extends JavaPlugin {
                 }.runTaskTimer(EmporiumSurvival.this, 2L, 2L);
             }
         }.runTaskLater(this, 1L);
+    }
+
+    // Find a safe location near x/z with solid ground and 2-block headroom; avoid unsafe and ignored blocks.
+    private Location findSafeLocation(World world, double x, double z, java.util.Set<Material> ignore, java.util.Set<Material> unsafe) {
+        int xi = (int) Math.floor(x);
+        int zi = (int) Math.floor(z);
+
+        org.bukkit.block.Block top = world.getHighestBlockAt(xi, zi);
+        if (top == null) return null;
+        if (ignore.contains(top.getType())) return null;
+
+        int y = top.getY() + 1;
+        int maxY = world.getMaxHeight() - 1;
+        if (y >= maxY) return null;
+        if (y <= world.getMinHeight()) return null;
+
+        org.bukkit.block.Block feet = world.getBlockAt(xi, y, zi);
+        org.bukkit.block.Block head = world.getBlockAt(xi, y + 1, zi);
+        org.bukkit.block.Block ground = world.getBlockAt(xi, y - 1, zi);
+
+        if (!feet.isPassable() || !head.isPassable()) return null;
+        if (unsafe.contains(ground.getType())) return null;
+        if (ground.isLiquid()) return null;
+        if (ground.getType() == Material.AIR) return null;
+
+        return new Location(world, x, y, z);
     }
 
     // Placeholder resolver: supports {biome} and %player_mace% (also {player_mace})
