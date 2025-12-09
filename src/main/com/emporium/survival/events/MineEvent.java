@@ -18,6 +18,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -442,10 +443,16 @@ public class MineEvent implements Listener {
     public void onInventoryClick(InventoryClickEvent event) {
         ItemStack current = event.getCurrentItem();
         ItemStack cursor = event.getCursor();
-        if ((isEventPickaxe(current) || isEventPickaxe(cursor)) && event.getClickedInventory() != null && event.getClickedInventory().getType() != org.bukkit.event.inventory.InventoryType.PLAYER) {
-            event.setCancelled(true);
-            if (event.getWhoClicked() instanceof Player p) {
-                p.sendMessage(org.bukkit.ChatColor.RED + "You cannot store the event pickaxe in containers.");
+        boolean isPick = isEventPickaxe(current) || isEventPickaxe(cursor);
+        org.bukkit.inventory.Inventory top = event.getView().getTopInventory();
+        org.bukkit.inventory.Inventory clicked = event.getClickedInventory();
+        if (isPick) {
+            // Disallow placing into non-player inventories or shift-moving into top inventory
+            if ((clicked != null && clicked.getType() != org.bukkit.event.inventory.InventoryType.PLAYER) || (event.isShiftClick() && top != null && top.getType() != org.bukkit.event.inventory.InventoryType.PLAYER)) {
+                event.setCancelled(true);
+                if (event.getWhoClicked() instanceof Player p) {
+                    p.sendMessage(org.bukkit.ChatColor.RED + "You cannot store the event pickaxe in containers.");
+                }
             }
         }
     }
@@ -454,14 +461,24 @@ public class MineEvent implements Listener {
     public void onInventoryDrag(InventoryDragEvent event) {
         if (!isEventPickaxe(event.getOldCursor())) return;
         // Cancel if any dragged slot is outside player inventory
+        org.bukkit.inventory.Inventory top = event.getView().getTopInventory();
+        int topSize = top == null ? 0 : top.getSize();
         for (int slot : event.getRawSlots()) {
-            if (slot < event.getView().getTopInventory().getSize()) {
+            if (slot < topSize) {
                 event.setCancelled(true);
                 if (event.getWhoClicked() instanceof Player p) {
                     p.sendMessage(org.bukkit.ChatColor.RED + "You cannot store the event pickaxe in containers.");
                 }
                 return;
             }
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onInventoryMove(InventoryMoveItemEvent event) {
+        ItemStack stack = event.getItem();
+        if (isEventPickaxe(stack)) {
+            event.setCancelled(true);
         }
     }
 
