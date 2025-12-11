@@ -4,12 +4,12 @@
 const http = require('http');
 
 // Configurable via env or inline defaults.
-const HOST = process.env.ES_HOST || 'nl-01.freezehost.pro';
-const PORT = parseInt(process.env.ES_PORT || '11566', 10); // matches settings.link-api.port
+const HOST = process.env.ES_HOST || '208.84.103.249';
+const PORT = parseInt(process.env.ES_PORT || '26010', 10); // matches settings.link-api.port
 const TOKEN = process.env.ES_TOKEN || '475bf8fa0bd04e3f94610458e0bbf80762ce6f656ea24b11981851976d0c21b6';     // matches settings.lagclear.api.token
 
 // Endpoint to hit. Default is the lagclear log API.
-const PATH = process.env.ES_PATH || `/emporium/survival/listen?token=${encodeURIComponent(TOKEN)}`;
+const PATH = process.env.ES_PATH || `/emporium/team/list`;
 // How often to poll (ms). Default 30s.
 const INTERVAL_MS = parseInt(process.env.ES_INTERVAL_MS || '5000', 10);
 

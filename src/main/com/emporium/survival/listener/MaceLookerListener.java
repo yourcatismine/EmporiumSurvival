@@ -13,8 +13,15 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.entity.ItemFrame;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.block.Action;
+import org.bukkit.inventory.meta.BlockStateMeta;
+import org.bukkit.block.ShulkerBox;
+import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.event.inventory.PrepareItemCraftEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
@@ -47,6 +54,16 @@ public class MaceLookerListener implements Listener {
                 }
             }
         }.runTask(plugin);
+
+        // periodic scan to remove maces hidden inside container-like items (bundles/shulkers)
+        new BukkitRunnable() {
+            @Override
+            public void run() {
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    try { purgeMaceFromContainers(p); } catch (Throwable ignored) {}
+                }
+            }
+        }.runTaskTimer(plugin, 100L, Math.max(100L, plugin.getConfig().getLong("settings.mace.container-scan-ticks", 200L)));
     }
 
     private boolean isHoldingMace(Player p) {
@@ -84,6 +101,13 @@ public class MaceLookerListener implements Listener {
         } catch (Throwable ignored) {}
 
         return false;
+    }
+
+    private boolean isContainerLikeItem(ItemStack item) {
+        if (item == null) return false;
+        if (item.getType() == org.bukkit.Material.BUNDLE) return true;
+        ItemMeta meta = item.getItemMeta();
+        return meta instanceof BlockStateMeta;
     }
 
     private void checkAndUpdate(Player p) {
@@ -158,6 +182,25 @@ public class MaceLookerListener implements Listener {
                     }
                 }
             }
+
+            // Prevent placing mace into bundle/shulker items via cursor/current interactions
+            try {
+                if ((itemIsMace(ev.getCursor()) && isContainerLikeItem(current)) || (itemIsMace(current) && isContainerLikeItem(ev.getCursor()))) {
+                    ev.setCancelled(true);
+                    p.sendMessage(org.bukkit.ChatColor.RED + "You cannot put the Mace into bundles or shulker boxes.");
+                    return;
+                }
+                // Prevent number-key hotbar swaps into container-like targets
+                if (ev.getClick() == ClickType.NUMBER_KEY) {
+                    int hotbarButton = ev.getHotbarButton();
+                    ItemStack hotbarItem = p.getInventory().getItem(hotbarButton);
+                    if (itemIsMace(hotbarItem) && isContainerLikeItem(current)) {
+                        ev.setCancelled(true);
+                        p.sendMessage(org.bukkit.ChatColor.RED + "You cannot put the Mace into bundles or shulker boxes.");
+                        return;
+                    }
+                }
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
 
         // Run the normal rescan/update shortly after the click
@@ -185,6 +228,15 @@ public class MaceLookerListener implements Listener {
                         p.sendMessage(org.bukkit.ChatColor.RED + "You cannot put the Mace into containers.");
                         return;
                     }
+                    // Also if the target slot currently holds a bundle/shulker item, cancel
+                    try {
+                        ItemStack target = ev.getView().getItem(raw);
+                        if (isContainerLikeItem(target)) {
+                            ev.setCancelled(true);
+                            p.sendMessage(org.bukkit.ChatColor.RED + "You cannot put the Mace into bundles or shulker boxes.");
+                            return;
+                        }
+                    } catch (Throwable ignored) {}
                 }
             }
         } catch (Throwable ignored) {}
@@ -196,8 +248,158 @@ public class MaceLookerListener implements Listener {
             ItemStack item = ev.getItem();
             if (itemIsMace(item)) {
                 ev.setCancelled(true);
+                return;
+            }
+            // cancel if moved container holds a mace inside
+            try {
+                ItemMeta meta = item.getItemMeta();
+                if (meta instanceof BlockStateMeta) {
+                    BlockStateMeta bsm = (BlockStateMeta) meta;
+                    org.bukkit.block.BlockState state = bsm.getBlockState();
+                    if (state instanceof ShulkerBox) {
+                        ShulkerBox box = (ShulkerBox) state;
+                        for (ItemStack inner : box.getInventory().getContents()) {
+                            if (itemIsMace(inner)) {
+                                ev.setCancelled(true);
+                                return;
+                            }
+                        }
+                    }
+                } else if (meta instanceof BundleMeta) {
+                    BundleMeta bm = (BundleMeta) meta;
+                    for (ItemStack inner : bm.getItems()) {
+                        if (itemIsMace(inner)) {
+                            ev.setCancelled(true);
+                            return;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+    }
+
+    private void purgeMaceFromContainers(Player player) {
+        try {
+            boolean changed = false;
+            org.bukkit.inventory.PlayerInventory inv = player.getInventory();
+            ItemStack[] contents = inv.getContents();
+            for (int idx = 0; idx < contents.length; idx++) {
+                ItemStack it = contents[idx];
+                if (it == null) continue;
+                ItemMeta meta = it.getItemMeta();
+                if (meta instanceof BlockStateMeta) {
+                    BlockStateMeta bsm = (BlockStateMeta) meta;
+                    org.bukkit.block.BlockState state = bsm.getBlockState();
+                    if (state instanceof ShulkerBox) {
+                        ShulkerBox box = (ShulkerBox) state;
+                        org.bukkit.inventory.Inventory boxInv = box.getInventory();
+                        boolean removed = false;
+                        for (int si = 0; si < boxInv.getSize(); si++) {
+                            ItemStack inner = boxInv.getItem(si);
+                            if (itemIsMace(inner)) {
+                                boxInv.setItem(si, null);
+                                removed = true;
+                            }
+                        }
+                        if (removed) {
+                            bsm.setBlockState(box);
+                            it.setItemMeta(bsm);
+                            changed = true;
+                            player.sendMessage(org.bukkit.ChatColor.RED + "Mace removed from a shulker box in your inventory.");
+                        }
+                    }
+                } else if (meta instanceof BundleMeta) {
+                    BundleMeta bm = (BundleMeta) meta;
+                    java.util.List<ItemStack> items = new java.util.ArrayList<>(bm.getItems());
+                    boolean removed = items.removeIf(inner -> itemIsMace(inner));
+                    if (removed) {
+                        bm.setItems(items);
+                        it.setItemMeta(bm);
+                        changed = true;
+                        player.sendMessage(org.bukkit.ChatColor.RED + "Mace removed from a bundle in your inventory.");
+                    }
+                }
+            }
+            // offhand
+            ItemStack off = inv.getItemInOffHand();
+            if (off != null) {
+                ItemMeta om = off.getItemMeta();
+                if (om instanceof BlockStateMeta) {
+                    BlockStateMeta bsm = (BlockStateMeta) om;
+                    org.bukkit.block.BlockState state = bsm.getBlockState();
+                    if (state instanceof ShulkerBox) {
+                        ShulkerBox box = (ShulkerBox) state;
+                        org.bukkit.inventory.Inventory boxInv = box.getInventory();
+                        boolean removed = false;
+                        for (int si = 0; si < boxInv.getSize(); si++) {
+                            ItemStack inner = boxInv.getItem(si);
+                            if (itemIsMace(inner)) {
+                                boxInv.setItem(si, null);
+                                removed = true;
+                            }
+                        }
+                        if (removed) {
+                            bsm.setBlockState(box);
+                            off.setItemMeta(bsm);
+                            changed = true;
+                            player.sendMessage(org.bukkit.ChatColor.RED + "Mace removed from a shulker box in your offhand.");
+                        }
+                    }
+                } else if (om instanceof BundleMeta) {
+                    BundleMeta bm = (BundleMeta) om;
+                    java.util.List<ItemStack> items = new java.util.ArrayList<>(bm.getItems());
+                    boolean removed = items.removeIf(inner -> itemIsMace(inner));
+                    if (removed) {
+                        bm.setItems(items);
+                        off.setItemMeta(bm);
+                        changed = true;
+                        player.sendMessage(org.bukkit.ChatColor.RED + "Mace removed from a bundle in your offhand.");
+                    }
+                }
+            }
+            if (changed) {
+                try { player.updateInventory(); } catch (Throwable ignored) {}
+                new BukkitRunnable() {
+                    @Override
+                    public void run() { checkAndUpdate(player); }
+                }.runTaskLater(plugin, 1L);
             }
         } catch (Throwable ignored) {}
+    }
+
+    @EventHandler
+    public void onPlayerInteract(PlayerInteractEvent ev) {
+        try {
+            Action action = ev.getAction();
+            if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
+            Player p = ev.getPlayer();
+            ItemStack main = p.getInventory().getItemInMainHand();
+            ItemStack off = p.getInventory().getItemInOffHand();
+            if ((itemIsMace(main) && isContainerLikeItem(off)) || (itemIsMace(off) && isContainerLikeItem(main))) {
+                ev.setCancelled(true);
+                p.sendMessage(org.bukkit.ChatColor.RED + "You cannot put the Mace into bundles or shulker boxes.");
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    @EventHandler
+    public void onSwap(PlayerSwapHandItemsEvent ev) {
+        Player p = ev.getPlayer();
+        try {
+            ItemStack main = ev.getMainHandItem();
+            ItemStack off = ev.getOffHandItem();
+            if ((itemIsMace(main) && isContainerLikeItem(off)) || (itemIsMace(off) && isContainerLikeItem(main))) {
+                ev.setCancelled(true);
+                p.sendMessage(org.bukkit.ChatColor.RED + "You cannot put the Mace into bundles or shulker boxes.");
+            }
+        } catch (Throwable ignored) {}
+
+        new BukkitRunnable() {
+            @Override
+            public void run() {
+                checkAndUpdate(p);
+            }
+        }.runTaskLater(plugin, 1L);
     }
 
     @EventHandler
@@ -222,6 +424,45 @@ public class MaceLookerListener implements Listener {
     @EventHandler
     public void onDrop(PlayerDropItemEvent ev) {
         Player p = ev.getPlayer();
+        try {
+            org.bukkit.entity.Item dropped = ev.getItemDrop();
+            ItemStack stack = dropped.getItemStack();
+            // remove contained mace immediately
+            boolean changed = false;
+            ItemMeta meta = stack.getItemMeta();
+            if (meta instanceof BlockStateMeta) {
+                BlockStateMeta bsm = (BlockStateMeta) meta;
+                org.bukkit.block.BlockState state = bsm.getBlockState();
+                if (state instanceof ShulkerBox) {
+                    ShulkerBox box = (ShulkerBox) state;
+                    org.bukkit.inventory.Inventory boxInv = box.getInventory();
+                    for (int si = 0; si < boxInv.getSize(); si++) {
+                        ItemStack inner = boxInv.getItem(si);
+                        if (itemIsMace(inner)) {
+                            boxInv.setItem(si, null);
+                            changed = true;
+                        }
+                    }
+                    if (changed) {
+                        bsm.setBlockState(box);
+                        stack.setItemMeta(bsm);
+                        dropped.setItemStack(stack);
+                        p.sendMessage(org.bukkit.ChatColor.RED + "Mace removed from dropped shulker.");
+                    }
+                }
+            }
+            if (meta instanceof BundleMeta) {
+                BundleMeta bm = (BundleMeta) meta;
+                java.util.List<ItemStack> items = new java.util.ArrayList<>(bm.getItems());
+                boolean removed = items.removeIf(inner -> itemIsMace(inner));
+                if (removed) {
+                    bm.setItems(items);
+                    stack.setItemMeta(bm);
+                    dropped.setItemStack(stack);
+                    p.sendMessage(org.bukkit.ChatColor.RED + "Mace removed from dropped bundle.");
+                }
+            }
+        } catch (Throwable ignored) {}
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -234,6 +475,44 @@ public class MaceLookerListener implements Listener {
     public void onPickup(EntityPickupItemEvent ev) {
         if (!(ev.getEntity() instanceof Player)) return;
         Player p = (Player) ev.getEntity();
+        try {
+            org.bukkit.entity.Item itEnt = ev.getItem();
+            ItemStack stack = itEnt.getItemStack();
+            boolean changed = false;
+            ItemMeta meta = stack.getItemMeta();
+            if (meta instanceof BlockStateMeta) {
+                BlockStateMeta bsm = (BlockStateMeta) meta;
+                org.bukkit.block.BlockState state = bsm.getBlockState();
+                if (state instanceof ShulkerBox) {
+                    ShulkerBox box = (ShulkerBox) state;
+                    org.bukkit.inventory.Inventory boxInv = box.getInventory();
+                    for (int si = 0; si < boxInv.getSize(); si++) {
+                        ItemStack inner = boxInv.getItem(si);
+                        if (itemIsMace(inner)) {
+                            boxInv.setItem(si, null);
+                            changed = true;
+                        }
+                    }
+                    if (changed) {
+                        bsm.setBlockState(box);
+                        stack.setItemMeta(bsm);
+                        itEnt.setItemStack(stack);
+                        p.sendMessage(org.bukkit.ChatColor.RED + "Mace removed from picked-up shulker.");
+                    }
+                }
+            }
+            if (meta instanceof BundleMeta) {
+                BundleMeta bm = (BundleMeta) meta;
+                java.util.List<ItemStack> items = new java.util.ArrayList<>(bm.getItems());
+                boolean removed = items.removeIf(inner -> itemIsMace(inner));
+                if (removed) {
+                    bm.setItems(items);
+                    stack.setItemMeta(bm);
+                    itEnt.setItemStack(stack);
+                    p.sendMessage(org.bukkit.ChatColor.RED + "Mace removed from picked-up bundle.");
+                }
+            }
+        } catch (Throwable ignored) {}
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -242,16 +521,7 @@ public class MaceLookerListener implements Listener {
         }.runTaskLater(plugin, 1L);
     }
 
-    @EventHandler
-    public void onSwap(PlayerSwapHandItemsEvent ev) {
-        Player p = ev.getPlayer();
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                checkAndUpdate(p);
-            }
-        }.runTaskLater(plugin, 1L);
-    }
+    
 
     @EventHandler
     public void onJoin(PlayerJoinEvent ev) {
@@ -262,6 +532,13 @@ public class MaceLookerListener implements Listener {
                 checkAndUpdate(p);
             }
         }.runTaskLater(plugin, 1L);
+    }
+
+    @EventHandler
+    public void onInventoryClose(InventoryCloseEvent ev) {
+        if (ev.getPlayer() instanceof Player) {
+            try { purgeMaceFromContainers((Player) ev.getPlayer()); } catch (Throwable ignored) {}
+        }
     }
 
     @EventHandler

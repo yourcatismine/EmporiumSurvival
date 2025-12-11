@@ -16,9 +16,19 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.block.Action;
+import org.bukkit.inventory.meta.BlockStateMeta;
+import org.bukkit.block.ShulkerBox;
+import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -46,6 +56,7 @@ public class MineEvent implements Listener {
     private BossBar bossBar;
     private BukkitRunnable countdownTask;
     private BukkitRunnable activeTask;
+    private BukkitRunnable containerScanTask;
     private boolean active = false;
     private long countdownTicks;
     private long countdownTotalTicks;
@@ -175,6 +186,18 @@ public class MineEvent implements Listener {
         giveEventPickaxe();
         pickaxeDb.set("event.expired", false);
         savePickaxeDb();
+        // start periodic scan to remove pickaxes hidden inside container-like items
+        if (containerScanTask != null) containerScanTask.cancel();
+        containerScanTask = new BukkitRunnable() {
+            @Override
+            public void run() {
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    scanPlayerForHiddenPickaxes(p);
+                }
+            }
+        };
+        long scanIntervalTicks = 20L * Math.max(1, config.getInt("pickaxe.scan-interval-seconds", 5));
+        containerScanTask.runTaskTimer(plugin, scanIntervalTicks, scanIntervalTicks);
         intervalTicks = Math.max(1, (long) Math.round(config.getDouble("interval-minutes", 60.0) * 60 * 20));
         if (activeTask != null) activeTask.cancel();
         activeTask = new BukkitRunnable() {
@@ -216,6 +239,10 @@ public class MineEvent implements Listener {
         }
         giveRewards(success ? "success" : "fail");
         removePickaxesFromOnlinePlayers();
+        if (containerScanTask != null) {
+            containerScanTask.cancel();
+            containerScanTask = null;
+        }
         pickaxeDb.set("event.expired", true);
         savePickaxeDb();
         participants.clear();
@@ -255,6 +282,191 @@ public class MineEvent implements Listener {
             }
         }
         return removed;
+    }
+
+    private void scanPlayerForHiddenPickaxes(Player player) {
+        try {
+            boolean changed = false;
+            org.bukkit.inventory.PlayerInventory inv = player.getInventory();
+            // scan main inventory and offhand
+            ItemStack[] contents = inv.getContents();
+            for (int idx = 0; idx < contents.length; idx++) {
+                ItemStack it = contents[idx];
+                if (it == null) continue;
+                ItemMeta meta = it.getItemMeta();
+                if (meta instanceof BlockStateMeta) {
+                    BlockStateMeta bsm = (BlockStateMeta) meta;
+                    org.bukkit.block.BlockState state = bsm.getBlockState();
+                    if (state instanceof ShulkerBox) {
+                        ShulkerBox box = (ShulkerBox) state;
+                        org.bukkit.inventory.Inventory boxInv = box.getInventory();
+                        boolean removed = false;
+                        for (int si = 0; si < boxInv.getSize(); si++) {
+                            ItemStack inner = boxInv.getItem(si);
+                            if (isEventPickaxe(inner)) {
+                                boxInv.setItem(si, null);
+                                removed = true;
+                            }
+                        }
+                        if (removed) {
+                            bsm.setBlockState(box);
+                            it.setItemMeta(bsm);
+                            changed = true;
+                            player.sendMessage(org.bukkit.ChatColor.RED + "Event pickaxe removed from a shulker box in your inventory.");
+                        }
+                    }
+                } else if (meta instanceof BundleMeta) {
+                    BundleMeta bm = (BundleMeta) meta;
+                    java.util.List<ItemStack> items = new ArrayList<>(bm.getItems());
+                    boolean removed = items.removeIf(inner -> isEventPickaxe(inner));
+                    if (removed) {
+                        bm.setItems(items);
+                        it.setItemMeta(bm);
+                        changed = true;
+                        player.sendMessage(org.bukkit.ChatColor.RED + "Event pickaxe removed from a bundle in your inventory.");
+                    }
+                }
+            }
+            // check offhand
+            ItemStack off = inv.getItemInOffHand();
+            if (off != null) {
+                ItemMeta om = off.getItemMeta();
+                if (om instanceof BlockStateMeta) {
+                    BlockStateMeta bsm = (BlockStateMeta) om;
+                    org.bukkit.block.BlockState state = bsm.getBlockState();
+                    if (state instanceof ShulkerBox) {
+                        ShulkerBox box = (ShulkerBox) state;
+                        org.bukkit.inventory.Inventory boxInv = box.getInventory();
+                        boolean removed = false;
+                        for (int si = 0; si < boxInv.getSize(); si++) {
+                            ItemStack inner = boxInv.getItem(si);
+                            if (isEventPickaxe(inner)) {
+                                boxInv.setItem(si, null);
+                                removed = true;
+                            }
+                        }
+                        if (removed) {
+                            bsm.setBlockState(box);
+                            off.setItemMeta(bsm);
+                            changed = true;
+                            player.sendMessage(org.bukkit.ChatColor.RED + "Event pickaxe removed from a shulker box in your offhand.");
+                        }
+                    }
+                } else if (om instanceof BundleMeta) {
+                    BundleMeta bm = (BundleMeta) om;
+                    java.util.List<ItemStack> items = new ArrayList<>(bm.getItems());
+                    boolean removed = items.removeIf(inner -> isEventPickaxe(inner));
+                    if (removed) {
+                        bm.setItems(items);
+                        off.setItemMeta(bm);
+                        changed = true;
+                        player.sendMessage(org.bukkit.ChatColor.RED + "Event pickaxe removed from a bundle in your offhand.");
+                    }
+                }
+            }
+
+            if (changed) {
+                try { player.updateInventory(); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private boolean containsEventPickaxe(ItemStack it) {
+        if (it == null) return false;
+        ItemMeta meta = it.getItemMeta();
+        if (meta instanceof BlockStateMeta) {
+            try {
+                BlockStateMeta bsm = (BlockStateMeta) meta;
+                org.bukkit.block.BlockState state = bsm.getBlockState();
+                if (state instanceof ShulkerBox) {
+                    ShulkerBox box = (ShulkerBox) state;
+                    for (ItemStack inner : box.getInventory().getContents()) {
+                        if (isEventPickaxe(inner)) return true;
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+        if (meta instanceof BundleMeta) {
+            try {
+                BundleMeta bm = (BundleMeta) meta;
+                for (ItemStack inner : bm.getItems()) {
+                    if (isEventPickaxe(inner)) return true;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return false;
+    }
+
+    private boolean removeContainedPickaxeFromItemStack(ItemStack it) {
+        if (it == null) return false;
+        ItemMeta meta = it.getItemMeta();
+        boolean changed = false;
+        if (meta instanceof BlockStateMeta) {
+            try {
+                BlockStateMeta bsm = (BlockStateMeta) meta;
+                org.bukkit.block.BlockState state = bsm.getBlockState();
+                if (state instanceof ShulkerBox) {
+                    ShulkerBox box = (ShulkerBox) state;
+                    org.bukkit.inventory.Inventory boxInv = box.getInventory();
+                    for (int si = 0; si < boxInv.getSize(); si++) {
+                        ItemStack inner = boxInv.getItem(si);
+                        if (isEventPickaxe(inner)) {
+                            boxInv.setItem(si, null);
+                            changed = true;
+                        }
+                    }
+                    if (changed) {
+                        bsm.setBlockState(box);
+                        it.setItemMeta(bsm);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        } else if (meta instanceof BundleMeta) {
+            try {
+                BundleMeta bm = (BundleMeta) meta;
+                java.util.List<ItemStack> items = new ArrayList<>(bm.getItems());
+                boolean removed = items.removeIf(inner -> isEventPickaxe(inner));
+                if (removed) {
+                    bm.setItems(items);
+                    it.setItemMeta(bm);
+                    changed = true;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return changed;
+    }
+
+    @EventHandler
+    public void onInventoryClose(InventoryCloseEvent ev) {
+        if (ev.getPlayer() instanceof Player) {
+            scanPlayerForHiddenPickaxes((Player) ev.getPlayer());
+        }
+    }
+
+    @EventHandler
+    public void onPlayerDropImmediate(PlayerDropItemEvent ev) {
+        try {
+            org.bukkit.entity.Item dropped = ev.getItemDrop();
+            ItemStack stack = dropped.getItemStack();
+            if (removeContainedPickaxeFromItemStack(stack)) {
+                dropped.setItemStack(stack);
+                if (ev.getPlayer() != null) ev.getPlayer().sendMessage(org.bukkit.ChatColor.RED + "Event pickaxe removed from dropped item.");
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    @EventHandler
+    public void onEntityPickupImmediate(EntityPickupItemEvent ev) {
+        if (!(ev.getEntity() instanceof Player)) return;
+        Player p = (Player) ev.getEntity();
+        try {
+            org.bukkit.entity.Item itEnt = ev.getItem();
+            ItemStack stack = itEnt.getItemStack();
+            if (removeContainedPickaxeFromItemStack(stack)) {
+                itEnt.setItemStack(stack);
+                p.sendMessage(org.bukkit.ChatColor.RED + "Event pickaxe removed from picked-up item.");
+            }
+        } catch (Throwable ignored) {}
     }
 
     private void removePickaxesFromOnlinePlayers() {
@@ -366,6 +578,13 @@ public class MineEvent implements Listener {
         return flag != null && flag == (byte) 1;
     }
 
+    private boolean isContainerLikeItem(ItemStack item) {
+        if (item == null) return false;
+        if (item.getType() == Material.BUNDLE) return true;
+        ItemMeta meta = item.getItemMeta();
+        return meta instanceof BlockStateMeta;
+    }
+
     private void resetPickaxeSession() {
         pickaxeDb.set("event.expired", true);
         pickaxeDb.set("event.recipients", null);
@@ -453,14 +672,38 @@ public class MineEvent implements Listener {
                 if (event.getWhoClicked() instanceof Player p) {
                     p.sendMessage(org.bukkit.ChatColor.RED + "You cannot store the event pickaxe in containers.");
                 }
+                return;
+            }
+
+            // Prevent placing pickaxe into bundle / shulker (container-like) by cursor/current interactions
+            if ((isEventPickaxe(cursor) && isContainerLikeItem(current)) || (isEventPickaxe(current) && isContainerLikeItem(cursor))) {
+                event.setCancelled(true);
+                if (event.getWhoClicked() instanceof Player p) {
+                    p.sendMessage(org.bukkit.ChatColor.RED + "You cannot store the event pickaxe in bundles or shulker boxes.");
+                }
+                return;
+            }
+
+            // Prevent number-key hotbar swaps into container-like targets
+            if (event.getClick() == ClickType.NUMBER_KEY) {
+                int hotbarButton = event.getHotbarButton();
+                ItemStack hotbarItem = event.getWhoClicked().getInventory().getItem(hotbarButton);
+                if (isEventPickaxe(hotbarItem) && isContainerLikeItem(current)) {
+                    event.setCancelled(true);
+                    if (event.getWhoClicked() instanceof Player p) {
+                        p.sendMessage(org.bukkit.ChatColor.RED + "You cannot store the event pickaxe in bundles or shulker boxes.");
+                    }
+                    return;
+                }
             }
         }
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (!isEventPickaxe(event.getOldCursor())) return;
-        // Cancel if any dragged slot is outside player inventory
+        ItemStack old = event.getOldCursor();
+        if (!isEventPickaxe(old)) return;
+        // Cancel if any dragged slot is outside player inventory or would place into a container-like item
         org.bukkit.inventory.Inventory top = event.getView().getTopInventory();
         int topSize = top == null ? 0 : top.getSize();
         for (int slot : event.getRawSlots()) {
@@ -477,8 +720,33 @@ public class MineEvent implements Listener {
     @EventHandler(ignoreCancelled = true)
     public void onInventoryMove(InventoryMoveItemEvent event) {
         ItemStack stack = event.getItem();
-        if (isEventPickaxe(stack)) {
+        if (isEventPickaxe(stack) || containsEventPickaxe(stack)) {
             event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlayerInteract(PlayerInteractEvent event) {
+        if (!active) return;
+        Action action = event.getAction();
+        if (action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
+        Player p = event.getPlayer();
+        ItemStack main = p.getInventory().getItemInMainHand();
+        ItemStack off = p.getInventory().getItemInOffHand();
+        if ((isEventPickaxe(main) && isContainerLikeItem(off)) || (isEventPickaxe(off) && isContainerLikeItem(main))) {
+            event.setCancelled(true);
+            p.sendMessage(org.bukkit.ChatColor.RED + "You cannot store the event pickaxe in bundles or shulker boxes.");
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSwapHands(PlayerSwapHandItemsEvent event) {
+        if (!active) return;
+        ItemStack main = event.getMainHandItem();
+        ItemStack off = event.getOffHandItem();
+        if ((isEventPickaxe(main) && isContainerLikeItem(off)) || (isEventPickaxe(off) && isContainerLikeItem(main))) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(org.bukkit.ChatColor.RED + "You cannot store the event pickaxe in bundles or shulker boxes.");
         }
     }
 
