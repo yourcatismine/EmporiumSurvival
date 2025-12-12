@@ -22,3 +22,13 @@ commands:
   supplydrop:
     description: Supply drop admin GUI
     usage: /supplydrop admin
+  invlookup:
+    description: Admin view of a player's inventory
+    usage: /invlookup <player>
+    permission: emporium.admin.inventorylookup
+    permission-message: "You do not have permission"
+  enderlookup:
+    description: Admin view of a player's ender chest
+    usage: /enderlookup <player>
+    permission: emporium.admin.enderchestlookup
+    permission-message: "You do not have permission"

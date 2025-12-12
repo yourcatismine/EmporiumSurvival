@@ -136,6 +136,12 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("supplydrop") != null) {
             getCommand("supplydrop").setExecutor(new SupplyDropAdminCommand(this, supplyDrops));
         }
+        if (getCommand("invlookup") != null) {
+            getCommand("invlookup").setExecutor(new com.emporium.survival.commands.InventoryLookUp(this));
+        }
+        if (getCommand("enderlookup") != null) {
+            getCommand("enderlookup").setExecutor(new com.emporium.survival.commands.EnderChestLookUp(this));
+        }
 
         getLogger().info("EmporiumSurvival has been enabled!");
         getLogger().info("Item Stacking Radius: " + mergeRadius);
