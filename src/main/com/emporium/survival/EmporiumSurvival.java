@@ -11,12 +11,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.plugin.PluginManager;
 
-import com.emporium.survival.events.ApocalypseEvent;
-import com.emporium.survival.events.MineEvent;
 import com.emporium.survival.events.SupplyDrops;
 import com.emporium.survival.commands.ReloadCommand;
 import com.emporium.survival.commands.SupplyDropAdminCommand;
-import com.emporium.survival.commands.MineEventAdminCommand;
+
 import com.emporium.survival.listener.ReturnOnDeathListener;
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
@@ -76,15 +74,18 @@ public class EmporiumSurvival extends JavaPlugin {
     private long maceExpiryRemainingSeconds = 0L;
 
     // Timed events
-    private ApocalypseEvent apocalypseEvent;
     private SupplyDrops supplyDrops;
-    private MineEvent mineEvent;
 
     @Override
     public void onEnable() {
         // Load configuration
         saveDefaultConfig();
         loadConfigValues();
+
+        // Initialize AmethystPickaxe config/keys
+        try { com.emporium.survival.events.AmethystPickaxe.init(this); } catch (Throwable ignored) {}
+        // Register amethyst listener
+        try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.AmethystListener(), this); } catch (Throwable ignored) {}
 
         // Ensure kit file exists in plugin folder and load it
         saveResource("kit.yml", false);
@@ -105,19 +106,15 @@ public class EmporiumSurvival extends JavaPlugin {
         PluginManager pm = getServer().getPluginManager();
         pm.registerEvents(new ReturnOnDeathListener(this, kitManager), this);
         pm.registerEvents(new com.emporium.survival.listener.RTPProtectionListener(this), this);
-        pm.registerEvents(new com.emporium.survival.listener.MaceLookerListener(this), this);
+        // Mace feature removed: no listener registered
 
         // Start link code API (HTTP) if enabled
         linkService = new LinkService(this);
         linkService.start();
 
-        // Register PlaceholderAPI expansion (if PlaceholderAPI is present)
-        new PAPIHook(this).register();
+        // PlaceholderAPI expansions removed (mace placeholder disabled)
 
-        // Load persisted mace holder from disk (if present)
-        try {
-            loadMaceHolderFromDisk();
-        } catch (Throwable ignored) {}
+        // Mace persistence removed
 
         // Register /rtp command (OP only)
         if (getCommand("rtp") != null) {
@@ -132,13 +129,12 @@ public class EmporiumSurvival extends JavaPlugin {
         initTimedEvents();
 
         if (getCommand("emporiumsurvival") != null) {
-            getCommand("emporiumsurvival").setExecutor(new ReloadCommand(this));
+            com.emporium.survival.commands.EmporiumCommand empCmd = new com.emporium.survival.commands.EmporiumCommand(this);
+            getCommand("emporiumsurvival").setExecutor(empCmd);
+            getCommand("emporiumsurvival").setTabCompleter(empCmd);
         }
         if (getCommand("supplydrop") != null) {
             getCommand("supplydrop").setExecutor(new SupplyDropAdminCommand(this, supplyDrops));
-        }
-        if (getCommand("mineevent") != null) {
-            getCommand("mineevent").setExecutor(new MineEventAdminCommand(this, mineEvent));
         }
 
         getLogger().info("EmporiumSurvival has been enabled!");
@@ -151,7 +147,7 @@ public class EmporiumSurvival extends JavaPlugin {
     @Override
     public void onDisable() {
         // Ensure persisted state saved
-        try { saveMaceHolderToDisk(); } catch (Throwable ignored) {}
+        // Mace persistence removed
         try { if (linkService != null) linkService.stop(); } catch (Throwable ignored) {}
         try { if (lagClearService != null) lagClearService.stop(); } catch (Throwable ignored) {}
         try { shutdownTimedEvents(); } catch (Throwable ignored) {}
@@ -160,16 +156,11 @@ public class EmporiumSurvival extends JavaPlugin {
 
     private void initTimedEvents() {
         // Ensure default event configs exist
-        saveResource("events/apocalypse.yml", false);
+        // apocalypse event removed; do not save its resource
         saveResource("events/supply_drops.yml", false);
 
-        apocalypseEvent = new ApocalypseEvent(this);
         supplyDrops = new SupplyDrops(this);
-        mineEvent = new MineEvent(this);
-
-        apocalypseEvent.start();
         supplyDrops.start();
-        mineEvent.start();
     }
 
     // Reload all configs and restart timed events
@@ -182,18 +173,14 @@ public class EmporiumSurvival extends JavaPlugin {
             lagClearService.start();
         }
 
-        if (apocalypseEvent != null) apocalypseEvent.shutdown();
         if (supplyDrops != null) supplyDrops.shutdown();
-        if (mineEvent != null) mineEvent.shutdown();
 
         // Restart timed events to pick up new configs
         initTimedEvents();
     }
 
     private void shutdownTimedEvents() {
-        if (apocalypseEvent != null) apocalypseEvent.shutdown();
         if (supplyDrops != null) supplyDrops.shutdown();
-        if (mineEvent != null) mineEvent.shutdown();
     }
 
     private void loadConfigValues() {

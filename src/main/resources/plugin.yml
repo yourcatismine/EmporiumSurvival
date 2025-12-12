@@ -22,8 +22,3 @@ commands:
   supplydrop:
     description: Supply drop admin GUI
     usage: /supplydrop admin
-  mineevent:
-    description: Mine event admin GUI
-    usage: /mineevent admin
-    permission: emporiumsurvival.mineevent.admin
-    permission-message: "You do not have permission"

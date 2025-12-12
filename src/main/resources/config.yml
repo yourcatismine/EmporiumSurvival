@@ -46,6 +46,21 @@ settings:
       enabled: true
       # Token required as X-API-Token header or ?token= query when calling /emporium/survival/listen
       token: "475bf8fa0bd04e3f94610458e0bbf80762ce6f656ea24b11981851976d0c21b6"
+    # Automatic global clear countdown - when enabled, a per-minute countdown runs
+    # and performs a dropped-item clear when the timer reaches zero. Interval
+    # is specified in minutes (default 10).
+    global-clear:
+      enabled: true
+      interval-minutes: 2
+      # Optional short prefix applied to countdown/clear messages. Empty = no prefix.
+      message-prefix: ""
+      # Play amethyst break sound to players after a dropped-item clear
+      play-sound: true
+      messages:
+        one-minute: "&cᴅʀᴏᴘᴘᴇᴅ ɪᴛᴇᴍѕ ᴡɪʟʟ ʙᴇ ᴄʟᴇᴀʀᴇᴅ ɪɴ 1 ᴍɪɴᴜᴛᴇ"
+        five-seconds: "&cᴅʀᴏᴘᴘᴇᴅ ɪᴛᴇᴍѕ ᴡɪʟʟ ʙᴇ ᴄʟᴇᴀʀᴇᴅ ɪɴ 5 ѕᴇᴄᴏɴᴅѕ"
+        countdown: "&aᴄʟᴇᴀʀɪɴɢ ɪɴ {seconds}s"
+        cleared: "&aᴄʟᴇᴀʀᴇᴅ {count} ᴅʀᴏᴘᴘᴘᴇᴅ ɪᴛᴇᴍ(ѕ)"
 
   # Return-on-death: if player has no bed spawn, return them and give kit
   return-on-death:
@@ -112,14 +127,22 @@ settings:
       mode: random
       static-seed: "69"
       message-format: "World seed: {seed}"
-  # Mace tracking (used by placeholder %player_mace%)
-  mace:
-    # Display name fragment to detect as the "Mace" item (case-insensitive)
-    # The listener looks for the item display name containing this string.
-    item-name: "mace"
-    # Lore format applied to Mace items when a player becomes the holder.
-    # Supports color codes (&) and placeholders {days}, {hours}, {minutes}.
-    lore: "&c{days}ᴅ {total_hours}ʜ {total_hours}ᴍ"
-    # Duration in seconds used to populate the {days}/{hours}/{minutes} placeholders.
-    # Default: 24 hours
-    self-destruct-duration-seconds: 86400
+  # Mace tracking removed
+  # Amethyst Pickaxe custom item configuration
+amethyst_pickaxe:
+  material: NETHERITE_PICKAXE
+  name: "&dᴀᴍᴇᴛʜʏѕᴛ ᴘɪᴄᴋᴀхᴇ"
+  duration_days: 3
+  custom_efficiency: 26
+  breaks_blocks: 9
+  hide_enchants: false
+  vanilla_enchants:
+    efficiency: 5
+    unbreaking: 3
+    mending: true
+  # Worlds where the amethyst pickaxe's area-break is disabled (case-sensitive world names)
+  ignored_worlds: [spawn]
+  # Specific block types to never break with the amethyst pickaxe. Use Bukkit Material names.
+  ignored_blocks: [BEDROCK]
+  # Conservative list of blocks that are considered unbreakable in survival and will always be skipped.
+  unbreakable_blocks: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, REINFORCED_DEEPSLATE]

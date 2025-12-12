@@ -26,11 +26,7 @@ public final class PAPIHook {
 			return;
 		}
 
-		boolean registered = new MaceExpansion(plugin).register();
-		if (registered) {
-			plugin.getLogger().info("Registered PlaceholderAPI placeholders (e.g. %emporium_mace%).");
-		} else {
-			plugin.getLogger().warning("Failed to register PlaceholderAPI placeholders.");
-		}
+		// Mace placeholder removed; no custom placeholders to register.
+		plugin.getLogger().info("PlaceholderAPI integration present, but no placeholders registered (mace removed).");
 	}
 }
