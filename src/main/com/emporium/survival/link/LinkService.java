@@ -39,9 +39,8 @@ public class LinkService {
 
     public void start() {
         boolean linkEnabled = plugin.getConfig().getBoolean("settings.link-api.enabled", true);
-        boolean lagApiEnabled = plugin.getConfig().getBoolean("settings.lagclear.api.enabled", true);
-        if (!linkEnabled && !lagApiEnabled) {
-            plugin.getLogger().info("All HTTP APIs disabled in config.");
+        if (!linkEnabled) {
+            plugin.getLogger().info("Link HTTP API disabled in config.");
             return;
         }
         int port = plugin.getConfig().getInt("settings.link-api.port", 8081);
@@ -51,9 +50,6 @@ public class LinkService {
             server = HttpServer.create(address, 0);
             if (linkEnabled) {
                 server.createContext("/emporium/link/generate", new GenerateHandler());
-            }
-            if (lagApiEnabled) {
-                server.createContext("/emporium/survival/listen", new LagLogHandler());
             }
             executor = Executors.newCachedThreadPool();
             server.setExecutor(executor);
@@ -240,39 +236,7 @@ public class LinkService {
         return code.isEmpty() ? null : code;
     }
 
-    private final class LagLogHandler implements HttpHandler {
-        @Override
-        public void handle(HttpExchange exchange) throws IOException {
-            try {
-                if (!plugin.getConfig().getBoolean("settings.lagclear.api.enabled", true)) {
-                    send(exchange, 404, "application/json", "{\"error\":\"lag_api_disabled\"}");
-                    return;
-                }
-                com.emporium.survival.lag.LagClearService lag = plugin.getLagClearService();
-                if (lag == null || !lag.isApiEnabled()) {
-                    send(exchange, 503, "application/json", "{\"error\":\"lag_api_unavailable\"}");
-                    return;
-                }
-
-                Map<String, String> query = parseQuery(exchange.getRequestURI());
-                String token = exchange.getRequestHeaders().getFirst("X-API-Token");
-                if (token == null || token.isEmpty()) {
-                    token = query.get("token");
-                }
-                String expected = lag.getApiToken();
-                if (expected == null || expected.isEmpty() || token == null || !expected.equals(token)) {
-                    send(exchange, 403, "application/json", "{\"error\":\"forbidden\"}");
-                    return;
-                }
-
-                String body = lag.renderEventsJson();
-                send(exchange, 200, "application/json", body);
-            } catch (Throwable t) {
-                plugin.getLogger().warning("Lag log API error: " + t.getMessage());
-                send(exchange, 500, "application/json", "{\"error\":\"internal\"}");
-            }
-        }
-    }
+    
 
     private String generateCode(int length) {
         // Generate uppercase alphanumeric code.

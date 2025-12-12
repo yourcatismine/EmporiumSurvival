@@ -104,11 +104,13 @@ public class SupplyDrops implements Listener {
 		if (bossBar == null) createBossBar();
 		countdownTicks = ticks;
 		countdownTotalTicks = ticks;
-		bossBar.setTitle(format(config.getString("bossbar.title-waiting", "&eSupply drop in {time}"), ticks));
-		bossBar.setColor(BarColor.YELLOW);
-		bossBar.setStyle(parseStyle(config.getString("bossbar.style", "SEGMENTED_20")));
-		updateBossBarPlayers();
-		bossBar.setVisible(ticks <= VISIBILITY_THRESHOLD_TICKS);
+		if (bossBar != null) {
+			bossBar.setTitle(format(config.getString("bossbar.title-waiting", "&eSupply drop in {time}"), ticks));
+			bossBar.setColor(BarColor.YELLOW);
+			bossBar.setStyle(parseStyle(config.getString("bossbar.style", "SEGMENTED_20")));
+			updateBossBarPlayers();
+			bossBar.setVisible(ticks <= VISIBILITY_THRESHOLD_TICKS);
+		}
 		if (countdownTask != null) countdownTask.cancel();
 		countdownTask = new BukkitRunnable() {
 			@Override
@@ -118,12 +120,17 @@ public class SupplyDrops implements Listener {
 					return;
 				}
 				if (countdownTicks <= flashLastSeconds * 20) {
-					bossBar.setColor(randomColor());
+					if (bossBar == null) createBossBar();
+					if (bossBar != null) {
+						bossBar.setColor(randomColor());
+					}
 					playCountdownSound();
 				}
-				bossBar.setVisible(countdownTicks <= VISIBILITY_THRESHOLD_TICKS);
-				bossBar.setTitle(format(config.getString("bossbar.title-waiting", "&eSupply drop in {time}"), countdownTicks));
-				bossBar.setProgress(Math.max(0.0, Math.min(1.0, countdownTicks / (double) countdownTotalTicks)));
+				if (bossBar != null) {
+					bossBar.setVisible(countdownTicks <= VISIBILITY_THRESHOLD_TICKS);
+					bossBar.setTitle(format(config.getString("bossbar.title-waiting", "&eSupply drop in {time}"), countdownTicks));
+					bossBar.setProgress(Math.max(0.0, Math.min(1.0, countdownTicks / (double) countdownTotalTicks)));
+				}
 				countdownTicks -= 20; // update once per second
 			}
 		};
@@ -134,11 +141,14 @@ public class SupplyDrops implements Listener {
 		if (countdownTask != null) countdownTask.cancel();
 		countdownTask = null;
 		active = true;
-		bossBar.setColor(BarColor.YELLOW);
-		bossBar.setTitle(format(config.getString("bossbar.title-active", "&6Supply drop falling!"), 0));
-		bossBar.setProgress(1.0);
-		bossBar.setVisible(true);
-		updateBossBarPlayers();
+		if (bossBar == null) createBossBar();
+		if (bossBar != null) {
+			bossBar.setColor(BarColor.YELLOW);
+			bossBar.setTitle(format(config.getString("bossbar.title-active", "&6Supply drop falling!"), 0));
+			bossBar.setProgress(1.0);
+			bossBar.setVisible(true);
+			updateBossBarPlayers();
+		}
 
 		Location dropLocation = chooseLocation();
 		if (dropLocation == null) {
@@ -165,13 +175,16 @@ public class SupplyDrops implements Listener {
 					this.cancel();
 					return;
 				}
-				if (remaining <= flashLastSeconds) {
-					bossBar.setColor(randomColor());
-					playCountdownSound();
-				}
-				bossBar.setVisible(true);
-				bossBar.setTitle(format(config.getString("bossbar.title-active", "&6Supply drop active! {time}"), remaining * 20));
-				bossBar.setProgress(Math.max(0.0, Math.min(1.0, remaining / (double) activeSeconds)));
+					if (remaining <= flashLastSeconds) {
+						if (bossBar == null) createBossBar();
+						if (bossBar != null) bossBar.setColor(randomColor());
+						playCountdownSound();
+					}
+					if (bossBar != null) {
+						bossBar.setVisible(true);
+						bossBar.setTitle(format(config.getString("bossbar.title-active", "&6Supply drop active! {time}"), remaining * 20));
+						bossBar.setProgress(Math.max(0.0, Math.min(1.0, remaining / (double) activeSeconds)));
+					}
 				remaining--;
 			}
 		}.runTaskTimer(plugin, 0L, 20L);

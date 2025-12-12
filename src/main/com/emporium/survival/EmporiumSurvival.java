@@ -20,7 +20,7 @@ import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
 import com.emporium.survival.placeholder.PAPIHook;
 import com.emporium.survival.link.LinkService;
-import com.emporium.survival.lag.LagClearService;
+import com.emporium.survival.lag.LagClear;
 // gameplay difficulty manager removed
 
 import java.util.List;
@@ -59,7 +59,7 @@ public class EmporiumSurvival extends JavaPlugin {
     
     private KitManager kitManager;
     private LinkService linkService;
-    private LagClearService lagClearService;
+    private LagClear lagClear;
     // map of player UUID -> protection expiry epoch millis
     private final Map<UUID, Long> rtpProtected = new ConcurrentHashMap<>();
     // RTP queue (players waiting to be processed)
@@ -98,9 +98,11 @@ public class EmporiumSurvival extends JavaPlugin {
             new SeedAntiCracker(this);
         }
 
-        // Start lag clear monitor
-        lagClearService = new LagClearService(this);
-        lagClearService.start();
+        // Start LagClear task (runs every 20 ticks = 1s)
+        try {
+            lagClear = new LagClear(this);
+            lagClear.runTaskTimer(this, 20L, 20L);
+        } catch (Throwable ignored) {}
 
         // Register listener for returning players and giving kits
         PluginManager pm = getServer().getPluginManager();
@@ -155,7 +157,7 @@ public class EmporiumSurvival extends JavaPlugin {
         // Ensure persisted state saved
         // Mace persistence removed
         try { if (linkService != null) linkService.stop(); } catch (Throwable ignored) {}
-        try { if (lagClearService != null) lagClearService.stop(); } catch (Throwable ignored) {}
+        try { if (lagClear != null) lagClear.cancel(); } catch (Throwable ignored) {}
         try { shutdownTimedEvents(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
     }
@@ -174,9 +176,17 @@ public class EmporiumSurvival extends JavaPlugin {
         reloadConfig();
         loadConfigValues();
 
-        if (lagClearService != null) {
-            try { lagClearService.stop(); } catch (Throwable ignored) {}
-            lagClearService.start();
+        if (lagClear != null) {
+            try { lagClear.cancel(); } catch (Throwable ignored) {}
+            try {
+                lagClear = new LagClear(this);
+                lagClear.runTaskTimer(this, 20L, 20L);
+            } catch (Throwable ignored) {}
+        } else {
+            try {
+                lagClear = new LagClear(this);
+                lagClear.runTaskTimer(this, 20L, 20L);
+            } catch (Throwable ignored) {}
         }
 
         if (supplyDrops != null) supplyDrops.shutdown();
@@ -346,10 +356,6 @@ public class EmporiumSurvival extends JavaPlugin {
 
     public LinkService getLinkService() {
         return linkService;
-    }
-
-    public LagClearService getLagClearService() {
-        return lagClearService;
     }
 
     public void unprotectPlayerForRtp(UUID playerUuid) {
