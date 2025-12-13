@@ -51,3 +51,9 @@ commands:
     aliases: [enderchest]
     permission: emporium.echest
     permission-message: "You do not have permission"
+  fly:
+    description: Toggle fly mode
+    usage: /fly
+    aliases: [flight]
+    permission: emporium.fly
+    permission-message: "You do not have permission"

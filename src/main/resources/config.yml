@@ -66,7 +66,19 @@ settings:
     messages:
       players-only: "&cOnly players can use this command."
       no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for enderchest access"
-  # Mace tracking removed
+  settings:
+  fly:
+    permission: emporium.fly
+    title: "&fғʟʏ"
+    sound-open: "minecraft:block.note_block.bell"
+    ignored-worlds:
+      - "arena"
+    actionbar: "&c&lWARNING: &fYou will take fall damage if you stop flying!"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for fly access"
+
+
   # Amethyst Pickaxe custom item configuration
 amethyst_pickaxe:
   material: NETHERITE_PICKAXE
