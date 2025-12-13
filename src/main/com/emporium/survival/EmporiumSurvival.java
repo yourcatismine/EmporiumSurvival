@@ -12,8 +12,8 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.plugin.PluginManager;
 
 import com.emporium.survival.events.SupplyDrops;
-import com.emporium.survival.commands.ReloadCommand;
-import com.emporium.survival.commands.SupplyDropAdminCommand;
+import com.emporium.survival.commands.admin.ReloadCommand;
+import com.emporium.survival.commands.admin.server.SupplyDropAdminCommand;
 
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
@@ -118,7 +118,7 @@ public class EmporiumSurvival extends JavaPlugin {
 
         // Register /link command
         if (getCommand("link") != null) {
-            getCommand("link").setExecutor(new com.emporium.survival.commands.LinkCommand(this));
+            getCommand("link").setExecutor(new com.emporium.survival.commands.discord.LinkCommand(this));
         }
         // temporary test command removed
 
@@ -134,13 +134,22 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("supplydrop").setExecutor(new SupplyDropAdminCommand(this, supplyDrops));
         }
         if (getCommand("invlookup") != null) {
-            getCommand("invlookup").setExecutor(new com.emporium.survival.commands.InventoryLookUp(this));
+            getCommand("invlookup").setExecutor(new com.emporium.survival.commands.admin.player.InventoryLookUp(this));
         }
         if (getCommand("enderlookup") != null) {
-            getCommand("enderlookup").setExecutor(new com.emporium.survival.commands.EnderChestLookUp(this));
+            getCommand("enderlookup").setExecutor(new com.emporium.survival.commands.admin.player.EnderChestLookUp(this));
         }
         if (getCommand("nv") != null) {
-            getCommand("nv").setExecutor(new com.emporium.survival.commands.NightVisionCommand(this));
+            getCommand("nv").setExecutor(new com.emporium.survival.commands.survival.NightVisionCommand(this));
+        }
+        if (getCommand("amethyst") != null) {
+            getCommand("amethyst").setExecutor(new com.emporium.survival.commands.admin.server.AmethystCommand(this));
+        }
+        if (getCommand("anvil") != null) {
+            getCommand("anvil").setExecutor(new com.emporium.survival.commands.premium.milk_rank.AnvilCommand(this));
+        }
+        if (getCommand("echest") != null) {
+            getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
         }
 
         getLogger().info("EmporiumSurvival has been enabled!");

@@ -1,4 +1,4 @@
-package com.emporium.survival.commands;
+package com.emporium.survival.commands.admin.player;
 
 import com.emporium.survival.EmporiumSurvival;
 import net.md_5.bungee.api.ChatColor;

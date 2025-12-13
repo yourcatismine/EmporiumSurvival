@@ -47,12 +47,25 @@ settings:
       message-format: "World seed: {seed}"
   nightvision:
     enabled: true
-    permission: emporium.nightvision
     duration-seconds: 86400
     sound-on: "minecraft:block.note_block.bell"
     sound-off: "minecraft:block.note_block.bell"
     message-on: "&aɴɪɢʜᴛ ᴠɪѕɪᴏɴ ᴇɴᴀʙʟᴇᴅ."
     message-off: "&cɴɪɢʜᴛ ᴠɪѕɪᴏɴ ᴅɪѕᴀʙʟᴇᴅ."
+  anvil:
+    permission: emporium.anvil
+    title: "&fᴀɴᴠɪʟ"
+    sound-open: "minecraft:block.note_block.bell"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for anvil access"
+  echest:
+    permission: emporium.echest
+    title: "&fᴇɴᴅᴇʀᴄʜᴇѕᴛ"
+    sound-open: "minecraft:block.note_block.bell"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for enderchest access"
   # Mace tracking removed
   # Amethyst Pickaxe custom item configuration
 amethyst_pickaxe:

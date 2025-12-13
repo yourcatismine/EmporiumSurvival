@@ -1,4 +1,4 @@
-package com.emporium.survival.commands;
+package com.emporium.survival.commands.admin.server;
 
 import com.emporium.survival.EmporiumSurvival;
 import com.emporium.survival.events.SupplyDrops;

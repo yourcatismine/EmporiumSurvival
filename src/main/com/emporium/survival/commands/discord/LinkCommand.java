@@ -1,4 +1,4 @@
-package com.emporium.survival.commands;
+package com.emporium.survival.commands.discord;
 
 import com.emporium.survival.EmporiumSurvival;
 import com.emporium.survival.link.LinkService;

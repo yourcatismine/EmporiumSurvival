@@ -1,4 +1,4 @@
-package com.emporium.survival.commands;
+package com.emporium.survival.commands.admin;
 
 import com.emporium.survival.EmporiumSurvival;
 import org.bukkit.command.Command;

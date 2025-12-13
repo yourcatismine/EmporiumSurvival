@@ -19,6 +19,8 @@ commands:
   supplydrop:
     description: Supply drop admin GUI
     usage: /supplydrop admin
+    permission: emporium.admin.supplydrop
+    permission-message: "You do not have permission"
   invlookup:
     description: Admin view of a player's inventory
     usage: /invlookup <player>
@@ -33,5 +35,19 @@ commands:
     description: Toggle Night Vision
     usage: /nv
     aliases: [nightvision]
-    permission: emporium.nightvision
+  anvil:
+    description: Open an anvil GUI
+    usage: /anvil [player]
+    permission: emporium.anvil
+    permission-message: "You do not have permission"
+  amethyst:
+    description: Give configured Amethyst Pickaxe
+    usage: /amethyst [player]
+    permission: emporium.amethyst
+    permission-message: "You do not have permission"
+  echest:
+    description: Open your ender chest
+    usage: /echest
+    aliases: [enderchest]
+    permission: emporium.echest
     permission-message: "You do not have permission"
