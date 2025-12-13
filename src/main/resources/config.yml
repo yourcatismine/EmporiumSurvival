@@ -28,57 +28,10 @@ settings:
       enabled: true
       token: "475bf8fa0bd04e3f94610458e0bbf80762ce6f656ea24b11981851976d0c21b6"
 
-  # Return-on-death: if player has no bed spawn, return them and give kit
-  return-on-death:
-    enabled: true
-    world: spawn
-    #location:
-    #  x: 0.0
-    #  y: 64.0
-    #  z: 0.0
-    #  yaw: 0.0
-    #  pitch: 0.0
+  # Return-on-death feature removed
 
   # Random teleport (/rtp) settings
-  rtp:
-    world: "world"
-    min-x: -1000.0
-    min-y: 64.0
-    min-z: -1000.0
-    max-x: 1000.0
-    max-y: 150.0
-    max-z: 1000.0
-    protection-seconds: 20
-    ignore-blocks:
-      - WATER
-      - LAVA
-      - POWDER_SNOW
-      - WATER_CAULDRON
-      - LAVA_CAULDRON
-    search-attempts: 20
-    queue-message: "&7ꜰɪɴᴅɪɴɢ ѕᴀꜰᴇ ʟᴏᴄᴀᴛɪᴏɴѕ ǫᴜᴇᴜᴇ &b#{position}"
-    title:
-      # Main title shown after teleport (supports & color codes)
-      title: "&cɢᴏᴏᴅʟᴜᴄᴋ"
-      # Subtitle; {biome} will be replaced with the landing biome name
-      subtitle: "{biome} | &aᴏᴠᴇʀᴡᴏʀʟᴅ"
-      # Sound to play when teleport completes. Use namespaced form or vanilla
-      # (example: "minecraft:entity.zombified_piglin.death"). If invalid, sound is skipped.
-      sound: "minecraft:entity.zombified_piglin.death"
-    # Optional: list of world names where players are allowed to run /rtp.
-    # If empty or missing, /rtp is allowed from any world.
-    allowed-worlds: [spawn]
-    unsafe-blocks:
-      - LAVA
-      - WATER
-      - CACTUS
-      - MAGMA_BLOCK
-      - FIRE
-      - SOUL_FIRE
-      - CAMPFIRE
-      - SOUL_CAMPFIRE
-      - POWDER_SNOW
-      - SWEET_BERRY_BUSH
+  # Random teleport (/rtp) settings removed
 
   # Seed anti-cracker
   seed-anti-cracker:
@@ -92,6 +45,14 @@ settings:
       mode: random
       static-seed: "69"
       message-format: "World seed: {seed}"
+  nightvision:
+    enabled: true
+    permission: emporium.nightvision
+    duration-seconds: 86400
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bell"
+    message-on: "&aɴɪɢʜᴛ ᴠɪѕɪᴏɴ ᴇɴᴀʙʟᴇᴅ."
+    message-off: "&cɴɪɢʜᴛ ᴠɪѕɪᴏɴ ᴅɪѕᴀʙʟᴇᴅ."
   # Mace tracking removed
   # Amethyst Pickaxe custom item configuration
 amethyst_pickaxe:

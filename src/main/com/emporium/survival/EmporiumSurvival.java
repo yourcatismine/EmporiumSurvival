@@ -15,7 +15,6 @@ import com.emporium.survival.events.SupplyDrops;
 import com.emporium.survival.commands.ReloadCommand;
 import com.emporium.survival.commands.SupplyDropAdminCommand;
 
-import com.emporium.survival.listener.ReturnOnDeathListener;
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
 import com.emporium.survival.placeholder.PAPIHook;
@@ -106,7 +105,6 @@ public class EmporiumSurvival extends JavaPlugin {
 
         // Register listener for returning players and giving kits
         PluginManager pm = getServer().getPluginManager();
-        pm.registerEvents(new ReturnOnDeathListener(this, kitManager), this);
         pm.registerEvents(new com.emporium.survival.listener.RTPProtectionListener(this), this);
         // Mace feature removed: no listener registered
 
@@ -118,10 +116,7 @@ public class EmporiumSurvival extends JavaPlugin {
 
         // Mace persistence removed
 
-        // Register /rtp command (OP only)
-        if (getCommand("rtp") != null) {
-            getCommand("rtp").setExecutor(new com.emporium.survival.commands.RTPCommand(this));
-        }
+        // Register /link command
         if (getCommand("link") != null) {
             getCommand("link").setExecutor(new com.emporium.survival.commands.LinkCommand(this));
         }
@@ -143,6 +138,9 @@ public class EmporiumSurvival extends JavaPlugin {
         }
         if (getCommand("enderlookup") != null) {
             getCommand("enderlookup").setExecutor(new com.emporium.survival.commands.EnderChestLookUp(this));
+        }
+        if (getCommand("nv") != null) {
+            getCommand("nv").setExecutor(new com.emporium.survival.commands.NightVisionCommand(this));
         }
 
         getLogger().info("EmporiumSurvival has been enabled!");

@@ -7,9 +7,6 @@ description: Stacks ground items within a configurable radius globally.
 softdepend:
   - PlaceholderAPI
 commands:
-  rtp:
-    description: Random teleport (OP only)
-    usage: /rtp
   link:
     description: Redeem a link code
     usage: /link <code>
@@ -31,4 +28,10 @@ commands:
     description: Admin view of a player's ender chest
     usage: /enderlookup <player>
     permission: emporium.admin.enderchestlookup
+    permission-message: "You do not have permission"
+  nv:
+    description: Toggle Night Vision
+    usage: /nv
+    aliases: [nightvision]
+    permission: emporium.nightvision
     permission-message: "You do not have permission"
