@@ -78,3 +78,6 @@ commands:
     usage: /bottle store <levels>
     permission: emporium.bottle
     permission-message: "You do not have permission"
+  discord:
+    description: Get the Discord server link
+    usage: /discord

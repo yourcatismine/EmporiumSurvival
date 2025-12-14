@@ -109,10 +109,12 @@ public class HideNameCommand implements CommandExecutor, Listener {
         }
     }
 
-    // --- JOIN HANDLING ---
+    // --- JOIN HANDLING (UPDATED) ---
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent evt) {
         Player p = evt.getPlayer();
+
+        // 1. IF THE JOINING PLAYER IS HIDDEN (Apply hide to self)
         if (hiddenPlayers.containsKey(p.getUniqueId())) {
             evt.setJoinMessage(null); // Hide join message to be safe
             
@@ -121,15 +123,31 @@ public class HideNameCommand implements CommandExecutor, Listener {
                 String obf = ChatColor.MAGIC + "xyza";
                 p.setDisplayName(obf);
                 p.setPlayerListName(obf);
-                refreshPlayer(p, obf);
+                refreshPlayer(p, obf); // Refreshes for everyone online
             }, 5L);
         }
+
+        // 2. IF OTHERS ARE HIDDEN (Apply existing hides to the new joiner)
+        // We wait a bit longer (10 ticks) to ensure the client is ready for packet updates
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            String obf = ChatColor.MAGIC + "xyza";
+            
+            for (UUID hiddenId : hiddenPlayers.keySet()) {
+                Player hiddenPlayer = Bukkit.getPlayer(hiddenId);
+                
+                // If the hidden player is online and is NOT the person who just joined
+                if (hiddenPlayer != null && hiddenPlayer.isOnline() && !hiddenPlayer.getUniqueId().equals(p.getUniqueId())) {
+                    // Send the fake name packet ONLY to the new joiner
+                    refreshPlayerForObserver(hiddenPlayer, p, obf);
+                }
+            }
+        }, 10L);
     }
 
     /**
-     * THE "FLASH SWAP" METHOD
-     * This changes the name momentarily to send the packet, then reverts it instantly.
-     * Prevents server crashes because the name is effectively always "clean" on the server side.
+     * THE "FLASH SWAP" METHOD (GLOBAL)
+     * Changes name momentarily to send packet, then reverts instantly.
+     * Updates ALL players.
      */
     private void refreshPlayer(Player target, String nameToSend) {
         String realName = target.getName();
@@ -145,6 +163,27 @@ public class HideNameCommand implements CommandExecutor, Listener {
                 online.showPlayer(plugin, target);
             }
             
+            // 3. SAFETY: Revert profile to REAL name IMMEDIATELY
+            setGameProfileName(target, realName);
+        }
+    }
+
+    /**
+     * THE "FLASH SWAP" METHOD (TARGETED)
+     * Changes name momentarily to send packet, then reverts instantly.
+     * Updates ONLY the observer.
+     */
+    private void refreshPlayerForObserver(Player target, Player observer, String nameToSend) {
+        String realName = target.getName();
+
+        // 1. HACK: Set profile to FAKE name
+        boolean success = setGameProfileName(target, nameToSend);
+
+        if (success) {
+            // 2. SEND PACKETS: Hide and Show player only to the specific observer
+            observer.hidePlayer(plugin, target);
+            observer.showPlayer(plugin, target);
+
             // 3. SAFETY: Revert profile to REAL name IMMEDIATELY
             setGameProfileName(target, realName);
         }

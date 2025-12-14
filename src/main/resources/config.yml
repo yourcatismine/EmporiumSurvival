@@ -114,6 +114,12 @@ settings:
       not-enough-xp: "&cʏᴏᴜ ᴅᴏɴᴛ ʜᴀᴠᴇ ᴇɴᴏᴜɢʜ хᴘ."
       success: "&aѕᴛᴏʀᴇᴅ {levels} хᴘ ʟᴇᴠᴇʟѕ ɪɴᴛᴏ ʙᴏᴛᴛʟᴇѕ."
 
+  # Discord command configuration
+  discord:
+    message: "&7ᴊᴏɪɴ ᴏᴜʀ ᴅɪѕᴄᴏʀᴅ ѕᴇʀᴠᴇʀ: &ahttps://discord.gg/gGbYpck3gK"
+    link: "https://discord.gg/gGbYpck3gK"
+    sound: "minecraft:block.amethyst_block.place"
+
   # Amethyst Pickaxe custom item configuration
 amethyst_pickaxe:
   material: NETHERITE_PICKAXE
