@@ -66,7 +66,6 @@ settings:
     messages:
       players-only: "&cOnly players can use this command."
       no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for enderchest access"
-  settings:
   fly:
     permission: emporium.fly
     title: "&fғʟʏ"
@@ -77,7 +76,33 @@ settings:
     messages:
       players-only: "&cOnly players can use this command."
       no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for fly access"
-
+  craft:
+    permission: emporium.craft
+    title: "&fᴄʀᴀғᴛɪɴɢ ᴛᴀʙʟᴇ"
+    sound-open: "minecraft:block.note_block.bell"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for crafting table access"
+  repair:
+    permission: emporium.repair
+    cooldown-seconds: 43200 # 12 hours
+    sound: "minecraft:block.anvil.use"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for repair access"
+      no-item: "&fʏᴏᴜ ᴍᴜѕᴛ ʜᴏʟᴅ ᴀ ᴅᴀᴍᴀɢᴇᴅ ɪᴛᴇᴍ ᴛᴏ ʀᴇᴘᴀɪʀ."
+      already: "&fᴛʜᴀᴛ ɪᴛᴇᴍ ᴅᴏᴇѕ ɴᴏᴛ ɴᴇᴇᴅ ʀᴇᴘᴀɪʀɪɴɢ."
+      success: "&aɪᴛᴇᴍ ʀᴇᴘᴀɪʀᴇᴅ. ʏᴏᴜ ᴄᴀɴ ʀᴇᴘᴀɪʀ ᴀɢᴀɪɴ ɪɴ {hours}ʜ {minutes}ᴍ."
+      cooldown: "&cʏᴏᴜ ᴍᴜѕᴛ ᴡᴀɪᴛ {hours}ʜ {minutes}ᴍ ʙᴇғᴏʀᴇ ʀᴇᴘᴀɪʀɪɴɢ ᴀɢᴀɪɴ."
+  hidename:
+    permission: emporium.hidename
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bell"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for hidename access"
+      enabled: "&aNametag hidden (obfuscated)."
+      disabled: "&aNametag restored."
 
   # Amethyst Pickaxe custom item configuration
 amethyst_pickaxe:

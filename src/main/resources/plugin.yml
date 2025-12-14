@@ -57,3 +57,19 @@ commands:
     aliases: [flight]
     permission: emporium.fly
     permission-message: "You do not have permission"
+  craft:
+    description: Open a crafting table GUI
+    usage: /craft
+    aliases: [crafting]
+    permission: emporium.craft
+    permission-message: "You do not have permission"
+  repair:
+    description: Repair the item in hand (12 hour cooldown)
+    usage: /repair
+    permission: emporium.repair
+    permission-message: "You do not have permission"
+  hidename:
+    description: Toggle an obfuscated (hidden) nametag using &k
+    usage: /hidename
+    permission: emporium.hidename
+    permission-message: "You do not have permission"

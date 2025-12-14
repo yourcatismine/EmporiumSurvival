@@ -1,4 +1,4 @@
-package com.emporium.survival.commands.premium.milk_rank;
+package com.emporium.survival.commands.premium.milk_plus_rank;
 
 import com.emporium.survival.EmporiumSurvival;
 import net.md_5.bungee.api.ChatMessageType;

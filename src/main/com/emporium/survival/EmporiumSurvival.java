@@ -149,10 +149,19 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("anvil").setExecutor(new com.emporium.survival.commands.premium.milk_rank.AnvilCommand(this));
         }
         if (getCommand("fly") != null) {
-            getCommand("fly").setExecutor(new com.emporium.survival.commands.premium.milk_rank.flyCommand(this));
+            getCommand("fly").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.flyCommand(this));
         }
         if (getCommand("echest") != null) {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
+        }
+        if (getCommand("repair") != null) {
+            getCommand("repair").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.RepairCommand(this));
+        }
+        if (getCommand("hidename") != null) {
+            getCommand("hidename").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.HideNameCommand(this));
+        }
+        if (getCommand("craft") != null) {
+            getCommand("craft").setExecutor(new com.emporium.survival.commands.premium.milk_rank.CraftCommand(this));
         }
         if (getCommand("echest") != null) {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
