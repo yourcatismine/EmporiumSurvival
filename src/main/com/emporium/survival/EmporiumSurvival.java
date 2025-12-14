@@ -163,6 +163,11 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("craft") != null) {
             getCommand("craft").setExecutor(new com.emporium.survival.commands.premium.milk_rank.CraftCommand(this));
         }
+        if (getCommand("bottle") != null) {
+            com.emporium.survival.commands.premium.milk_rank.BottleXpStore bottleCmd = new com.emporium.survival.commands.premium.milk_rank.BottleXpStore(this);
+            getCommand("bottle").setExecutor(bottleCmd);
+            getCommand("bottle").setTabCompleter(bottleCmd);
+        }
         if (getCommand("echest") != null) {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
         }

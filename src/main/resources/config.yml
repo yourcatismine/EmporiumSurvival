@@ -103,6 +103,16 @@ settings:
       no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for hidename access"
       enabled: "&aNametag hidden (obfuscated)."
       disabled: "&aNametag restored."
+  bottle:
+    permission: emporium.bottle
+    sound: "minecraft:entity.experience_orb.pickup"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ&f in /store for bottle access"
+      usage: "&cUsage: /bottle store <levels>"
+      invalid-number: "&cɪɴᴠᴀʟɪᴅ ɴᴜᴍʙᴇʀ ᴏꜰ ʟᴇᴠᴇʟѕ."
+      not-enough-xp: "&c ʏᴏᴜ ᴅᴏɴᴛ ʜᴀᴠᴇ ᴇɴᴏᴜɢʜ хᴘ."
+      success: "&aѕᴛᴏʀᴇᴅ {levels} хᴘ ʟᴇᴠᴇʟѕ ɪɴᴛᴏ ʙᴏᴛᴛʟᴇѕ."
 
   # Amethyst Pickaxe custom item configuration
 amethyst_pickaxe:

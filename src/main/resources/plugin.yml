@@ -73,3 +73,8 @@ commands:
     usage: /hidename
     permission: emporium.hidename
     permission-message: "You do not have permission"
+  bottle:
+    description: Store XP into bottles
+    usage: /bottle store <levels>
+    permission: emporium.bottle
+    permission-message: "You do not have permission"
