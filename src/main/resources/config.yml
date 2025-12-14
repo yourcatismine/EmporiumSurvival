@@ -111,7 +111,7 @@ settings:
       no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ&f in /store for bottle access"
       usage: "&cUsage: /bottle store <levels>"
       invalid-number: "&cɪɴᴠᴀʟɪᴅ ɴᴜᴍʙᴇʀ ᴏꜰ ʟᴇᴠᴇʟѕ."
-      not-enough-xp: "&c ʏᴏᴜ ᴅᴏɴᴛ ʜᴀᴠᴇ ᴇɴᴏᴜɢʜ хᴘ."
+      not-enough-xp: "&cʏᴏᴜ ᴅᴏɴᴛ ʜᴀᴠᴇ ᴇɴᴏᴜɢʜ хᴘ."
       success: "&aѕᴛᴏʀᴇᴅ {levels} хᴘ ʟᴇᴠᴇʟѕ ɪɴᴛᴏ ʙᴏᴛᴛʟᴇѕ."
 
   # Amethyst Pickaxe custom item configuration
