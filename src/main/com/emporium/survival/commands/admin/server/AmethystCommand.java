@@ -6,6 +6,7 @@ import org.bukkit.Material;
 import com.emporium.survival.events.AmethystPickaxe;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.command.CommandSender;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.NamespacedKey;
@@ -16,8 +17,11 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.ChatColor;
 
 import java.util.Map;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 
-public class AmethystCommand implements CommandExecutor {
+public class AmethystCommand implements CommandExecutor, TabCompleter {
     private final EmporiumSurvival plugin;
 
     public AmethystCommand(EmporiumSurvival plugin) {
@@ -27,45 +31,109 @@ public class AmethystCommand implements CommandExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage(ChatColor.RED + "Only players can use this command.");
-            return true;
+            // allow console to give to players when specifying player and item
+            if (args.length < 2) {
+                sender.sendMessage(ChatColor.RED + "Only players can use this command without specifying a target player.");
+                return true;
+            }
         }
-        Player p = (Player) sender;
+        Player p = sender instanceof Player ? (Player) sender : null;
 
-        if (!p.hasPermission("emporium.amethyst")) {
+        if (p != null && !p.hasPermission("emporium.amethyst")) {
             p.sendMessage(ChatColor.RED + "You do not have permission to use this command.");
             return true;
         }
 
+        // Determine target and item name from args
         Player target = p;
-        if (args.length >= 1) {
-            Player t = Bukkit.getPlayer(args[0]);
-            if (t == null || !t.isOnline()) {
-                p.sendMessage(ChatColor.RED + "Player not online: " + args[0]);
+        String itemName = null;
+
+        if (args.length == 0) {
+            String avail = String.join(", ", getAvailableItemNames());
+            if (p != null) p.sendMessage(ChatColor.YELLOW + "Usage: /amethyst <player> <amethystitem> or /amethyst <amethystitem>\nAvailable: " + avail);
+            else sender.sendMessage("Usage: /amethyst <player> <amethystitem>\nAvailable: " + avail);
+            return true;
+        } else if (args.length == 1) {
+            // /amethyst <item> (give to self)
+            itemName = args[0].toLowerCase();
+            if (p == null) {
+                sender.sendMessage(ChatColor.RED + "Console must specify a target player when giving items.");
                 return true;
             }
-            if (!p.hasPermission("emporium.amethyst.others")) {
+        } else {
+            // args.length >= 2 -> /amethyst <player> <item>
+            Player t = Bukkit.getPlayer(args[0]);
+            if (t == null || !t.isOnline()) {
+                if (p != null) p.sendMessage(ChatColor.RED + "Player not online: " + args[0]);
+                else sender.sendMessage(ChatColor.RED + "Player not online: " + args[0]);
+                return true;
+            }
+            // permission to give to others
+            if (p != null && !p.hasPermission("emporium.amethyst.others")) {
                 p.sendMessage(ChatColor.RED + "You do not have permission to give to others.");
                 return true;
             }
             target = t;
+            itemName = args[1].toLowerCase();
         }
 
-        ItemStack item = AmethystPickaxe.createPickaxe();
+        // resolve item
+        ItemStack item = createAmethystItemByName(itemName);
         if (item == null) {
-            p.sendMessage(ChatColor.RED + "Failed to create Amethyst Pickaxe; check config.");
+            String avail = String.join(", ", getAvailableItemNames());
+            if (p != null) p.sendMessage(ChatColor.RED + "Unknown amethyst item: " + itemName + "\nAvailable: " + avail);
+            else sender.sendMessage(ChatColor.RED + "Unknown amethyst item: " + itemName + "\nAvailable: " + avail);
             return true;
         }
 
         target.getInventory().addItem(item);
-        String msg = plugin.getConfig().getString("amethyst_pickaxe.give-message", "&aGave Amethyst Pickaxe to {player}");
-        msg = msg.replace("{player}", target.getName());
+        String cfgMsg = plugin.getConfig().getString("amethyst_pickaxe.give-message", "&aGave Amethyst Pickaxe to {player}");
+        String msg = cfgMsg.replace("{player}", target.getName());
         target.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', msg));
-        if (!target.equals(p)) {
-            p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aGiven Amethyst Pickaxe to " + target.getName()));
+        if (p != null && !target.equals(p)) {
+            p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aGiven " + itemName + " to " + target.getName()));
         }
         return true;
     }
 
+    private java.util.List<String> getAvailableItemNames() {
+        return java.util.List.of("pickaxe");
+    }
+
+    private ItemStack createAmethystItemByName(String name) {
+        if (name == null) return null;
+        switch (name.toLowerCase()) {
+            case "pickaxe":
+                return AmethystPickaxe.createPickaxe();
+            default:
+                return null;
+        }
+    }
+
     // Using AmethystPickaxe.createPickaxe() which applies config-driven enchants, lore, and persistent data.
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args == null) return Collections.emptyList();
+        // Suggest item names for second argument: /amethyst <player> <item>
+        if (args.length == 2) {
+            String partial = args[1] == null ? "" : args[1].toLowerCase();
+            List<String> out = new ArrayList<>();
+            // Only suggest the Pickaxe as requested
+            String sug = "Pickaxe";
+            if (sug.toLowerCase().startsWith(partial)) out.add(sug);
+            return out;
+        }
+        // For first arg (player) suggest online player names
+        if (args.length == 1) {
+            String partial = args[0] == null ? "" : args[0].toLowerCase();
+            List<String> names = new ArrayList<>();
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                String n = p.getName();
+                if (n.toLowerCase().startsWith(partial)) names.add(n);
+            }
+            return names;
+        }
+        return Collections.emptyList();
+    }
 }

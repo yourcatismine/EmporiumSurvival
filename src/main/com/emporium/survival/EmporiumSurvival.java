@@ -120,6 +120,9 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("link") != null) {
             getCommand("link").setExecutor(new com.emporium.survival.commands.discord.LinkCommand(this));
         }
+
+        // Register chat formatter/listener
+        try { new com.emporium.survival.chat.ChatListener(this); } catch (Throwable ignored) {}
         // temporary test command removed
 
         // Start timed events (Apocalypse, Supply Drops, Mine Event)
@@ -143,7 +146,9 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("nv").setExecutor(new com.emporium.survival.commands.survival.NightVisionCommand(this));
         }
         if (getCommand("amethyst") != null) {
-            getCommand("amethyst").setExecutor(new com.emporium.survival.commands.admin.server.AmethystCommand(this));
+            com.emporium.survival.commands.admin.server.AmethystCommand amCmd = new com.emporium.survival.commands.admin.server.AmethystCommand(this);
+            getCommand("amethyst").setExecutor(amCmd);
+            getCommand("amethyst").setTabCompleter(amCmd);
         }
         if (getCommand("anvil") != null) {
             getCommand("anvil").setExecutor(new com.emporium.survival.commands.premium.milk_rank.AnvilCommand(this));

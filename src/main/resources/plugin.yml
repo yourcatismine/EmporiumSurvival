@@ -6,6 +6,7 @@ authors: [h2ph]
 description: Stacks ground items within a configurable radius globally.
 softdepend:
   - PlaceholderAPI
+  - LuckPerms
 commands:
   link:
     description: Redeem a link code
@@ -41,8 +42,8 @@ commands:
     permission: emporium.anvil
     permission-message: "You do not have permission"
   amethyst:
-    description: Give configured Amethyst Pickaxe
-    usage: /amethyst [player]
+    description: Give configured Amethyst item (pickaxe)
+    usage: /amethyst [player] [amethyst]
     permission: emporium.amethyst
     permission-message: "You do not have permission"
   echest:
