@@ -163,8 +163,10 @@ public class HideNameCommand implements CommandExecutor, Listener {
                 online.showPlayer(plugin, target);
             }
             
-            // 3. SAFETY: Revert profile to REAL name IMMEDIATELY
-            setGameProfileName(target, realName);
+            // 3. SAFETY: Revert profile to REAL name after a short delay
+            // Give the server a tick or two to flush the packets so clients receive
+            // the fake name before we restore the real profile.
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> setGameProfileName(target, realName), 2L);
         }
     }
 
@@ -184,8 +186,8 @@ public class HideNameCommand implements CommandExecutor, Listener {
             observer.hidePlayer(plugin, target);
             observer.showPlayer(plugin, target);
 
-            // 3. SAFETY: Revert profile to REAL name IMMEDIATELY
-            setGameProfileName(target, realName);
+            // 3. SAFETY: Revert profile to REAL name after a short delay
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> setGameProfileName(target, realName), 2L);
         }
     }
 
