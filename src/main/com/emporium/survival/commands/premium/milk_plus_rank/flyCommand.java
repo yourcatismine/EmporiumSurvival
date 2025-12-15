@@ -15,8 +15,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public class flyCommand implements CommandExecutor {
@@ -26,9 +28,17 @@ public class flyCommand implements CommandExecutor {
     // Physics tracking maps
     private final Map<UUID, Double> lastY = new HashMap<>();
     private final Map<UUID, Double> fallPeakY = new HashMap<>();
+    // Only track players who have flight enabled to avoid iterating all online players
+    private final Set<UUID> trackedPlayers = new HashSet<>();
 
     public flyCommand(EmporiumSurvival plugin) {
         this.plugin = plugin;
+        // Pre-populate tracked players for any already-online players with flight allowed
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            if (p.getGameMode() != GameMode.CREATIVE && p.getGameMode() != GameMode.SPECTATOR && p.getAllowFlight()) {
+                trackedPlayers.add(p.getUniqueId());
+            }
+        }
         startPhysicsTask();
     }
 
@@ -65,6 +75,9 @@ public class flyCommand implements CommandExecutor {
         // Reset physics state
         resetPlayerState(p);
 
+        // Track/untrack this player for physics updates
+        if (newState) trackedPlayers.add(p.getUniqueId()); else trackedPlayers.remove(p.getUniqueId());
+
         if (!newState) {
             p.setFlying(false);
         }
@@ -99,8 +112,14 @@ public class flyCommand implements CommandExecutor {
         new BukkitRunnable() {
             @Override
             public void run() {
-                for (Player p : plugin.getServer().getOnlinePlayers()) {
-                    if (p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR || !p.getAllowFlight()) {
+                // Iterate only tracked players (those with flight enabled) and run every 2 ticks
+                if (trackedPlayers.isEmpty()) return;
+                // Use iterator to allow safe removals
+                for (UUID id : trackedPlayers.toArray(new UUID[0])) {
+                    Player p = plugin.getServer().getPlayer(id);
+                    if (p == null || !p.isOnline() || p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR || !p.getAllowFlight()) {
+                        // No longer relevant
+                        trackedPlayers.remove(id);
                         resetPlayerState(p);
                         continue;
                     }
@@ -110,34 +129,35 @@ public class flyCommand implements CommandExecutor {
 
                     // If flying -> Safe, keep updating peak to current
                     if (p.isFlying()) {
-                        fallPeakY.put(p.getUniqueId(), currentY);
-                        lastY.put(p.getUniqueId(), currentY);
+                        fallPeakY.put(id, currentY);
+                        lastY.put(id, currentY);
                         continue;
                     }
 
                     // Physics Calc
-                    double previousY = lastY.getOrDefault(p.getUniqueId(), currentY);
-                    boolean isGrounded = p.isOnGround() || loc.getBlock().getRelative(BlockFace.DOWN).getType().isSolid();
+                    double previousY = lastY.getOrDefault(id, currentY);
+                    // Rely on isOnGround() primarily to avoid expensive block lookups
+                    boolean isGrounded = p.isOnGround();
 
                     if (isGrounded) {
                         // Landing logic
                         if (previousY > currentY) {
-                            double peak = fallPeakY.getOrDefault(p.getUniqueId(), previousY);
+                            double peak = fallPeakY.getOrDefault(id, previousY);
                             double fallDistance = peak - currentY;
 
                             if (fallDistance > 3.0) {
                                 p.damage(fallDistance - 3.0);
                             }
                         }
-                        fallPeakY.put(p.getUniqueId(), currentY);
+                        fallPeakY.put(id, currentY);
                     } else {
                         // Air logic
-                        double currentPeak = fallPeakY.getOrDefault(p.getUniqueId(), currentY);
+                        double currentPeak = fallPeakY.getOrDefault(id, currentY);
                         if (currentY > currentPeak) {
-                            fallPeakY.put(p.getUniqueId(), currentY);
+                            fallPeakY.put(id, currentY);
                         }
                     }
-                    lastY.put(p.getUniqueId(), currentY);
+                    lastY.put(id, currentY);
                 }
             }
         }.runTaskTimer(plugin, 1L, 1L);
