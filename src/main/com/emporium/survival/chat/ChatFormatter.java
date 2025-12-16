@@ -83,7 +83,10 @@ public class ChatFormatter {
 
         cfg = cfg.replace("{name}", nameToUse);
         cfg = cfg.replace("{displayname}", player.getDisplayName());
-        cfg = cfg.replace("{message}", message == null ? "" : message);
+        String msg = (message == null ? "" : message);
+        // Ensure chat message starts with a reset so prefix colors don't bleed into the message
+        msg = org.bukkit.ChatColor.RESET.toString() + msg;
+        cfg = cfg.replace("{message}", msg);
         cfg = cfg.replace("{prefix}", prefix == null ? "" : prefix);
 
         // If MiniMessage is available, try to parse the configured format as MiniMessage
