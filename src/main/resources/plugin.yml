@@ -7,6 +7,10 @@ description: Stacks ground items within a configurable radius globally.
 softdepend:
   - PlaceholderAPI
   - LuckPerms
+permissions:
+  emporium.enderchest.extend:
+    description: Allow player to use extended ender chest (larger slot count)
+    default: false
 commands:
   link:
     description: Redeem a link code
