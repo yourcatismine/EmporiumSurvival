@@ -11,6 +11,9 @@ permissions:
   emporium.enderchest.extend:
     description: Allow player to use extended ender chest (larger slot count)
     default: false
+  emporium.update:
+    description: Allow player to create a one-time server update book
+    default: op
 commands:
   link:
     description: Redeem a link code
@@ -86,3 +89,8 @@ commands:
   discord:
     description: Get the Discord server link
     usage: /discord
+  update:
+    description: Open a writable book to compose a one-time server update
+    usage: /update
+    permission: emporium.update
+    permission-message: "You do not have permission"

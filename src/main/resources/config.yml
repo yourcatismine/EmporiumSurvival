@@ -142,6 +142,23 @@ amethyst_pickaxe:
   # Conservative list of blocks that are considered unbreakable in survival and will always be skipped.
   unbreakable_blocks: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, REINFORCED_DEEPSLATE]
 
+# One-time server update book configuration
+settings:
+  update:
+    book-title: "ѕᴇʀᴠᴇʀ ᴜᴘᴅᴀᴛᴇ"
+    book-author: "%player%"
+    item-name: "&aѕᴇʀᴠᴇʀ ᴜᴘᴅᴀᴛᴇ"
+    messages:
+      opened: "&aWrite your update and sign/save it — it will be queued for the next joiner."
+      given_in_hand: "&aA writable book has been placed in your hand. Write and sign it to queue the update."
+      queued: "&aUpdate queued: it will be shown to the next player who joins."
+      timeout: "&eUpdate timed out — reopen with /update if you still want to send it."
+      no-permission: "&cYou don't have permission to use this command."
+      joiner_inventory: "&6A server update has been placed in your inventory."
+    sounds:
+      saved: "minecraft:block.note_block.bell"
+      join: "minecraft:block.note_block.snare"
+
 # Admin GUI titles for lookup commands. Use {player} to insert the target player's name.
 admin-gui:
   lookup-inventory-title: "&fɪɴᴠᴇɴᴛᴏʀʏ - {player}"

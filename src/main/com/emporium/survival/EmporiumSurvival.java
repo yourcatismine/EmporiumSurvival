@@ -74,6 +74,10 @@ public class EmporiumSurvival extends JavaPlugin {
 
     // Timed events
     private SupplyDrops supplyDrops;
+    // One-time queued update book pages (cleared after shown once)
+    private volatile java.util.List<String> queuedUpdateBookPages = null;
+    // Players who were presented the update book GUI and are expected to edit/sign it
+    private final java.util.Set<java.util.UUID> awaitingUpdateWriters = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
     @Override
     public void onEnable() {
@@ -159,6 +163,12 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("echest") != null) {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
         }
+
+        // Register update command and listener for one-time server update book
+        if (getCommand("update") != null) {
+            getCommand("update").setExecutor(new com.emporium.survival.commands.admin.server.UpdateCommand(this));
+        }
+        try { pm.registerEvents(new com.emporium.survival.listener.UpdateBookListener(this), this); } catch (Throwable ignored) {}
         if (getCommand("repair") != null) {
             getCommand("repair").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.RepairCommand(this));
         }
@@ -1111,5 +1121,44 @@ public class EmporiumSurvival extends JavaPlugin {
         String out = fmt.replace("{days}", Long.toString(days)).replace("{hours}", Long.toString(hours)).replace("{minutes}", Long.toString(minutes));
         out = out.replace("{total_hours}", Long.toString(totalHours)).replace("{total_minutes}", Long.toString(totalMinutes));
         return out;
+    }
+
+    // Queue a one-time update book (pages) to be shown to the next player who joins.
+    public synchronized void queueUpdateBook(java.util.List<String> pages) {
+        if (pages == null || pages.isEmpty()) {
+            this.queuedUpdateBookPages = null;
+        } else {
+            // make a defensive copy
+            this.queuedUpdateBookPages = new java.util.ArrayList<>(pages);
+        }
+    }
+
+    // Atomically retrieve and clear the queued update book pages. Returns null if none queued.
+    public synchronized java.util.List<String> pollAndClearQueuedUpdateBook() {
+        if (this.queuedUpdateBookPages == null) return null;
+        java.util.List<String> out = this.queuedUpdateBookPages;
+        this.queuedUpdateBookPages = null;
+        return out;
+    }
+
+    public synchronized boolean hasQueuedUpdateBook() {
+        return this.queuedUpdateBookPages != null && !this.queuedUpdateBookPages.isEmpty();
+    }
+
+    // Mark that a player was shown the update book GUI and their next book edit should be treated as the server update
+    public void markPlayerAsUpdateWriter(java.util.UUID playerUuid) {
+        if (playerUuid == null) return;
+        awaitingUpdateWriters.add(playerUuid);
+    }
+
+    // Remove marking
+    public void unmarkPlayerAsUpdateWriter(java.util.UUID playerUuid) {
+        if (playerUuid == null) return;
+        awaitingUpdateWriters.remove(playerUuid);
+    }
+
+    public boolean isPlayerMarkedAsUpdateWriter(java.util.UUID playerUuid) {
+        if (playerUuid == null) return false;
+        return awaitingUpdateWriters.contains(playerUuid);
     }
 }
