@@ -1,0 +1,179 @@
+# EmporiumSurvival Configuration (cleaned)
+
+chat-format: "{prefix}{name}: {message}"
+chat-format-no-prefix: "{name}: {message}"
+
+settings:
+  # Item stacking
+  merge-radius: 5
+  check-interval-ticks: 10
+  debug: false
+
+  # Link code API (/emporium/link/generate) and in-game /link <code>
+  link-api:
+    enabled: true
+    bind-address: "0.0.0.0"
+    port: 27641
+    code-length: 6
+    expires-seconds: 60
+    max-active-codes: 1024
+    messages:
+      usage: "&cUsage: /link <code>"
+      disabled: "&cLinking is not enabled."
+      success: "&aYour account is now linked!"
+      invalid: "&cThis code seems to be invalid or expired. Please try again."
+      success-sound: "minecraft:block.note_block.bell"
+      invalid-sound: "minecraft:block.note_block.bass"
+    alert:
+      mspt-threshold: 50   # alert=true when mspt >= this (0 disables)
+      tps-threshold: 18    # alert=true when tps <= this (0 disables)
+    api:
+      enabled: true
+      token: "475bf8fa0bd04e3f94610458e0bbf80762ce6f656ea24b11981851976d0c21b6"
+
+  # Return-on-death feature removed
+
+  # Random teleport (/rtp) settings
+  # Random teleport (/rtp) settings removed
+
+  # Seed anti-cracker
+  seed-anti-cracker:
+    enabled: true
+    worlds: [world, world_nether, world_the_end]
+    action: ban
+    ban-duration-minutes: 0
+    ban-reason: "Attempted to obtain world seed"
+    kick-message: "You are not allowed to use that command."
+    spoof:
+      mode: random
+      static-seed: "69"
+      message-format: "World seed: {seed}"
+  nightvision:
+    enabled: true
+    duration-seconds: 86400
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bell"
+    message-on: "&aɴɪɢʜᴛ ᴠɪѕɪᴏɴ ᴇɴᴀʙʟᴇᴅ."
+    message-off: "&cɴɪɢʜᴛ ᴠɪѕɪᴏɴ ᴅɪѕᴀʙʟᴇᴅ."
+  anvil:
+    permission: emporium.anvil
+    title: "&fᴀɴᴠɪʟ"
+    sound-open: "minecraft:block.note_block.bell"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for anvil access"
+  echest:
+    permission: emporium.echest
+    title: "&fᴇɴᴅᴇʀᴄʜᴇѕᴛ"
+    sound-open: "minecraft:block.note_block.bell"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for enderchest access"
+  fly:
+    permission: emporium.fly
+    title: "&fғʟʏ"
+    sound-open: "minecraft:block.note_block.bell"
+    ignored-worlds:
+      - "arena"
+    actionbar: "&c&lWARNING: &fYou will take fall damage if you stop flying!"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for fly access"
+  craft:
+    permission: emporium.craft
+    title: "&fᴄʀᴀғᴛɪɴɢ ᴛᴀʙʟᴇ"
+    sound-open: "minecraft:block.note_block.bell"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for crafting table access"
+  repair:
+    permission: emporium.repair
+    cooldown-seconds: 43200 # 12 hours
+    sound: "minecraft:block.anvil.use"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for repair access"
+      no-item: "&fʏᴏᴜ ᴍᴜѕᴛ ʜᴏʟᴅ ᴀ ᴅᴀᴍᴀɢᴇᴅ ɪᴛᴇᴍ ᴛᴏ ʀᴇᴘᴀɪʀ."
+      already: "&fᴛʜᴀᴛ ɪᴛᴇᴍ ᴅᴏᴇѕ ɴᴏᴛ ɴᴇᴇᴅ ʀᴇᴘᴀɪʀɪɴɢ."
+      success: "&aɪᴛᴇᴍ ʀᴇᴘᴀɪʀᴇᴅ. ʏᴏᴜ ᴄᴀɴ ʀᴇᴘᴀɪʀ ᴀɢᴀɪɴ ɪɴ {hours}ʜ {minutes}ᴍ."
+      cooldown: "&cʏᴏᴜ ᴍᴜѕᴛ ᴡᴀɪᴛ {hours}ʜ {minutes}ᴍ ʙᴇғᴏʀᴇ ʀᴇᴘᴀɪʀɪɴɢ ᴀɢᴀɪɴ."
+  hidename:
+    permission: emporium.hidename
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bell"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for hidename access"
+      enabled: "&aNametag hidden (obfuscated)."
+      disabled: "&aNametag restored."
+  bottle:
+    permission: emporium.bottle
+    sound: "minecraft:entity.experience_orb.pickup"
+    messages:
+      players-only: "&cOnly players can use this command."
+      no-permission: "&fBuy <#FF4200>ᴍɪʟᴋ&f in /store for bottle access"
+      usage: "&cUsage: /bottle store <levels>"
+      invalid-number: "&cɪɴᴠᴀʟɪᴅ ɴᴜᴍʙᴇʀ ᴏꜰ ʟᴇᴠᴇʟѕ."
+      not-enough-xp: "&cʏᴏᴜ ᴅᴏɴᴛ ʜᴀᴠᴇ ᴇɴᴏᴜɢʜ хᴘ."
+      success: "&aѕᴛᴏʀᴇᴅ {levels} хᴘ ʟᴇᴠᴇʟѕ ɪɴᴛᴏ ʙᴏᴛᴛʟᴇѕ."
+
+  # Discord command configuration
+  discord:
+    message: "&7ᴊᴏɪɴ ᴏᴜʀ ᴅɪѕᴄᴏʀᴅ ѕᴇʀᴠᴇʀ: &ahttps://discord.gg/gGbYpck3gK"
+    link: "https://discord.gg/gGbYpck3gK"
+    sound: "minecraft:block.amethyst_block.place"
+
+  # Amethyst Pickaxe custom item configuration
+amethyst_pickaxe:
+  material: NETHERITE_PICKAXE
+  name: "&dᴀᴍᴇᴛʜʏѕᴛ ᴘɪᴄᴋᴀхᴇ"
+  duration_days: 3
+  custom_efficiency: 26
+  breaks_blocks: 9
+  hide_enchants: false
+  vanilla_enchants:
+    efficiency: 5
+    unbreaking: 3
+    mending: true
+  # Worlds where the amethyst pickaxe's area-break is disabled (case-sensitive world names)
+  ignored_worlds: [spawn]
+  # Specific block types to never break with the amethyst pickaxe. Use Bukkit Material names.
+  ignored_blocks: [BEDROCK]
+  # Conservative list of blocks that are considered unbreakable in survival and will always be skipped.
+  unbreakable_blocks: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, REINFORCED_DEEPSLATE]
+
+# One-time server update book configuration
+settings:
+  update:
+    book-title: "ѕᴇʀᴠᴇʀ ᴜᴘᴅᴀᴛᴇ"
+    book-author: "%player%"
+    item-name: "&aѕᴇʀᴠᴇʀ ᴜᴘᴅᴀᴛᴇ"
+    messages:
+      opened: "&aWrite your update and sign/save it — it will be queued for the next joiner."
+      given_in_hand: "&aA writable book has been placed in your hand. Write and sign it to queue the update."
+      queued: "&aUpdate queued: it will be shown to the next player who joins."
+      timeout: "&eUpdate timed out — reopen with /update if you still want to send it."
+      no-permission: "&cYou don't have permission to use this command."
+      joiner_inventory: "&6A server update has been placed in your inventory."
+    sounds:
+      saved: "minecraft:block.note_block.bell"
+      join: "minecraft:block.note_block.snare"
+
+# Admin GUI titles for lookup commands. Use {player} to insert the target player's name.
+admin-gui:
+  lookup-inventory-title: "&fɪɴᴠᴇɴᴛᴏʀʏ - {player}"
+  lookup-ender-title: "&fᴇɴᴅᴇʀᴄʜᴇѕᴛ - {player}"
+
+global-clear:
+  enabled: true
+  interval-minutes: 15
+  # Optional short prefix applied to countdown/clear messages. Empty = no prefix.
+  message-prefix: ""
+  # Play amethyst break sound to players after a dropped-item clear
+  play-sound: true
+  ignore-materials: [SHULKER_BOX, CHEST, ENDER_CHEST, TRAPPED_CHEST]
+  messages:
+    five-seconds: "&cᴅʀᴏᴘᴘᴇᴅ ɪᴛᴇᴍѕ ᴡɪʟʟ ʙᴇ ᴄʟᴇᴀʀᴇᴅ ɪɴ 5 ѕᴇᴄᴏɴᴅѕ"
+    countdown: "&aᴄʟᴇᴀʀɪɴɢ ɪɴ {seconds}s"
+    minutes: "&cᴅʀᴏᴘᴘᴇᴅ ɪᴛᴇᴍѕ ᴡɪʟʟ ʙᴇ ᴄʟᴇᴀʀᴇᴅ ɪɴ {minute} ᴍɪɴᴜᴛᴇ(ѕ)"
+    cleared: "&aᴄʟᴇᴀʀᴇᴅ {count} ᴅʀᴏᴘᴘᴘᴇᴅ ɪᴛᴇᴍ(ѕ)"

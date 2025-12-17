@@ -1,0 +1,14 @@
+chainmails:
+  helmet: CHAINMAIL_HELMET
+  chestplate: CHAINMAIL_CHESTPLATE
+  leggings: CHAINMAIL_LEGGINGS
+  boots: CHAINMAIL_BOOTS
+
+stone:
+  sword: STONE_SWORD
+  axe: STONE_AXE
+  pickaxe: STONE_PICKAXE
+
+others:
+  torch: 16
+  cooked_beef: 16

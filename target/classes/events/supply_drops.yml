@@ -1,0 +1,60 @@
+# Random supply drop configuration
+
+enabled: true
+initial-delay-minutes: 5   # first drop after server starts
+interval-minutes: 30       # time between drops
+ignored-worlds:
+  - spawn
+  - world_nether
+  - world_the_end
+
+bossbar:
+  title-waiting: "&eSupply drops in {time}"
+  title-active: "&6Supply drops active! Ends in {time}"
+  style: SEGMENTED_20
+  visibility-threshold-seconds: 180   # Bossbar shows only when under this time remaining (3 minutes)
+  flash-last-seconds: 5               # In last N seconds, bossbar flashes random colors and plays banjo
+
+admin-gui:
+  main-title: "&7ѕᴜᴘᴘʟʏ ᴅʀᴏᴘѕ ᴀᴅᴍɪɴ"
+  tier-title: "&7ᴇᴅɪᴛ ᴛɪᴇʀ: {tier}"
+  save-message: "&aѕᴀᴠᴇᴅ ʟᴏᴏᴛ ғᴏʀ ᴛɪᴇʀ: {tier}"
+  usage-message: "&cUsage: /supplydrop admin"
+  back:
+    name: "&cʙᴀᴄᴋ"
+    lore:
+      - "&7ʀᴇᴛᴜʀɴ ᴛᴏ ᴍᴀɪɴ"
+  tiers:
+    basic:
+      name: "&7ʙᴀѕɪᴄ ѕᴜᴘᴘʟʏᴅʀᴏᴘ (50%)"
+      lore:
+        - "&cᴄʜᴀɴᴄᴇ ʟᴏᴏᴛ 0.5"
+    rare:
+      name: "&7ʀᴀʀᴇ ѕᴜᴘᴘʟʏᴅʀᴏᴘ (30%)"
+      lore:
+        - "&cᴄʜᴀɴᴄᴇ ʟᴏᴏᴛ 0.3"
+    pvp:
+      name: "&7ᴇᴘɪᴄ ѕᴜᴘᴘʟʏᴅʀᴏᴘ (10%)"
+      lore:
+        - "&cᴄʜᴀɴᴄᴇ ʟᴏᴏᴛ 0.1"
+  save:
+    name: "&aѕᴀᴠᴇ"
+    lore:
+      - "&7ᴄʟɪᴄᴋ ᴛᴏ ѕᴀᴠᴇ ɪᴛᴇᴍѕ"
+
+drops:
+  announce: "&6Supply drop landed at &e{world} &7x:{x} y:{y} z:{z}"
+  sound: "minecraft:entity.ender_dragon.growl"
+  title:
+    main: "<#F97300>&lѕ<#F97300>&lᴜ<#F97300>&lᴘ<#F97300>&lᴘ<#F97300>&lʟ<#F97300>&lʏ <#F97300>&lʟ<#F97300>&lᴀ<#F97300>&lɴ<#F97300>&lᴅ<#F97300>&lᴇ<#F97300>&lᴅ"
+    subtitle: "{world} ︱ {x},{y},{z}"
+    sound: "minecraft:entity.ender_dragon.growl"
+  drop-height: 200
+  blacklist-blocks:
+    - WATER
+    - LAVA
+    - BUBBLE_COLUMN
+    - POWDER_SNOW
+  radius-min: 150
+  radius-max: 500
+  loot-window-seconds: 180
