@@ -1,0 +1,20 @@
+# Settings GUI and hide-chat defaults
+settings:
+  gui:
+    title: "&fѕᴇᴛᴛɪɴɢѕ"
+    sign-name: "&aᴘᴜʙʟɪᴄ ᴄʜᴀᴛ"
+    sign-item: "OAK_SIGN"
+    sign-slot: 0
+    sign-lore: "Currently: {status}"
+    # Status text strings used for {status} placeholder (can include color codes)
+    status-on: "&a&lON"
+    status-off: "&c&lOFF"
+  hidechat:
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bass"
+    notify-toggled: true
+    messages:
+      enabled: "&aᴄʜᴀᴛ ʜɪᴅᴅᴇɴ."
+      disabled: "&aᴄʜᴀᴛ ᴠɪѕɪʙʟᴇ."
+      notify-enabled: "&eHide chat turned on."
+      notify-disabled: "&eHide chat turned off."

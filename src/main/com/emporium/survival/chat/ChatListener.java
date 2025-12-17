@@ -1,6 +1,7 @@
 package com.emporium.survival.chat;
 
 import com.emporium.survival.EmporiumSurvival;
+import com.emporium.survival.manager.UserSettings;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -34,6 +35,7 @@ public class ChatListener implements Listener {
 
         Bukkit.getScheduler().runTask(plugin, () -> {
             for (Player r : Bukkit.getOnlinePlayers()) {
+                if (UserSettings.isHideChat(r.getUniqueId())) continue; // skip players who hide chat
                 if (component != null) {
                     try {
                         // attempt to call Player.sendMessage(Component)

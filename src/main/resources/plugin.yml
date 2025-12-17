@@ -94,3 +94,7 @@ commands:
     usage: /update
     permission: emporium.update
     permission-message: "You do not have permission"
+  settings:
+    description: Open the settings GUI
+    usage: /settings
+    aliases: [setting]
