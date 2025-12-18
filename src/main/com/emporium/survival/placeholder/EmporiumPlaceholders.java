@@ -1,0 +1,104 @@
+package com.emporium.survival.placeholder;
+
+import org.bukkit.OfflinePlayer;
+import org.bukkit.entity.Player;
+import com.emporium.survival.EmporiumSurvival;
+import me.clip.placeholderapi.expansion.PlaceholderExpansion;
+
+import java.util.UUID;
+
+/**
+ * Placeholder expansion providing %emporium_countdown% and %emporium_keys%
+ */
+public class EmporiumPlaceholders extends PlaceholderExpansion {
+
+    private final EmporiumSurvival plugin;
+
+    public EmporiumPlaceholders(EmporiumSurvival plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public boolean persist() {
+        return true;
+    }
+
+    @Override
+    public String getIdentifier() {
+        return "emporium";
+    }
+
+    @Override
+    public String getAuthor() {
+        return "Emporium";
+    }
+
+    @Override
+    public String getVersion() {
+        return "1.0";
+    }
+
+    @Override
+    public String onRequest(OfflinePlayer offlinePlayer, String identifier) {
+        if (offlinePlayer == null || identifier == null) return "";
+        UUID uuid = offlinePlayer.getUniqueId();
+        if (identifier.equalsIgnoreCase("countdown")) {
+            // Format per-player countdown as Xm Ys
+            com.emporium.survival.manager.PlayerDataManager mgr = plugin.getPlayerDataManager();
+            if (mgr == null) return "";
+            com.emporium.survival.manager.PlayerData pd = mgr.get(uuid);
+            long secs = (pd == null) ? 0L : pd.getCountdownSeconds();
+            long m = secs / 60;
+            long s = secs % 60;
+            return m + "m " + s + "s";
+        }
+        // Build placeholder -> canonical key mapping from config
+        java.util.Map<String, String> placeholderMap = new java.util.HashMap<>();
+        try {
+            // If config provides a map of placeholder-keys, use it: placeholder-id: "Key Name"
+            java.util.Map<?,?> confMap = plugin.getConfig().getConfigurationSection("settings.keys-countdown.placeholder-keys") == null
+                    ? null
+                    : plugin.getConfig().getConfigurationSection("settings.keys-countdown.placeholder-keys").getValues(false);
+            if (confMap != null) {
+                for (java.util.Map.Entry<?,?> e : confMap.entrySet()) {
+                    String pid = String.valueOf(e.getKey()).toLowerCase();
+                    String kn = String.valueOf(e.getValue());
+                    pid = pid.replaceAll("%",""); // tolerate %common_key%
+                    pid = pid.replaceAll("^_+|_+$", "");
+                    placeholderMap.put(pid, plugin.normalizeKeyName(kn));
+                }
+            }
+        } catch (Throwable ignored) {}
+
+        // Accept several placeholder forms:
+        // - %emporium_keys% => uses configured key-reward
+        // - %emporium_keys_<id>% => where <id> is key id (after keys_)
+        // - %emporium_<id>% => where <id> directly maps to configured placeholder id
+        if (identifier.equalsIgnoreCase("keys") || identifier.toLowerCase().startsWith("keys_") || placeholderMap.containsKey(identifier.toLowerCase())) {
+            com.emporium.survival.manager.PlayerDataManager mgr = plugin.getPlayerDataManager();
+            if (mgr == null) return "0";
+            com.emporium.survival.manager.PlayerData pd = mgr.get(uuid);
+            String keyName = null;
+            if (identifier.equalsIgnoreCase("keys")) {
+                keyName = plugin.normalizeKeyName(plugin.getConfig().getString("settings.keys-countdown.key-reward", "Common"));
+            } else if (identifier.toLowerCase().startsWith("keys_")) {
+                String id = identifier.substring(5).toLowerCase();
+                id = id.replace('_', ' ');
+                // try to match available-keys
+                java.util.List<String> avail = plugin.getConfig().getStringList("settings.keys-countdown.available-keys");
+                keyName = null;
+                for (String ak : avail) {
+                    if (ak.equalsIgnoreCase(id) || plugin.normalizeKeyName(ak).equalsIgnoreCase(id)) { keyName = plugin.normalizeKeyName(ak); break; }
+                }
+                if (keyName == null) keyName = plugin.normalizeKeyName(id);
+            } else {
+                // direct placeholder id mapping
+                keyName = placeholderMap.get(identifier.toLowerCase());
+            }
+            int keysCount = 0;
+            if (pd != null && keyName != null) keysCount = pd.getKeys(keyName);
+            return Integer.toString(keysCount);
+        }
+        return null;
+    }
+}

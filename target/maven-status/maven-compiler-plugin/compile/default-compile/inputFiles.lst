@@ -1,5 +1,8 @@
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\chat\ChatFormatter.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\chat\ChatListener.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\CrateCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\ItemNameCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\KeyCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\player\EnderChestLookUp.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\player\InventoryLookUp.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\ReloadCommand.java
@@ -24,10 +27,16 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\e
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\SupplyDrops.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\lag\LagClear.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\link\LinkService.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\CrateProtectionListener.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\KeyCountdownListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\ReturnOnDeathListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\RTPProtectionListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\SeedAntiCracker.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\UpdateBookListener.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\CrateManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\KitManager.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\PlayerData.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\PlayerDataManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\UserSettings.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\placeholder\EmporiumPlaceholders.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\placeholder\PAPIHook.java

@@ -159,6 +159,54 @@ settings:
       saved: "minecraft:block.note_block.bell"
       join: "minecraft:block.note_block.snare"
 
+  # Key countdown event: per-player countdown (counts down while online). When it reaches 0 the player receives 1 key and the countdown resets to the configured duration.
+  keys-countdown:
+    minutes: 0
+    seconds: 30
+    reward-sound: "minecraft:block.note_block.chime"
+    # Which key to award when the countdown completes. Use the key name (without the trailing ' Key').
+    key-reward: "Common"
+    # List available key types that can be awarded/stored. Add any key name you want here.
+    available-keys:
+      - "Common Key"
+      - "Gold Key"
+      - "Crimson Key"
+      - "Amethyst Key"
+      - "Prime Key"
+    # Map placeholder ids to key names. Keys are placeholder ids (used after the expansion id, e.g. %emporium_common_key%).
+    # The value is the key name (can include the trailing ' Key' suffix). Example below exposes %emporium_common_key%.
+    placeholder-keys:
+      common_key: "Common Key"
+      gold_key: "Gold Key"
+      crimson_key: "Crimson Key"
+      amethyst_key: "Amethyst Key"
+      prime_key: "Prime Key"
+    messages:
+      received: "&aYou received {amount}x {key} key! Total {total}."
+      given: "&aGave {amount}x {key} to {player}. New total: {total}."
+      set: "&aSet {player}'s {key} keys to {total}."
+      removed: "&aRemoved {amount}x {key} from {player}. New total: {total}."
+    # How many keys to award when the countdown reaches zero
+    amount: 1
+    sounds:
+      give: "minecraft:block.note_block.chime"
+      fail: "minecraft:entity.villager.no"
+    
+  crate:
+    gui-title: "ᴄʜᴏᴏѕᴇ 1 ɪᴛᴇᴍ"
+    confirm-title: "ᴄᴏɴꜰɪʀᴍ"
+    confirm:
+      cancel-material: "RED_STAINED_GLASS_PANE"
+      confirm-material: "GREEN_STAINED_GLASS_PANE"
+      cancel-name: "ᴄᴀɴᴄᴇʟ"
+      cancel-lore: []
+      confirm-name: "ᴄᴏɴꜰɪʀᴍ"
+      confirm-lore: []
+      # Slot numbers are 0-based (0..26). Default: cancel=10, display=12, confirm=14
+      cancel-slot: 11
+      display-slot: 13
+      confirm-slot: 15
+
 # Admin GUI titles for lookup commands. Use {player} to insert the target player's name.
 admin-gui:
   lookup-inventory-title: "&fɪɴᴠᴇɴᴛᴏʀʏ - {player}"

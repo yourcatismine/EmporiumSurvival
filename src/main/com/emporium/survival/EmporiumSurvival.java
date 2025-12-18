@@ -18,6 +18,9 @@ import com.emporium.survival.commands.admin.server.SupplyDropAdminCommand;
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
 import com.emporium.survival.placeholder.PAPIHook;
+import com.emporium.survival.manager.PlayerDataManager;
+import com.emporium.survival.manager.PlayerData;
+import com.emporium.survival.listener.KeyCountdownListener;
 import com.emporium.survival.link.LinkService;
 import com.emporium.survival.lag.LagClear;
 // gameplay difficulty manager removed
@@ -74,6 +77,9 @@ public class EmporiumSurvival extends JavaPlugin {
 
     // Timed events
     private SupplyDrops supplyDrops;
+    private PlayerDataManager playerDataManager;
+    private org.bukkit.scheduler.BukkitRunnable keyCountdownTask;
+    private com.emporium.survival.manager.CrateManager crateManager;
     // One-time queued update book pages (cleared after shown once)
     private volatile java.util.List<String> queuedUpdateBookPages = null;
     // Players who were presented the update book GUI and are expected to edit/sign it
@@ -116,7 +122,10 @@ public class EmporiumSurvival extends JavaPlugin {
         linkService = new LinkService(this);
         linkService.start();
 
-        // PlaceholderAPI expansions removed (mace placeholder disabled)
+        // Register PlaceholderAPI placeholders if available
+        try {
+            new PAPIHook(this).register();
+        } catch (Throwable ignored) {}
 
         // Mace persistence removed
 
@@ -164,6 +173,21 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
         }
 
+        if (getCommand("key") != null) {
+            getCommand("key").setExecutor(new com.emporium.survival.commands.admin.KeyCommand(this));
+            getCommand("key").setTabCompleter(new com.emporium.survival.commands.admin.KeyCommand(this));
+        }
+        
+        if (getCommand("crate") != null) {
+            com.emporium.survival.commands.admin.CrateCommand cc = new com.emporium.survival.commands.admin.CrateCommand(this);
+            getCommand("crate").setExecutor(cc);
+            getCommand("crate").setTabCompleter(cc);
+        }
+        if (getCommand("itemname") != null) {
+            com.emporium.survival.commands.admin.ItemNameCommand inc = new com.emporium.survival.commands.admin.ItemNameCommand(this);
+            getCommand("itemname").setExecutor(inc);
+            getCommand("itemname").setTabCompleter(inc);
+        }
         // Register update command and listener for one-time server update book
         if (getCommand("update") != null) {
             getCommand("update").setExecutor(new com.emporium.survival.commands.admin.server.UpdateCommand(this));
@@ -196,6 +220,15 @@ public class EmporiumSurvival extends JavaPlugin {
         getLogger().info("EmporiumSurvival has been enabled!");
         getLogger().info("Item Stacking Radius: " + mergeRadius);
 
+        // Initialize player data persistence, crate manager and countdown task
+        try {
+            playerDataManager = new PlayerDataManager(this);
+            crateManager = new com.emporium.survival.manager.CrateManager(this);
+            getServer().getPluginManager().registerEvents(new KeyCountdownListener(this), this);
+            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.CrateProtectionListener(this), this); } catch (Throwable ignored) {}
+            startKeyCountdownTask();
+        } catch (Throwable ignored) {}
+
         // Start the stacking task
         startStackingTask();
     }
@@ -207,6 +240,8 @@ public class EmporiumSurvival extends JavaPlugin {
         try { if (linkService != null) linkService.stop(); } catch (Throwable ignored) {}
         try { if (lagClear != null) lagClear.cancel(); } catch (Throwable ignored) {}
         try { shutdownTimedEvents(); } catch (Throwable ignored) {}
+        try { if (playerDataManager != null) playerDataManager.saveAll(); } catch (Throwable ignored) {}
+        try { if (keyCountdownTask != null) keyCountdownTask.cancel(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
     }
 
@@ -241,6 +276,15 @@ public class EmporiumSurvival extends JavaPlugin {
 
         // Restart timed events to pick up new configs
         initTimedEvents();
+
+        // Restart key countdown task so updated minutes/seconds are used
+        try {
+            if (keyCountdownTask != null) {
+                keyCountdownTask.cancel();
+                keyCountdownTask = null;
+            }
+            startKeyCountdownTask();
+        } catch (Throwable ignored) {}
     }
 
     private void shutdownTimedEvents() {
@@ -258,6 +302,12 @@ public class EmporiumSurvival extends JavaPlugin {
         debugMode = config.getBoolean("settings.debug", false);
 
         getLogger().info("Config loaded. MergeRadius: " + mergeRadius + ", CheckInterval: " + checkInterval);
+        // Debug: log crate GUI titles to verify config values
+        try {
+            String guiTitle = config.getString("settings.crate.gui-title", "Crate");
+            String confirmTitle = config.getString("settings.crate.confirm-title", "Crate Confirm");
+            getLogger().info("Loaded crate.gui-title='" + guiTitle + "', crate.confirm-title='" + confirmTitle + "'");
+        } catch (Throwable ignored) {}
     }
 
     private void startStackingTask() {
@@ -267,6 +317,76 @@ public class EmporiumSurvival extends JavaPlugin {
                 stackItems();
             }
         }.runTaskTimer(this, checkInterval, checkInterval);
+    }
+
+    public PlayerDataManager getPlayerDataManager() { return this.playerDataManager; }
+
+    public com.emporium.survival.manager.CrateManager getCrateManager() { return this.crateManager; }
+
+    // Normalize configured key names by stripping a trailing " Key" if present.
+    public String normalizeKeyName(String s) {
+        if (s == null) return "";
+        s = s.trim();
+        if (s.length() == 0) return s;
+        if (s.toLowerCase().endsWith(" key")) {
+            return s.substring(0, s.length() - 4).trim();
+        }
+        return s;
+    }
+
+    private void startKeyCountdownTask() {
+        long defaultSeconds = getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + getConfig().getLong("settings.keys-countdown.seconds", 0);
+        keyCountdownTask = new BukkitRunnable() {
+            @Override
+            public void run() {
+                try {
+                    for (Player p : Bukkit.getOnlinePlayers()) {
+                        PlayerData pd = playerDataManager.getOrCreate(p.getUniqueId(), p.getName(), defaultSeconds);
+                        // decrement only if player is online (they are) and countdown > 0
+                            if (pd.getCountdownSeconds() > 0) {
+                            pd.decrementCountdown();
+                            if (pd.getCountdownSeconds() <= 0) {
+                                // award configured key (use normalized name and configurable amount)
+                                int rewardAmount = Math.max(1, getConfig().getInt("settings.keys-countdown.amount", 1));
+                                // reset to configured duration
+                                pd.setCountdownSeconds(defaultSeconds);
+                                // award key uses normalized internal name (strip trailing ' Key' if present)
+                                String rewardKeyRaw = getConfig().getString("settings.keys-countdown.key-reward", "Common");
+                                String rewardKeyNorm = normalizeKeyName(rewardKeyRaw);
+                                // store normalized key amount times
+                                for (int i = 0; i < rewardAmount; i++) pd.addKey(rewardKeyNorm);
+                                // configurable message (supports {key}, {amount}, {total}, {player})
+                                try {
+                                    String msgTpl = getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
+                                    String msg = msgTpl.replace("{key}", rewardKeyNorm).replace("{amount}", Integer.toString(rewardAmount)).replace("{total}", Integer.toString(pd.getKeys(rewardKeyNorm))).replace("{player}", p.getName());
+                                    msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
+                                    p.sendMessage(msg);
+                                } catch (Throwable t) {
+                                    p.sendMessage(org.bukkit.ChatColor.GREEN + "You received a " + rewardKeyNorm + " key! Total " + pd.getKeys(rewardKeyNorm));
+                                }
+                                // play configured give sound (fallback to villager no)
+                                try {
+                                    String soundCfg = getConfig().getString("settings.keys-countdown.sounds.give", getConfig().getString("settings.keys-countdown.reward-sound", ""));
+                                    if (soundCfg != null && !soundCfg.isEmpty()) {
+                                        String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
+                                        enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
+                                        try {
+                                            org.bukkit.Sound s = org.bukkit.Sound.valueOf(enumName);
+                                            p.playSound(p.getLocation(), s, 1.0f, 1.0f);
+                                        } catch (Throwable t) {
+                                            try { org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO"); p.playSound(p.getLocation(), s2, 1.0f, 1.0f); } catch (Throwable ignored2) {}
+                                        }
+                                    }
+                                } catch (Throwable ignored) {}
+                                // persist player immediately
+                                playerDataManager.savePlayer(p.getUniqueId());
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+        };
+        keyCountdownTask.runTaskTimer(this, 20L, 20L);
     }
 
     // Persistence helpers for mace holder

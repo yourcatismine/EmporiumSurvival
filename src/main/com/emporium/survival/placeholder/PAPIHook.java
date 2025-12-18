@@ -26,7 +26,12 @@ public final class PAPIHook {
 			return;
 		}
 
-		// Mace placeholder removed; no custom placeholders to register.
-		plugin.getLogger().info("PlaceholderAPI integration present, but no placeholders registered (mace removed).");
+		// Register our placeholders via PlaceholderAPI expansion
+		try {
+			new com.emporium.survival.placeholder.EmporiumPlaceholders(plugin).register();
+			plugin.getLogger().info("Registered Emporium placeholders with PlaceholderAPI.");
+		} catch (Throwable t) {
+			plugin.getLogger().warning("Failed to register Emporium placeholders: " + t.getMessage());
+		}
 	}
 }

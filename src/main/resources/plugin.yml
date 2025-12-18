@@ -98,3 +98,18 @@ commands:
     description: Open the settings GUI
     usage: /settings
     aliases: [setting]
+  key:
+    description: Admin key management
+    usage: /key give <player> <key> <amount>
+    permission: emporium.admin.key
+    permission-message: "You do not have permission"
+  crate:
+    description: Manage crates and holograms
+    usage: /crate create <name> <container>
+    permission: emporium.admin.crate
+    permission-message: "You do not have permission"
+  itemname:
+    description: Set the held item's name or lore
+    usage: /itemname set <name|lore> <text>
+    permission: emporium.admin.itemname
+    permission-message: "You do not have permission"
