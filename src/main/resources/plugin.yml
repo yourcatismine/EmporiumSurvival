@@ -113,3 +113,8 @@ commands:
     usage: /itemname set <name|lore> <text>
     permission: emporium.admin.itemname
     permission-message: "You do not have permission"
+  regrestore:
+    description: Restore a WorldEdit/FAWE region periodically
+    usage: /regrestore <save|load|start|stop>
+    permission: emporium.admin.regrestore
+    permission-message: "You do not have permission"

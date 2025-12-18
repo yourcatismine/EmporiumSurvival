@@ -94,11 +94,12 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             String name = args[1];
-            if (!mgr.crateExists(name)) {
+            String key = mgr.resolveCrateKey(name);
+            if (key == null) {
                 sender.sendMessage(ChatColor.RED + "Crate not found: " + name);
                 return true;
             }
-            boolean ok = mgr.deleteCrate(name);
+            boolean ok = mgr.deleteCrate(key);
             if (ok) sender.sendMessage(ChatColor.GREEN + "Deleted crate " + name + " and removed placed containers.");
             else sender.sendMessage(ChatColor.RED + "Failed to delete crate " + name + ".");
             return true;

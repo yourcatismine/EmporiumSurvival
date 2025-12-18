@@ -80,6 +80,7 @@ public class EmporiumSurvival extends JavaPlugin {
     private PlayerDataManager playerDataManager;
     private org.bukkit.scheduler.BukkitRunnable keyCountdownTask;
     private com.emporium.survival.manager.CrateManager crateManager;
+    private com.emporium.survival.manager.RestoreManager restoreManager;
     // One-time queued update book pages (cleared after shown once)
     private volatile java.util.List<String> queuedUpdateBookPages = null;
     // Players who were presented the update book GUI and are expected to edit/sign it
@@ -224,9 +225,21 @@ public class EmporiumSurvival extends JavaPlugin {
         try {
             playerDataManager = new PlayerDataManager(this);
             crateManager = new com.emporium.survival.manager.CrateManager(this);
+            // Initialize restore manager (handles region save/restore)
+            try { restoreManager = new com.emporium.survival.manager.RestoreManager(this); } catch (Throwable ignored) {}
             getServer().getPluginManager().registerEvents(new KeyCountdownListener(this), this);
             try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.CrateProtectionListener(this), this); } catch (Throwable ignored) {}
             startKeyCountdownTask();
+        } catch (Throwable ignored) {}
+
+        // Register /regrestore command (avoid conflict with FAWE /restore)
+        try {
+            if (getCommand("regrestore") != null && restoreManager != null) {
+                com.emporium.survival.commands.admin.RestoreCommand rc = new com.emporium.survival.commands.admin.RestoreCommand(this, restoreManager);
+                getCommand("regrestore").setExecutor(rc);
+                getCommand("regrestore").setTabCompleter(rc);
+            }
+            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.RestoreClickListener(restoreManager), this); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
 
         // Start the stacking task

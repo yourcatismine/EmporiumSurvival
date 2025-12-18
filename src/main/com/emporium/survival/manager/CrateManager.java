@@ -81,13 +81,22 @@ public class CrateManager {
 
     public boolean deleteCrate(String name) {
         String key = name.toLowerCase();
-        if (!crateExists(key)) return false;
+        // allow passing display name as well
+        if (!crateExists(key)) {
+            String resolved = resolveCrateKey(name);
+            if (resolved != null) key = resolved; else return false;
+        }
         // Remove placed containers for this crate
         try {
             if (cfg.contains("placed")) {
                 for (String locKey : new ArrayList<>(cfg.getConfigurationSection("placed").getKeys(false))) {
                     String crate = cfg.getString("placed." + locKey + ".crate", "");
-                    if (crate != null && crate.equalsIgnoreCase(key)) {
+                    if (crate == null) continue;
+                    // match by stored crate key or display name
+                    String crateLower = crate.toLowerCase();
+                    String displayName = cfg.getString("crates." + key + ".name", "");
+                    boolean match = crateLower.equalsIgnoreCase(key) || (!displayName.isEmpty() && crateLower.equalsIgnoreCase(displayName.toLowerCase()));
+                    if (match) {
                         // attempt to parse locKey format world.x.y.z
                         try {
                             String[] parts = locKey.split("\\.");
@@ -111,7 +120,27 @@ public class CrateManager {
         // remove crate definition
         cfg.set("crates." + key, null);
         save();
+        // reload configuration to ensure consistency
+        try { this.cfg = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(this.file); } catch (Throwable ignored) {}
+        plugin.getLogger().info("Deleted crate: " + key);
         return true;
+    }
+
+    /**
+     * Resolve a crate key by exact key or by display name (case-insensitive).
+     * Returns the internal key (lowercased) or null if not found.
+     */
+    public String resolveCrateKey(String nameOrDisplay) {
+        if (nameOrDisplay == null) return null;
+        String key = nameOrDisplay.toLowerCase();
+        if (crateExists(key)) return key;
+        if (cfg.contains("crates")) {
+            for (String k : cfg.getConfigurationSection("crates").getKeys(false)) {
+                String display = cfg.getString("crates." + k + ".name", "");
+                if (display != null && display.equalsIgnoreCase(nameOrDisplay)) return k;
+            }
+        }
+        return null;
     }
 
     public List<String> getHoloLines(String name) {

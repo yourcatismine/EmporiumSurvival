@@ -225,3 +225,7 @@ global-clear:
     countdown: "&aᴄʟᴇᴀʀɪɴɢ ɪɴ {seconds}s"
     minutes: "&cᴅʀᴏᴘᴘᴇᴅ ɪᴛᴇᴍѕ ᴡɪʟʟ ʙᴇ ᴄʟᴇᴀʀᴇᴅ ɪɴ {minute} ᴍɪɴᴜᴛᴇ(ѕ)"
     cleared: "&aᴄʟᴇᴀʀᴇᴅ {count} ᴅʀᴏᴘᴘᴘᴇᴅ ɪᴛᴇᴍ(ѕ)"
+  restore:
+    minutes: 3
+    # The saved region file relative to plugin data folder
+    file: restore/region.yml
