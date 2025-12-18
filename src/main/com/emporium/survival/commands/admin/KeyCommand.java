@@ -56,12 +56,19 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
 
-            // Resolve offline player
-            OfflinePlayer off = Bukkit.getOfflinePlayer(playerName);
+            // Resolve offline player: allow UUID or name, and fall back to provided name
+            OfflinePlayer off = null;
+            try {
+                java.util.UUID u = java.util.UUID.fromString(playerName);
+                off = Bukkit.getOfflinePlayer(u);
+            } catch (IllegalArgumentException iae) {
+                off = Bukkit.getOfflinePlayer(playerName);
+            }
             if (off == null || off.getUniqueId() == null) {
                 sender.sendMessage(ChatColor.RED + "Player not found: " + playerName);
                 return true;
             }
+            String displayName = off.getName() != null ? off.getName() : playerName;
 
             // Normalize key name and match available keys
             String requested = plugin.normalizeKeyName(keyNameRaw.replace('_', ' '));
@@ -82,19 +89,19 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             }
 
             long defaultSeconds = plugin.getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + plugin.getConfig().getLong("settings.keys-countdown.seconds", 0);
-            PlayerData pd = mgr.getOrCreate(off.getUniqueId(), off.getName(), defaultSeconds);
+            PlayerData pd = mgr.getOrCreate(off.getUniqueId(), displayName, defaultSeconds);
             // add amount keys
             for (int i = 0; i < amount; i++) pd.addKey(matched);
             mgr.savePlayer(off.getUniqueId());
 
-            try {
-                String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.given", "&aGave {amount}x {key} to {player}. New total: {total}.");
-                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", off.getName());
-                msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
-                sender.sendMessage(msg);
-            } catch (Throwable ignored) {
-                sender.sendMessage(ChatColor.GREEN + "Gave " + amount + " " + matched + " key(s) to " + off.getName() + ".");
-            }
+                try {
+                    String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.given", "&aGave {amount}x {key} to {player}. New total: {total}.");
+                    String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", displayName);
+                    msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
+                    sender.sendMessage(msg);
+                } catch (Throwable ignored) {
+                    sender.sendMessage(ChatColor.GREEN + "Gave " + amount + " " + matched + " key(s) to " + displayName + ".");
+                }
             if (off.isOnline()) {
                 Player online = Bukkit.getPlayer(off.getUniqueId());
                 if (online != null) {
@@ -142,11 +149,18 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(ChatColor.RED + "Amount must be non-negative.");
                 return true;
             }
-            OfflinePlayer off = Bukkit.getOfflinePlayer(playerName);
+            OfflinePlayer off = null;
+            try {
+                java.util.UUID u = java.util.UUID.fromString(playerName);
+                off = Bukkit.getOfflinePlayer(u);
+            } catch (IllegalArgumentException iae) {
+                off = Bukkit.getOfflinePlayer(playerName);
+            }
             if (off == null || off.getUniqueId() == null) {
                 sender.sendMessage(ChatColor.RED + "Player not found: " + playerName);
                 return true;
             }
+            String displayName = off.getName() != null ? off.getName() : playerName;
             String requested = plugin.normalizeKeyName(keyNameRaw.replace('_', ' '));
             String matched = null;
             List<String> avail = plugin.getConfig().getStringList("settings.keys-countdown.available-keys");
@@ -160,16 +174,16 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             PlayerDataManager mgr = plugin.getPlayerDataManager();
             if (mgr == null) { sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable."); return true; }
             long defaultSeconds = plugin.getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + plugin.getConfig().getLong("settings.keys-countdown.seconds", 0);
-            PlayerData pd = mgr.getOrCreate(off.getUniqueId(), off.getName(), defaultSeconds);
+            PlayerData pd = mgr.getOrCreate(off.getUniqueId(), displayName, defaultSeconds);
             pd.setKeys(matched, amount);
             mgr.savePlayer(off.getUniqueId());
             try {
                 String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.set", "&aSet {player}'s {key} keys to {total}.");
-                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", off.getName());
+                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", displayName);
                 msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
                 sender.sendMessage(msg);
             } catch (Throwable ignored) {
-                sender.sendMessage(ChatColor.GREEN + "Set " + off.getName() + "'s " + matched + " to " + pd.getKeys(matched));
+                sender.sendMessage(ChatColor.GREEN + "Set " + displayName + "'s " + matched + " to " + pd.getKeys(matched));
             }
             if (off.isOnline()) {
                 Player online = Bukkit.getPlayer(off.getUniqueId());
@@ -202,11 +216,18 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(ChatColor.RED + "Amount must be positive.");
                 return true;
             }
-            OfflinePlayer off = Bukkit.getOfflinePlayer(playerName);
+            OfflinePlayer off = null;
+            try {
+                java.util.UUID u = java.util.UUID.fromString(playerName);
+                off = Bukkit.getOfflinePlayer(u);
+            } catch (IllegalArgumentException iae) {
+                off = Bukkit.getOfflinePlayer(playerName);
+            }
             if (off == null || off.getUniqueId() == null) {
                 sender.sendMessage(ChatColor.RED + "Player not found: " + playerName);
                 return true;
             }
+            String displayName = off.getName() != null ? off.getName() : playerName;
             String requested = plugin.normalizeKeyName(keyNameRaw.replace('_', ' '));
             String matched = null;
             List<String> avail = plugin.getConfig().getStringList("settings.keys-countdown.available-keys");
@@ -220,18 +241,18 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             PlayerDataManager mgr = plugin.getPlayerDataManager();
             if (mgr == null) { sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable."); return true; }
             long defaultSeconds = plugin.getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + plugin.getConfig().getLong("settings.keys-countdown.seconds", 0);
-            PlayerData pd = mgr.getOrCreate(off.getUniqueId(), off.getName(), defaultSeconds);
+            PlayerData pd = mgr.getOrCreate(off.getUniqueId(), displayName, defaultSeconds);
             int before = pd.getKeys(matched);
             int after = Math.max(0, before - amount);
             pd.setKeys(matched, after);
             mgr.savePlayer(off.getUniqueId());
             try {
                 String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.removed", "&aRemoved {amount}x {key} from {player}. New total: {total}.");
-                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", off.getName());
+                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", displayName);
                 msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
                 sender.sendMessage(msg);
             } catch (Throwable ignored) {
-                sender.sendMessage(ChatColor.GREEN + "Removed " + amount + " " + matched + " key(s) from " + off.getName() + ". New total: " + pd.getKeys(matched));
+                sender.sendMessage(ChatColor.GREEN + "Removed " + amount + " " + matched + " key(s) from " + displayName + ". New total: " + pd.getKeys(matched));
             }
             if (off.isOnline()) {
                 Player online = Bukkit.getPlayer(off.getUniqueId());

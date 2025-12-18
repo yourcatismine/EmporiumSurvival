@@ -68,6 +68,52 @@ public class CrateManager {
         return true;
     }
 
+    public List<String> listCrates() {
+        List<String> out = new ArrayList<>();
+        if (cfg.contains("crates")) {
+            for (String k : cfg.getConfigurationSection("crates").getKeys(false)) {
+                String display = cfg.getString("crates." + k + ".name", k);
+                out.add(display);
+            }
+        }
+        return out;
+    }
+
+    public boolean deleteCrate(String name) {
+        String key = name.toLowerCase();
+        if (!crateExists(key)) return false;
+        // Remove placed containers for this crate
+        try {
+            if (cfg.contains("placed")) {
+                for (String locKey : new ArrayList<>(cfg.getConfigurationSection("placed").getKeys(false))) {
+                    String crate = cfg.getString("placed." + locKey + ".crate", "");
+                    if (crate != null && crate.equalsIgnoreCase(key)) {
+                        // attempt to parse locKey format world.x.y.z
+                        try {
+                            String[] parts = locKey.split("\\.");
+                            if (parts.length >= 4) {
+                                String world = parts[0];
+                                int x = Integer.parseInt(parts[1]);
+                                int y = Integer.parseInt(parts[2]);
+                                int z = Integer.parseInt(parts[3]);
+                                org.bukkit.World w = org.bukkit.Bukkit.getWorld(world);
+                                if (w != null) {
+                                    org.bukkit.block.Block b = w.getBlockAt(x, y, z);
+                                    try { b.setType(org.bukkit.Material.AIR); } catch (Throwable ignored) {}
+                                }
+                            }
+                        } catch (Throwable ignored) {}
+                        cfg.set("placed." + locKey, null);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        // remove crate definition
+        cfg.set("crates." + key, null);
+        save();
+        return true;
+    }
+
     public List<String> getHoloLines(String name) {
         String key = name.toLowerCase();
         List<String> lines = cfg.getStringList("crates." + key + ".holo");

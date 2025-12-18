@@ -88,75 +88,23 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        if (sub.equals("holo")) {
-            if (args.length < 2) { sender.sendMessage(ChatColor.YELLOW + "Usage: /crate holo <set|add|delete|center> ..."); return true; }
-            // If only '/crate holo <name>' was provided, show crate info including container and holo lines
-            if (args.length == 2) {
-                String name = args[1];
-                if (!mgr.crateExists(name)) { sender.sendMessage(ChatColor.RED + "Crate not found: " + name); return true; }
-                String container = mgr.getContainer(name);
-                Location center = mgr.getCenter(name);
-                sender.sendMessage(ChatColor.GOLD + "Crate: " + ChatColor.WHITE + name + ChatColor.RESET + " - container: " + ChatColor.AQUA + container);
-                if (center != null) {
-                    sender.sendMessage(ChatColor.GRAY + "Center: " + center.getWorld().getName() + " (" + center.getBlockX() + ", " + center.getBlockY() + ", " + center.getBlockZ() + ")");
-                } else {
-                    sender.sendMessage(ChatColor.GRAY + "Center: not set");
-                }
-                List<String> lines = mgr.getHoloLines(name);
-                sender.sendMessage(ChatColor.YELLOW + "Holo lines (1-based):");
-                if (lines == null || lines.isEmpty()) {
-                    sender.sendMessage(ChatColor.GRAY + "  (none)");
-                } else {
-                    for (int i = 0; i < lines.size(); i++) {
-                        sender.sendMessage(ChatColor.GRAY + "  " + (i+1) + ". " + ChatColor.WHITE + lines.get(i));
-                    }
-                }
+        if (sub.equals("delete")) {
+            if (args.length < 2) {
+                sender.sendMessage(ChatColor.YELLOW + "Usage: /crate delete <name>");
                 return true;
             }
-            String action = args[1].toLowerCase();
-            if (action.equals("set")) {
-                if (args.length < 5) { sender.sendMessage(ChatColor.YELLOW + "Usage: /crate holo set <name> <number line> <holoname>"); return true; }
-                String name = args[2];
-                int idx; try { idx = Integer.parseInt(args[3]); } catch (Throwable t) { sender.sendMessage(ChatColor.RED + "Line must be a number"); return true; }
-                String text = joinArgs(args, 4);
-                boolean ok = mgr.setHoloLine(name, idx, text);
-                if (ok) sender.sendMessage(ChatColor.GREEN + "Set holo line " + idx + " for crate " + name + ".");
-                else sender.sendMessage(ChatColor.RED + "Failed to set holo line (invalid index or crate missing).");
+            String name = args[1];
+            if (!mgr.crateExists(name)) {
+                sender.sendMessage(ChatColor.RED + "Crate not found: " + name);
                 return true;
             }
-            if (action.equals("add")) {
-                if (args.length < 5) { sender.sendMessage(ChatColor.YELLOW + "Usage: /crate holo add <name> <number line> <holoname>"); return true; }
-                String name = args[2];
-                int idx; try { idx = Integer.parseInt(args[3]); } catch (Throwable t) { sender.sendMessage(ChatColor.RED + "Line must be a number"); return true; }
-                String text = joinArgs(args, 4);
-                boolean ok = mgr.addHoloLine(name, idx, text);
-                if (ok) sender.sendMessage(ChatColor.GREEN + "Added holo line at " + idx + " for crate " + name + ".");
-                else sender.sendMessage(ChatColor.RED + "Failed to add holo line (crate missing).");
-                return true;
-            }
-            if (action.equals("delete")) {
-                if (args.length < 4) { sender.sendMessage(ChatColor.YELLOW + "Usage: /crate holo delete <name> <number line>"); return true; }
-                String name = args[2];
-                int idx; try { idx = Integer.parseInt(args[3]); } catch (Throwable t) { sender.sendMessage(ChatColor.RED + "Line must be a number"); return true; }
-                boolean ok = mgr.deleteHoloLine(name, idx);
-                if (ok) sender.sendMessage(ChatColor.GREEN + "Deleted holo line " + idx + " for crate " + name + ".");
-                else sender.sendMessage(ChatColor.RED + "Failed to delete holo line (invalid index or crate missing).");
-                return true;
-            }
-            if (action.equals("center")) {
-                if (!(sender instanceof Player)) { sender.sendMessage(ChatColor.RED + "Only players can set holo center."); return true; }
-                if (args.length < 3) { sender.sendMessage(ChatColor.YELLOW + "Usage: /crate holo center <name>"); return true; }
-                String name = args[2];
-                Player p = (Player) sender;
-                Location loc = p.getLocation();
-                mgr.setCenter(name, loc);
-                sender.sendMessage(ChatColor.GREEN + "Set center for crate " + name + " to your location.");
-                try { mgr.placeContainer(name); } catch (Throwable ignored) {}
-                return true;
-            }
-            sender.sendMessage(ChatColor.YELLOW + "Unknown holo action. Use set/add/delete/center.");
+            boolean ok = mgr.deleteCrate(name);
+            if (ok) sender.sendMessage(ChatColor.GREEN + "Deleted crate " + name + " and removed placed containers.");
+            else sender.sendMessage(ChatColor.RED + "Failed to delete crate " + name + ".");
             return true;
         }
+
+        // 'holo' subcommand removed
 
         sender.sendMessage(ChatColor.YELLOW + "Unknown subcommand. Use create or holo.");
         return true;
@@ -174,14 +122,19 @@ public class CrateCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> subs = new ArrayList<>(); subs.add("create"); subs.add("holo"); return subs;
+            List<String> subs = new ArrayList<>(); subs.add("create"); subs.add("delete"); return subs;
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("holo")) {
-            List<String> subs = new ArrayList<>(); subs.add("set"); subs.add("add"); subs.add("delete"); subs.add("center"); return subs;
-        }
+        
         if (args.length == 3 && args[0].equalsIgnoreCase("create")) {
             // suggest container types
             List<String> cont = new ArrayList<>(); cont.add("chest"); cont.add("enderchest"); cont.add("shulker"); cont.add("barrel"); return cont;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("delete")) {
+            List<String> names = new ArrayList<>();
+            try {
+                for (String n : plugin.getCrateManager().listCrates()) names.add(n);
+            } catch (Throwable ignored) {}
+            return names;
         }
         if (args.length == 4 && args[0].equalsIgnoreCase("create")) {
             // suggest available keys from config (normalized)

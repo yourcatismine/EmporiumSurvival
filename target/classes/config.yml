@@ -161,8 +161,8 @@ settings:
 
   # Key countdown event: per-player countdown (counts down while online). When it reaches 0 the player receives 1 key and the countdown resets to the configured duration.
   keys-countdown:
-    minutes: 0
-    seconds: 30
+    minutes: 59
+    seconds: 60
     reward-sound: "minecraft:block.note_block.chime"
     # Which key to award when the countdown completes. Use the key name (without the trailing ' Key').
     key-reward: "Common"
@@ -182,10 +182,10 @@ settings:
       amethyst_key: "Amethyst Key"
       prime_key: "Prime Key"
     messages:
-      received: "&aYou received {amount}x {key} key! Total {total}."
-      given: "&aGave {amount}x {key} to {player}. New total: {total}."
-      set: "&aSet {player}'s {key} keys to {total}."
-      removed: "&aRemoved {amount}x {key} from {player}. New total: {total}."
+      received: "&7ʏᴏᴜ ʀᴇᴄᴇɪᴠᴇᴅ {amount}х {key} ᴋᴇʏ! ᴛᴏᴛᴀʟ &a{total}."
+      given: "&fɢᴀᴠᴇ &a{amount}х {key} ᴛᴏ {player}. ɴᴇᴡ ᴛᴏᴛᴀʟ &a{total}."
+      set: "&fѕᴇᴛ {player}'ѕ &a{key}&f ᴋᴇʏѕ ᴛᴏ &a{total}."
+      removed: "&fʀᴇᴍᴏᴠᴇᴅ {amount}х &a{key}&f ꜰʀᴏᴍ {player}. ɴᴇᴡ ᴛᴏᴛᴀʟ &a{total}."
     # How many keys to award when the countdown reaches zero
     amount: 1
     sounds:

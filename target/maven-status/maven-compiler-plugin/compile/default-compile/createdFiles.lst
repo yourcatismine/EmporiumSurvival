@@ -9,6 +9,7 @@ com\emporium\survival\listener\ReturnOnDeathListener.class
 com\emporium\survival\EmporiumSurvival$5.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupHolder.class
 com\emporium\survival\commands\premium\milk_rank\CraftCommand.class
+com\emporium\survival\listener\UpdateBookListener$1.class
 com\emporium\survival\manager\PlayerDataManager.class
 com\emporium\survival\commands\premium\milk_plus_rank\RepairCommand.class
 com\emporium\survival\listener\UpdateBookListener.class

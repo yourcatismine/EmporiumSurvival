@@ -96,56 +96,70 @@ public class UpdateBookListener implements Listener {
         java.util.List<String> pages = plugin.pollAndClearQueuedUpdateBook();
         if (pages == null || pages.isEmpty()) return;
 
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
-            try {
-                ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
-                BookMeta meta = (BookMeta) book.getItemMeta();
-                if (meta != null) {
-                    String bookTitle = plugin.getConfig().getString("settings.update.book-title", "Server Update");
-                    String bookAuthorCfg = plugin.getConfig().getString("settings.update.book-author", plugin.getName());
-                    meta.setTitle(bookTitle);
-                    String author = ("%player%".equals(bookAuthorCfg) ? plugin.getName() : bookAuthorCfg);
-                    meta.setAuthor(author);
-                    String itemName = plugin.getConfig().getString("settings.update.item-name", bookTitle);
-                    meta.setDisplayName(org.bukkit.ChatColor.translateAlternateColorCodes('&', itemName));
-                    meta.setPages(pages);
-                    book.setItemMeta(meta);
-                }
+        // Attempt to open the book, but some auth plugins (eg. NLogin) prevent immediate UI actions.
+        // Retry a few times (once per second) and fall back to placing the book in inventory.
+        final java.util.List<String> finalPages = pages;
+        new org.bukkit.scheduler.BukkitRunnable() {
+            private int tries = 0;
+            private final int maxTries = 15; // ~15 seconds
+            @Override
+            public void run() {
                 try {
-                    p.openBook(book);
-                    // play join sound when opened
+                    if (!p.isOnline()) { cancel(); return; }
+
+                    ItemStack book = new ItemStack(Material.WRITTEN_BOOK);
+                    BookMeta meta = (BookMeta) book.getItemMeta();
+                    if (meta != null) {
+                        String bookTitle = plugin.getConfig().getString("settings.update.book-title", "Server Update");
+                        String bookAuthorCfg = plugin.getConfig().getString("settings.update.book-author", plugin.getName());
+                        meta.setTitle(bookTitle);
+                        String author = ("%player%".equals(bookAuthorCfg) ? plugin.getName() : bookAuthorCfg);
+                        meta.setAuthor(author);
+                        String itemName = plugin.getConfig().getString("settings.update.item-name", bookTitle);
+                        meta.setDisplayName(org.bukkit.ChatColor.translateAlternateColorCodes('&', itemName));
+                        meta.setPages(finalPages);
+                        book.setItemMeta(meta);
+                    }
+
                     try {
-                        String joinCfg = plugin.getConfig().getString("settings.update.sounds.join", "minecraft:block.note_block.snare");
-                        if (joinCfg != null && !joinCfg.isEmpty()) {
-                            String enumName = joinCfg.contains(":") ? joinCfg.split(":", 2)[1] : joinCfg;
-                            enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
-                            try {
-                                org.bukkit.Sound snd = org.bukkit.Sound.valueOf(enumName);
-                                p.playSound(p.getLocation(), snd, 1.0f, 1.0f);
-                            } catch (IllegalArgumentException iae) {}
-                        }
-                    } catch (Throwable t) {}
+                        p.openBook(book);
+                        // opened successfully; play join sound and cancel retries
+                        try {
+                            String joinCfg = plugin.getConfig().getString("settings.update.sounds.join", "minecraft:block.note_block.snare");
+                            if (joinCfg != null && !joinCfg.isEmpty()) {
+                                String enumName = joinCfg.contains(":") ? joinCfg.split(":", 2)[1] : joinCfg;
+                                enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
+                                try { org.bukkit.Sound snd = org.bukkit.Sound.valueOf(enumName); p.playSound(p.getLocation(), snd, 1.0f, 1.0f); } catch (IllegalArgumentException iae) {}
+                            }
+                        } catch (Throwable t) {}
+                        cancel();
+                        return;
+                    } catch (Throwable openEx) {
+                        // not opened yet (likely blocked by auth); retry
+                    }
+
+                    tries++;
+                    if (tries >= maxTries) {
+                        // give fallback inventory book
+                        int free = p.getInventory().firstEmpty();
+                        if (free >= 0) p.getInventory().setItem(free, book);
+                        String joinerMsg = plugin.getConfig().getString("settings.update.messages.joiner_inventory", "&6A server update has been placed in your inventory.");
+                        p.sendMessage(net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', joinerMsg));
+                        try {
+                            String joinCfg = plugin.getConfig().getString("settings.update.sounds.join", "minecraft:block.note_block.snare");
+                            if (joinCfg != null && !joinCfg.isEmpty()) {
+                                String enumName = joinCfg.contains(":") ? joinCfg.split(":", 2)[1] : joinCfg;
+                                enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
+                                try { org.bukkit.Sound snd = org.bukkit.Sound.valueOf(enumName); p.playSound(p.getLocation(), snd, 1.0f, 1.0f); } catch (IllegalArgumentException iae) {}
+                            }
+                        } catch (Throwable t) {}
+                        cancel();
+                    }
                 } catch (Throwable ignored) {
-                    // fallback: give the book to player's inventory and notify
-                    int free = p.getInventory().firstEmpty();
-                    if (free >= 0) p.getInventory().setItem(free, book);
-                    String joinerMsg = plugin.getConfig().getString("settings.update.messages.joiner_inventory", "&6A server update has been placed in your inventory.");
-                    p.sendMessage(net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', joinerMsg));
-                    // play join sound for fallback case as well
-                    try {
-                        String joinCfg = plugin.getConfig().getString("settings.update.sounds.join", "minecraft:block.note_block.snare");
-                        if (joinCfg != null && !joinCfg.isEmpty()) {
-                            String enumName = joinCfg.contains(":") ? joinCfg.split(":", 2)[1] : joinCfg;
-                            enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
-                            try {
-                                org.bukkit.Sound snd = org.bukkit.Sound.valueOf(enumName);
-                                p.playSound(p.getLocation(), snd, 1.0f, 1.0f);
-                            } catch (IllegalArgumentException iae) {}
-                        }
-                    } catch (Throwable t) {}
+                    cancel();
                 }
-            } catch (Throwable ignored) {}
-        });
+            }
+        }.runTaskTimer(plugin, 2L, 20L);
     }
 
     @EventHandler

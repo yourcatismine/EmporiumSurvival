@@ -277,7 +277,7 @@ public class CrateProtectionListener implements Listener {
         // cancel clicked (index 10)
             if (slot == ctx.cancelIndex) {
             confirmMap.remove(p.getUniqueId());
-            reopenMainGui(p, ctx.loc);
+            try { p.closeInventory(); } catch (Throwable ignored) { reopenMainGui(p, ctx.loc); }
             return;
         }
         // confirm clicked (index 14)
