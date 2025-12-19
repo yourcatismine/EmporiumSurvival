@@ -134,3 +134,8 @@ commands:
     usage: /warp <name> | /warp create <name>
     permission: emporium.warp
     permission-message: "You do not have permission"
+  store:
+    description: Open the server store GUI
+    usage: /store
+    permission: emporium.store
+    permission-message: "You do not have permission"

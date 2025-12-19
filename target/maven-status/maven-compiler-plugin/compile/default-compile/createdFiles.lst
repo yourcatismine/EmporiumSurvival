@@ -5,12 +5,14 @@ com\emporium\survival\commands\WarpCommand.class
 com\emporium\survival\listener\CrateProtectionListener.class
 com\emporium\survival\commands\EmporiumCommand.class
 com\emporium\survival\EmporiumSurvival$8.class
+com\emporium\survival\listener\StoreClickListener.class
 com\emporium\survival\EmporiumSurvival$1.class
 com\emporium\survival\commands\admin\player\InventoryLookUp.class
 com\emporium\survival\listener\ReturnOnDeathListener.class
 com\emporium\survival\commands\WarpCommand$1.class
 com\emporium\survival\commands\WarpCommand$TeleportContext.class
 com\emporium\survival\EmporiumSurvival$5.class
+com\emporium\survival\commands\StoreCommand.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupHolder.class
 com\emporium\survival\listener\RestoreClickListener.class
 com\emporium\survival\commands\admin\AnnounceCommand$2.class

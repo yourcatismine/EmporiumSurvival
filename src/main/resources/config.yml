@@ -229,3 +229,79 @@ admin-gui:
   restore:
     minutes: 3
     file: restore/region.yml
+
+# Store GUI configuration
+store:
+  title: "&fᴍɪʟᴋ ѕᴛᴏʀᴇ"
+  size: 27
+  # Items keyed by slot number (0-based). You can add more slots here (0..26).
+  items:
+    "3":
+      material: MILK_BUCKET
+      name: "&fᴍɪʟᴋ ʙᴀѕɪᴄ ʀᴀɴᴋ"
+      lore:
+        - "&7A basic rank you can use to access"
+        - "&3/anvil, /bottle, /craft"
+        - "&3Home slot 3 unlocked"
+        - "&4Fly disabled"
+        - "&4Hide Name disabled"
+        - "&a3 Days (50 pesos), 7 Days (100 pesos) 1 Month (150 pesos)"
+        - "&aClick to purchase!"
+      enchant: true
+      command: "/discord"
+    "5":
+      material: MILK_BUCKET
+      name: "&fᴍɪʟᴋ ᴘʟᴜѕ ʀᴀɴᴋ"
+      lore:
+        - "&7A plus rank you can use to access"
+        - "&3/anvil, /bottle, /craft, /fly, /echest, /repair, /hidename"
+        - "&35 home slots unlocked"
+        - "&aFly enabled"
+        - "&aHide Name enabled"
+        - "&a3 Days (80 pesos), 7 Days (150 pesos) 1 Month (250 pesos)"
+        - "&aClick to purchase!"
+      enchant: true
+      command: "/discord"
+    "11":
+      material: TRIPWIRE_HOOK
+      name: "&3ᴘʀɪᴍᴇ ᴋᴇʏ"
+      lore:
+        - "&7A key used to open the prime crate."
+        - "&a3x for 80 pesos"
+        - "&8Click to purchase!"
+      enchant: true
+      command: "/warp crate"
+    "12":
+      material: TRIPWIRE_HOOK
+      name: "&5ᴀᴍᴇᴛʜʏsᴛ ᴋᴇʏ"
+      lore:
+        - "&7A key used to open the amethyst crate."
+        - "&a3x for 50 pesos"
+        - "&8Click to purchase!"
+      enchant: true
+      command: "/warp crate"
+    "13":
+      material: TRIPWIRE_HOOK
+      name: "&4ᴄʀɪᴍsᴏɴ ᴋᴇʏ"
+      lore:
+        - "&7A key used to open the crimson crate."
+        - "&a3x for 100 pesos"
+        - "&8Click to purchase!"
+      enchant: true
+      command: "/warp crate"
+    "14":
+      material: TRIPWIRE_HOOK
+      name: "&6ɢᴏʟᴅ ᴋᴇʏ"
+      lore:
+        - "&7A key used to open the gold crate."
+        - "&4Not available"
+      enchant: false
+    "15":
+      material: TRIPWIRE_HOOK
+      name: "&aᴄᴏᴍᴍᴏɴ ᴋᴇʏ"
+      lore:
+        - "&7A key used to open the common crate."
+        - "&aHourly reward"
+        - "&8Click to claim!"
+      enchant: true
+      command: "/warp crate"

@@ -22,6 +22,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\premium\milk_rank\BottleXpStore.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\premium\milk_rank\CraftCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\settings\SettingsCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\StoreCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\NightVisionCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\WarpCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\EmporiumSurvival.java
@@ -35,6 +36,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\l
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\ReturnOnDeathListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\RTPProtectionListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\SeedAntiCracker.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\StoreClickListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\UpdateBookListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\WarpListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\CrateManager.java

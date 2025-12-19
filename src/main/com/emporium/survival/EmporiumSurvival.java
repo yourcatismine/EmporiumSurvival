@@ -222,6 +222,10 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("discord") != null) {
             getCommand("discord").setExecutor(new com.emporium.survival.commands.discord.DiscordCommand(this));
         }
+        if (getCommand("store") != null) {
+            getCommand("store").setExecutor(new com.emporium.survival.commands.StoreCommand(this));
+        }
+        try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.StoreClickListener(this), this); } catch (Throwable ignored) {}
         if (getCommand("echest") != null) {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
         }
