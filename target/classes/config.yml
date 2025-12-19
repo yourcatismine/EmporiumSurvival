@@ -118,10 +118,7 @@ settings:
       success: "&aѕᴛᴏʀᴇᴅ {levels} хᴘ ʟᴇᴠᴇʟѕ ɪɴᴛᴏ ʙᴏᴛᴛʟᴇѕ."
 
   # Discord command configuration
-  discord:
-    message: "&7ᴊᴏɪɴ ᴏᴜʀ ᴅɪѕᴄᴏʀᴅ ѕᴇʀᴠᴇʀ: &ahttps://discord.gg/gGbYpck3gK"
-    link: "https://discord.gg/gGbYpck3gK"
-    sound: "minecraft:block.amethyst_block.place"
+  # (discord configuration moved under the main `settings` block later in this file)
 
   # Amethyst Pickaxe custom item configuration
 amethyst_pickaxe:
@@ -144,6 +141,11 @@ amethyst_pickaxe:
 
 # One-time server update book configuration
 settings:
+  # Discord command configuration
+  discord:
+    message: "&7ᴊᴏɪɴ ᴏᴜʀ ᴅɪѕᴄᴏʀᴅ ѕᴇʀᴠᴇʀ: &ahttps://discord.gg/gGbYpck3gK"
+    link: "https://discord.gg/gGbYpck3gK"
+    sound: "minecraft:block.amethyst_block.place"
   update:
     book-title: "ѕᴇʀᴠᴇʀ ᴜᴘᴅᴀᴛᴇ"
     book-author: "%player%"
@@ -182,7 +184,7 @@ settings:
       amethyst_key: "Amethyst Key"
       prime_key: "Prime Key"
     messages:
-      received: "&7ʏᴏᴜ ʀᴇᴄᴇɪᴠᴇᴅ {amount}х {key} ᴋᴇʏ! ᴛᴏᴛᴀʟ &a{total}."
+      received: "&7ʏᴏᴜ ʀᴇᴄᴇɪᴠᴇᴅ {amount}х {key} ᴋᴇʏ! ᴛᴏᴛᴀʟ &a{total}. &a[ᴄʟɪᴄᴋ ᴛᴏ ᴛᴇʟᴇᴘᴏʀᴛ]"
       given: "&fɢᴀᴠᴇ &a{amount}х {key} ᴛᴏ {player}. ɴᴇᴡ ᴛᴏᴛᴀʟ &a{total}."
       set: "&fѕᴇᴛ {player}'ѕ &a{key}&f ᴋᴇʏѕ ᴛᴏ &a{total}."
       removed: "&fʀᴇᴍᴏᴠᴇᴅ {amount}х &a{key}&f ꜰʀᴏᴍ {player}. ɴᴇᴡ ᴛᴏᴛᴀʟ &a{total}."
@@ -191,6 +193,19 @@ settings:
     sounds:
       give: "minecraft:block.note_block.chime"
       fail: "minecraft:entity.villager.no"
+  warp:
+    countdown: 5
+    actionbar: "&fTeleporting in &a{seconds}s"
+    tick-sound: "minecraft:block.note_block_hat"
+    cancel-sound: "minecraft:entity.villager.no"
+    messages:
+      no-permission: "&cYou do not have permission to do that."
+      saved: "&aSaved warp: {name}"
+      save-failed: "&cFailed to save warp."
+      list-empty: "&cNo warps configured."
+      cancel-actionbar: "&cTeleport cancelled"
+      already-teleporting: "&cYou are already teleporting. Wait for the countdown to finish or move to cancel."
+      warp-not-found: "&cWarp not found: {name}"
     
   crate:
     gui-title: "ᴄʜᴏᴏѕᴇ 1 ɪᴛᴇᴍ"

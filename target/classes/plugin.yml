@@ -14,6 +14,12 @@ permissions:
   emporium.update:
     description: Allow player to create a one-time server update book
     default: op
+  emporium.warp:
+    description: Allow player to use /warp to teleport to configured warps
+    default: true
+  emporium.admin.warp:
+    description: Allow admin to create and manage warps with /warp create
+    default: op
 commands:
   link:
     description: Redeem a link code
@@ -122,4 +128,9 @@ commands:
     description: Broadcast a title announcement to all players
     usage: /announce <text> | /announce countdown <seconds|stop>
     permission: emporium.admin.announce
+    permission-message: "You do not have permission"
+  warp:
+    description: Teleport to a configured warp or create one (admin)
+    usage: /warp <name> | /warp create <name>
+    permission: emporium.warp
     permission-message: "You do not have permission"

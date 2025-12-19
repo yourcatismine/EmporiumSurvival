@@ -109,8 +109,31 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                     try {
                         String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
                         String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
-                        msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
-                        online.sendMessage(msg);
+                        // Work with raw template (untranslated) so we can preserve & color codes that appear immediately before '['
+                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
+                        try {
+                            int a = raw.indexOf('[');
+                            int b = raw.indexOf(']', a);
+                            if (a >= 0 && b > a) {
+                                String beforeRaw = raw.substring(0, a);
+                                String clickableRaw = raw.substring(a, b + 1);
+                                String afterRaw = raw.substring(b + 1);
+                                // if the char immediately before '[' is a color code marker (&x), include it into clickableRaw
+                                if (beforeRaw.length() >= 2 && beforeRaw.charAt(beforeRaw.length() - 2) == '&') {
+                                    String code = beforeRaw.substring(beforeRaw.length() - 2);
+                                    clickableRaw = code + clickableRaw;
+                                    beforeRaw = beforeRaw.substring(0, beforeRaw.length() - 2);
+                                }
+                                net.md_5.bungee.api.chat.TextComponent t1 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
+                                net.md_5.bungee.api.chat.TextComponent t2 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
+                                net.md_5.bungee.api.chat.TextComponent t3 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
+                                t2.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/warp crate"));
+                                t2.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.ComponentBuilder("Click to teleport").create()));
+                                online.spigot().sendMessage(t1, t2, t3);
+                            } else {
+                                online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                            }
+                        } catch (Throwable ignored) { online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw)); }
                     } catch (Throwable ignored) {
                         online.sendMessage(ChatColor.GREEN + "You received " + amount + " " + matched + " key(s).");
                     }
@@ -191,8 +214,29 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                     try {
                         String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
                         String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
-                        msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
-                        online.sendMessage(msg);
+                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
+                        try {
+                            int a = raw.indexOf('[');
+                            int b = raw.indexOf(']', a);
+                            if (a >= 0 && b > a) {
+                                String beforeRaw = raw.substring(0, a);
+                                String clickableRaw = raw.substring(a, b + 1);
+                                String afterRaw = raw.substring(b + 1);
+                                if (beforeRaw.length() >= 2 && beforeRaw.charAt(beforeRaw.length() - 2) == '&') {
+                                    String code = beforeRaw.substring(beforeRaw.length() - 2);
+                                    clickableRaw = code + clickableRaw;
+                                    beforeRaw = beforeRaw.substring(0, beforeRaw.length() - 2);
+                                }
+                                net.md_5.bungee.api.chat.TextComponent t1 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
+                                net.md_5.bungee.api.chat.TextComponent t2 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
+                                net.md_5.bungee.api.chat.TextComponent t3 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
+                                t2.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/warp crate"));
+                                t2.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.ComponentBuilder("Click to teleport").create()));
+                                online.spigot().sendMessage(t1, t2, t3);
+                            } else {
+                                online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                            }
+                        } catch (Throwable ignored) { online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw)); }
                     } catch (Throwable ignored) {}
                 }
             }
@@ -260,8 +304,29 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                     try {
                         String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
                         String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(-amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
-                        msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
-                        online.sendMessage(msg);
+                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
+                        try {
+                            int a = raw.indexOf('[');
+                            int b = raw.indexOf(']', a);
+                            if (a >= 0 && b > a) {
+                                String beforeRaw = raw.substring(0, a);
+                                String clickableRaw = raw.substring(a, b + 1);
+                                String afterRaw = raw.substring(b + 1);
+                                if (beforeRaw.length() >= 2 && beforeRaw.charAt(beforeRaw.length() - 2) == '&') {
+                                    String code = beforeRaw.substring(beforeRaw.length() - 2);
+                                    clickableRaw = code + clickableRaw;
+                                    beforeRaw = beforeRaw.substring(0, beforeRaw.length() - 2);
+                                }
+                                net.md_5.bungee.api.chat.TextComponent t1 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
+                                net.md_5.bungee.api.chat.TextComponent t2 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
+                                net.md_5.bungee.api.chat.TextComponent t3 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
+                                t2.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/warp crate"));
+                                t2.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.ComponentBuilder("Click to teleport").create()));
+                                online.spigot().sendMessage(t1, t2, t3);
+                            } else {
+                                online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                            }
+                        } catch (Throwable ignored) { online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw)); }
                     } catch (Throwable ignored) {}
                 }
             }

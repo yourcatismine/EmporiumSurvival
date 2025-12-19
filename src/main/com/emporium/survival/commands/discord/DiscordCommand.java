@@ -28,9 +28,13 @@ public class DiscordCommand implements CommandExecutor {
         FileConfiguration config = plugin.getConfig();
 
         String message = config.getString("settings.discord.message", null);
-        if (message == null) message = config.getString("discord.message", "&aJoin our Discord: &bhttps://discord.gg/example");
+        if (message == null || message.trim().isEmpty()) {
+            message = config.getString("discord.message", "&aJoin our Discord: &bhttps://discord.gg/example");
+        }
         String link = config.getString("settings.discord.link", null);
-        if (link == null) link = config.getString("discord.link", "https://discord.gg/example");
+        if (link == null || link.trim().isEmpty()) {
+            link = config.getString("discord.link", "https://discord.gg/example");
+        }
 
         // Create clickable message
         TextComponent textComponent = new TextComponent(color(message));

@@ -49,6 +49,9 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.ComponentBuilder;
 import net.md_5.bungee.api.ChatMessageType;
 import net.md_5.bungee.api.ChatColor;
 
@@ -187,6 +190,12 @@ public class EmporiumSurvival extends JavaPlugin {
             com.emporium.survival.commands.admin.ItemNameCommand inc = new com.emporium.survival.commands.admin.ItemNameCommand(this);
             getCommand("itemname").setExecutor(inc);
             getCommand("itemname").setTabCompleter(inc);
+        }
+        if (getCommand("warp") != null) {
+            com.emporium.survival.commands.WarpCommand wc = new com.emporium.survival.commands.WarpCommand(this);
+            getCommand("warp").setExecutor(wc);
+            getCommand("warp").setTabCompleter(wc);
+            try { new com.emporium.survival.listener.WarpListener(this, wc); } catch (Throwable ignored) {}
         }
         // Register update command and listener for one-time server update book
         if (getCommand("update") != null) {
@@ -359,9 +368,29 @@ public class EmporiumSurvival extends JavaPlugin {
                                 // configurable message (supports {key}, {amount}, {total}, {player})
                                 try {
                                     String msgTpl = getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
-                                    String msg = msgTpl.replace("{key}", rewardKeyNorm).replace("{amount}", Integer.toString(rewardAmount)).replace("{total}", Integer.toString(pd.getKeys(rewardKeyNorm))).replace("{player}", p.getName());
-                                    msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
-                                    p.sendMessage(msg);
+                                    String raw = msgTpl.replace("{key}", rewardKeyNorm).replace("{amount}", Integer.toString(rewardAmount)).replace("{total}", Integer.toString(pd.getKeys(rewardKeyNorm))).replace("{player}", p.getName());
+                                    try {
+                                        int a = raw.indexOf('[');
+                                        int b = raw.indexOf(']', a);
+                                        if (a >= 0 && b > a) {
+                                            String beforeRaw = raw.substring(0, a);
+                                            String clickableRaw = raw.substring(a, b + 1);
+                                            String afterRaw = raw.substring(b + 1);
+                                            if (beforeRaw.length() >= 2 && beforeRaw.charAt(beforeRaw.length() - 2) == '&') {
+                                                String code = beforeRaw.substring(beforeRaw.length() - 2);
+                                                clickableRaw = code + clickableRaw;
+                                                beforeRaw = beforeRaw.substring(0, beforeRaw.length() - 2);
+                                            }
+                                            TextComponent t1 = new TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
+                                            TextComponent t2 = new TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
+                                            TextComponent t3 = new TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
+                                            t2.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/warp crate"));
+                                            t2.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to teleport").create()));
+                                            try { p.spigot().sendMessage(t1, t2, t3); } catch (Throwable ignored) { p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw)); }
+                                        } else {
+                                            p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                                        }
+                                    } catch (Throwable ignored) { p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw)); }
                                 } catch (Throwable t) {
                                     p.sendMessage(org.bukkit.ChatColor.GREEN + "You received a " + rewardKeyNorm + " key! Total " + pd.getKeys(rewardKeyNorm));
                                 }
