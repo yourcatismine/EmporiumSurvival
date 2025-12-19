@@ -22,7 +22,6 @@ import com.emporium.survival.manager.PlayerDataManager;
 import com.emporium.survival.manager.PlayerData;
 import com.emporium.survival.listener.KeyCountdownListener;
 import com.emporium.survival.link.LinkService;
-import com.emporium.survival.lag.LagClear;
 // gameplay difficulty manager removed
 
 import java.util.List;
@@ -61,7 +60,6 @@ public class EmporiumSurvival extends JavaPlugin {
     
     private KitManager kitManager;
     private LinkService linkService;
-    private LagClear lagClear;
     // map of player UUID -> protection expiry epoch millis
     private final Map<UUID, Long> rtpProtected = new ConcurrentHashMap<>();
     // RTP queue (players waiting to be processed)
@@ -108,11 +106,7 @@ public class EmporiumSurvival extends JavaPlugin {
             new SeedAntiCracker(this);
         }
 
-        // Start LagClear task (runs every 20 ticks = 1s)
-        try {
-            lagClear = new LagClear(this);
-            lagClear.runTaskTimer(this, 20L, 20L);
-        } catch (Throwable ignored) {}
+        // LagClear removed: no startup task
 
         // Register listener for returning players and giving kits
         PluginManager pm = getServer().getPluginManager();
@@ -177,6 +171,11 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("key") != null) {
             getCommand("key").setExecutor(new com.emporium.survival.commands.admin.KeyCommand(this));
             getCommand("key").setTabCompleter(new com.emporium.survival.commands.admin.KeyCommand(this));
+        }
+        if (getCommand("announce") != null) {
+            com.emporium.survival.commands.admin.AnnounceCommand ac = new com.emporium.survival.commands.admin.AnnounceCommand(this);
+            getCommand("announce").setExecutor(ac);
+            getCommand("announce").setTabCompleter(ac);
         }
         
         if (getCommand("crate") != null) {
@@ -251,7 +250,7 @@ public class EmporiumSurvival extends JavaPlugin {
         // Ensure persisted state saved
         // Mace persistence removed
         try { if (linkService != null) linkService.stop(); } catch (Throwable ignored) {}
-        try { if (lagClear != null) lagClear.cancel(); } catch (Throwable ignored) {}
+        // LagClear removed: nothing to cancel
         try { shutdownTimedEvents(); } catch (Throwable ignored) {}
         try { if (playerDataManager != null) playerDataManager.saveAll(); } catch (Throwable ignored) {}
         try { if (keyCountdownTask != null) keyCountdownTask.cancel(); } catch (Throwable ignored) {}
@@ -272,18 +271,7 @@ public class EmporiumSurvival extends JavaPlugin {
         reloadConfig();
         loadConfigValues();
 
-        if (lagClear != null) {
-            try { lagClear.cancel(); } catch (Throwable ignored) {}
-            try {
-                lagClear = new LagClear(this);
-                lagClear.runTaskTimer(this, 20L, 20L);
-            } catch (Throwable ignored) {}
-        } else {
-            try {
-                lagClear = new LagClear(this);
-                lagClear.runTaskTimer(this, 20L, 20L);
-            } catch (Throwable ignored) {}
-        }
+        // LagClear removed: no reload/start behavior
 
         if (supplyDrops != null) supplyDrops.shutdown();
 

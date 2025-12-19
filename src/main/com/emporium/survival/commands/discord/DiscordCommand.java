@@ -27,8 +27,10 @@ public class DiscordCommand implements CommandExecutor {
         Player player = (Player) sender;
         FileConfiguration config = plugin.getConfig();
 
-        String message = config.getString("settings.discord.message", "&aJoin our Discord: &bhttps://discord.gg/example");
-        String link = config.getString("settings.discord.link", "https://discord.gg/example");
+        String message = config.getString("settings.discord.message", null);
+        if (message == null) message = config.getString("discord.message", "&aJoin our Discord: &bhttps://discord.gg/example");
+        String link = config.getString("settings.discord.link", null);
+        if (link == null) link = config.getString("discord.link", "https://discord.gg/example");
 
         // Create clickable message
         TextComponent textComponent = new TextComponent(color(message));
@@ -37,7 +39,8 @@ public class DiscordCommand implements CommandExecutor {
         player.spigot().sendMessage(textComponent);
 
         // Play sound
-        String soundStr = config.getString("settings.discord.sound");
+        String soundStr = config.getString("settings.discord.sound", null);
+        if (soundStr == null) soundStr = config.getString("discord.sound", null);
         if (soundStr != null && !soundStr.isEmpty()) {
             try {
                 Sound sound = Sound.valueOf(soundStr.replace("minecraft:", "").toUpperCase());

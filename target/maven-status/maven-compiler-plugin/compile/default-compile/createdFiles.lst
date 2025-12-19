@@ -1,3 +1,4 @@
+com\emporium\survival\commands\admin\AnnounceCommand.class
 com\emporium\survival\commands\premium\milk_plus_rank\flyCommand$1.class
 com\emporium\survival\commands\admin\server\AmethystCommand.class
 com\emporium\survival\listener\CrateProtectionListener.class
@@ -9,11 +10,13 @@ com\emporium\survival\listener\ReturnOnDeathListener.class
 com\emporium\survival\EmporiumSurvival$5.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupHolder.class
 com\emporium\survival\listener\RestoreClickListener.class
+com\emporium\survival\commands\admin\AnnounceCommand$2.class
 com\emporium\survival\commands\premium\milk_rank\CraftCommand.class
 com\emporium\survival\listener\UpdateBookListener$1.class
 com\emporium\survival\manager\PlayerDataManager.class
 com\emporium\survival\commands\premium\milk_plus_rank\RepairCommand.class
 com\emporium\survival\listener\UpdateBookListener.class
+com\emporium\survival\commands\admin\AnnounceCommand$1.class
 com\emporium\survival\commands\premium\milk_rank\BottleXpStore.class
 com\emporium\survival\manager\CrateManager.class
 com\emporium\survival\commands\admin\server\SupplyDropAdminCommand$SupplyHolder.class
@@ -35,7 +38,6 @@ com\emporium\survival\commands\premium\milk_plus_rank\HideNameCommand.class
 com\emporium\survival\events\SupplyDrops.class
 com\emporium\survival\EmporiumSurvival$7$1.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand.class
-com\emporium\survival\lag\LagClear.class
 com\emporium\survival\events\SupplyDrops$1.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupType.class
 com\emporium\survival\commands\admin\server\UpdateCommand.class

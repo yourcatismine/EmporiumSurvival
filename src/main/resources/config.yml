@@ -207,25 +207,10 @@ settings:
       display-slot: 13
       confirm-slot: 15
 
-# Admin GUI titles for lookup commands. Use {player} to insert the target player's name.
 admin-gui:
   lookup-inventory-title: "&fɪɴᴠᴇɴᴛᴏʀʏ - {player}"
   lookup-ender-title: "&fᴇɴᴅᴇʀᴄʜᴇѕᴛ - {player}"
 
-global-clear:
-  enabled: true
-  interval-minutes: 15
-  # Optional short prefix applied to countdown/clear messages. Empty = no prefix.
-  message-prefix: ""
-  # Play amethyst break sound to players after a dropped-item clear
-  play-sound: true
-  ignore-materials: [SHULKER_BOX, CHEST, ENDER_CHEST, TRAPPED_CHEST]
-  messages:
-    five-seconds: "&cᴅʀᴏᴘᴘᴇᴅ ɪᴛᴇᴍѕ ᴡɪʟʟ ʙᴇ ᴄʟᴇᴀʀᴇᴅ ɪɴ 5 ѕᴇᴄᴏɴᴅѕ"
-    countdown: "&aᴄʟᴇᴀʀɪɴɢ ɪɴ {seconds}s"
-    minutes: "&cᴅʀᴏᴘᴘᴇᴅ ɪᴛᴇᴍѕ ᴡɪʟʟ ʙᴇ ᴄʟᴇᴀʀᴇᴅ ɪɴ {minute} ᴍɪɴᴜᴛᴇ(ѕ)"
-    cleared: "&aᴄʟᴇᴀʀᴇᴅ {count} ᴅʀᴏᴘᴘᴘᴇᴅ ɪᴛᴇᴍ(ѕ)"
   restore:
     minutes: 3
-    # The saved region file relative to plugin data folder
     file: restore/region.yml

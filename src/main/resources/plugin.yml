@@ -118,3 +118,8 @@ commands:
     usage: /regrestore <save|load|start|stop>
     permission: emporium.admin.regrestore
     permission-message: "You do not have permission"
+  announce:
+    description: Broadcast a title announcement to all players
+    usage: /announce <text> | /announce countdown <seconds|stop>
+    permission: emporium.admin.announce
+    permission-message: "You do not have permission"
