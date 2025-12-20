@@ -40,6 +40,8 @@ public class TpaCommand implements CommandExecutor, TabCompleter {
     private final Map<UUID, UUID> pendingByRequester = new HashMap<>();
     // players who auto-accept
     private final Set<UUID> autoAccept = new HashSet<>();
+    // players who skip the local confirmation GUI and send requests immediately
+    private final Set<UUID> tpaconfirmHidden = new HashSet<>();
     // players who disabled receiving tpa/tpahere requests (if present, requests are blocked)
     private final Set<UUID> tpaDisabled = new HashSet<>();
     private final Set<UUID> tpahereDisabled = new HashSet<>();
@@ -55,6 +57,8 @@ public class TpaCommand implements CommandExecutor, TabCompleter {
         if (id == null) return;
         if (disabled) tpahereDisabled.add(id); else tpahereDisabled.remove(id);
     }
+    public boolean isTpaconfirmHidden(UUID id) { return id != null && tpaconfirmHidden.contains(id); }
+    public void setTpaconfirmHidden(UUID id, boolean hidden) { if (id == null) return; if (hidden) tpaconfirmHidden.add(id); else tpaconfirmHidden.remove(id); }
     // map requester -> (target -> last request epoch millis)
     private final Map<UUID, Map<UUID, Long>> lastRequestTimestamps = new HashMap<>();
 
@@ -152,18 +156,30 @@ public class TpaCommand implements CommandExecutor, TabCompleter {
 
         try {
                 if (cmd.equals("tpa")) {
-                if (args.length < 1) { villagerNo(p); return true; }
-                Player tgt = Bukkit.getPlayerExact(args[0]);
-                if (tgt == null || !tgt.isOnline()) { p.sendMessage(color("&cThis user is not online")); villagerNo(p); return true; }
-                Inventory inv = buildGui(p, tgt, false);
-                p.openInventory(inv);
-                return true;
-            }
+                    if (args.length < 1) { villagerNo(p); return true; }
+                    Player tgt = Bukkit.getPlayerExact(args[0]);
+                    if (tgt == null || !tgt.isOnline()) { p.sendMessage(color("&cThis user is not online")); villagerNo(p); return true; }
+                    // If player has 'hide tpa confirm' enabled, skip local GUI and send request immediately
+                    if (isTpaconfirmHidden(p.getUniqueId())) {
+                        // send request and notify requester since GUI is skipped
+                        sendRequestAndNotifyRequester(p, tgt, false);
+                        return true;
+                    }
+                    Inventory inv = buildGui(p, tgt, false);
+                    p.openInventory(inv);
+                    return true;
+                }
 
             if (cmd.equals("tpahere")) {
                 if (args.length < 1) { p.sendMessage(color("&eUsage: /tpahere <player>")); return true; }
                 Player tgt = Bukkit.getPlayerExact(args[0]);
                 if (tgt == null || !tgt.isOnline()) { p.sendMessage(color("&cThis user is not online")); villagerNo(p); return true; }
+                // If player has 'hide tpa confirm' enabled, skip local GUI and send request immediately
+                if (isTpaconfirmHidden(p.getUniqueId())) {
+                    // send request and notify requester since GUI is skipped
+                    sendRequestAndNotifyRequester(p, tgt, true);
+                    return true;
+                }
                 // open GUI confirmation like /tpa but mark as 'here'
                 Inventory inv = buildGui(p, tgt, true);
                 p.openInventory(inv);
@@ -392,6 +408,25 @@ public class TpaCommand implements CommandExecutor, TabCompleter {
         msg.addExtra(deny);
         try { to.spigot().sendMessage(msg); } catch (Throwable ignored) { to.sendMessage(net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', "&7" + from.getName() + " wants to teleport to you. Use /tpaccept or /tpadeny.")); }
         try { to.playSound(to.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.0f); } catch (Throwable ignored) {}
+        return true;
+    }
+
+    /**
+     * Helper used when skipping the local GUI: send request and notify the requester
+     * with the same feedback the GUI would have shown.
+     */
+    public boolean sendRequestAndNotifyRequester(Player from, Player to, boolean here) {
+        boolean ok = sendRequest(from, to, here);
+        if (!ok) return false;
+        try { from.playSound(from.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1.0f, 1.0f); } catch (Throwable ignored) {}
+        try {
+            if (here) from.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new TextComponent(color("&7You sent a teleport here request")));
+            else from.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new TextComponent(color("&7You sent a teleport request")));
+        } catch (Throwable ignored) {}
+        try {
+            if (here) from.sendMessage(color("&fYou sent &a" + to.getName() + "&7 a teleport here request."));
+            else from.sendMessage(color("&fYou sent &a" + to.getName() + "&7 a teleport request."));
+        } catch (Throwable ignored) {}
         return true;
     }
 

@@ -61,8 +61,10 @@ public class SettingsCommand implements CommandExecutor, Listener {
                         UUID id = UUID.fromString(key);
                         boolean tpaDisabled = data.getBoolean("players." + key + ".tpa", false);
                         boolean tpahereDisabled = data.getBoolean("players." + key + ".tpahere", false);
+                        boolean tpaconfirmHidden = data.getBoolean("players." + key + ".tpaconfirm", false);
                         tc.setTpaDisabled(id, tpaDisabled);
                         tc.setTpahereDisabled(id, tpahereDisabled);
+                        tc.setTpaconfirmHidden(id, tpaconfirmHidden);
                     } catch (Throwable ignored) {}
                 }
             }
@@ -163,6 +165,21 @@ public class SettingsCommand implements CommandExecutor, Listener {
             
             String hereLore = hereLoreTpl.replace("{status}", hereDisplay).replace("{slot}", String.valueOf(hereSlot));
             inv.setItem(Math.max(0, Math.min(26, hereSlot)), createNamedItem(hereMat != null ? hereMat : Material.ENDER_EYE, hereName, Collections.singletonList(hereLore)));
+
+            // tpaconfirm (hide local confirm GUI)
+            int tpaconfirmSlot = getSettingInt("settings.tpaconfirm.slot", 11);
+            Material tpaconfirmMat = Material.matchMaterial(getSettingString("settings.tpaconfirm.item", "COMPASS"));
+            String tpaconfirmName = getSettingString("settings.tpaconfirm.name", "&aHide TPA Confirm");
+            String tpaconfirmLoreTpl = getSettingString("settings.tpaconfirm.lore", "Currently: {status}");
+            boolean tpaconfirmHidden = false;
+            if (exec instanceof com.emporium.survival.commands.survival.TpaCommand) {
+                com.emporium.survival.commands.survival.TpaCommand tc = (com.emporium.survival.commands.survival.TpaCommand) exec;
+                tpaconfirmHidden = tc.isTpaconfirmHidden(p.getUniqueId());
+            }
+            String tpaconfirmStatusRaw = tpaconfirmHidden ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
+            String tpaconfirmDisplay = ChatColor.translateAlternateColorCodes('&', tpaconfirmStatusRaw);
+            String tpaconfirmLore = tpaconfirmLoreTpl.replace("{status}", tpaconfirmDisplay).replace("{slot}", String.valueOf(tpaconfirmSlot));
+            inv.setItem(Math.max(0, Math.min(26, tpaconfirmSlot)), createNamedItem(tpaconfirmMat != null ? tpaconfirmMat : Material.COMPASS, tpaconfirmName, Collections.singletonList(tpaconfirmLore)));
         } catch (Throwable ignored) {}
 
         p.openInventory(inv);
@@ -270,6 +287,7 @@ public class SettingsCommand implements CommandExecutor, Listener {
 
         int tpaSlot = getSettingInt("settings.tpa.slot", 18);
         int hereSlot = getSettingInt("settings.tpahere.slot", 19);
+        int tpaconfirmSlot = getSettingInt("settings.tpaconfirm.slot", 11);
         Object exec = plugin.getCommand("tpa") != null ? plugin.getCommand("tpa").getExecutor() : null;
         if (slot == tpaSlot) {
             if (!(exec instanceof com.emporium.survival.commands.survival.TpaCommand)) return;
@@ -301,6 +319,35 @@ public class SettingsCommand implements CommandExecutor, Listener {
                     
                     String lore = tpaLoreTpl.replace("{status}", display).replace("{slot}", String.valueOf(tpaSlot));
                     inv.setItem(tpaSlot, createNamedItem(tpaMat != null ? tpaMat : Material.ENDER_PEARL, tpaName, Collections.singletonList(lore)));
+                }
+            });
+            return;
+        }
+        if (slot == tpaconfirmSlot) {
+            if (!(exec instanceof com.emporium.survival.commands.survival.TpaCommand)) return;
+            com.emporium.survival.commands.survival.TpaCommand tc = (com.emporium.survival.commands.survival.TpaCommand) exec;
+            UUID id = p.getUniqueId();
+            boolean cur = tc.isTpaconfirmHidden(id);
+            tc.setTpaconfirmHidden(id, !cur);
+            saveToggleEntry(id, "tpaconfirm", !cur);
+            String msg = !cur ? getSettingString("settings.tpaconfirm.notify-enabled", "") : getSettingString("settings.tpaconfirm.notify-disabled", "");
+            if (msg != null && !msg.isEmpty()) {
+                p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
+                try { p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(ChatColor.translateAlternateColorCodes('&', msg))); } catch (Throwable ignored) {}
+            }
+            boolean newDisabled = !cur;
+            try { playSoundFromConfig(p, newDisabled ? getSettingString("settings.tpaconfirm.sound-off", "") : getSettingString("settings.tpaconfirm.sound-on", "")); } catch (Throwable ignored) {}
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (p.getOpenInventory() != null && title.equals(p.getOpenInventory().getTitle())) {
+                    Inventory inv = p.getOpenInventory().getTopInventory();
+                    Material mat = Material.matchMaterial(getSettingString("settings.tpaconfirm.item", "COMPASS"));
+                    String name = getSettingString("settings.tpaconfirm.name", "&aHide TPA Confirm");
+                    String loreTpl = getSettingString("settings.tpaconfirm.lore", "Currently: {status}");
+                    boolean currentHidden = tc.isTpaconfirmHidden(id);
+                    String status = currentHidden ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
+                    String display = ChatColor.translateAlternateColorCodes('&', status);
+                    String lore = loreTpl.replace("{status}", display).replace("{slot}", String.valueOf(tpaconfirmSlot));
+                    inv.setItem(tpaconfirmSlot, createNamedItem(mat != null ? mat : Material.COMPASS, name, Collections.singletonList(lore)));
                 }
             });
             return;

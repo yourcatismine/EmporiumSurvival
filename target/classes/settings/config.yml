@@ -6,8 +6,8 @@ settings:
     sign-item: "OAK_SIGN"
     sign-slot: 0
     sign-lore: "&fCurrently: {status}"
-    status-on: "&aON"
-    status-off: "&cOFF"
+    status-on: "&a&lON"
+    status-off: "&c&lOFF"
   hidechat:
     sound-on: "minecraft:block.note_block.bell"
     sound-off: "minecraft:block.note_block.bell"
@@ -17,9 +17,8 @@ settings:
     name: "&aᴛᴘᴀ ʀᴇǫᴜᴇsᴛs"
     item: "ENDER_PEARL"
     lore: "&fCurrently: {status}"
-    status-on: "&aON"
-    status-off: "&cOFF"
-    # notifications disabled: no player-facing toggle messages for tpa
+    status-on: "&a&lON"
+    status-off: "&c&lOFF"
     sound-on: "minecraft:block.note_block.bell"
     sound-off: "minecraft:block.note_block.bell"
   tpahere:
@@ -27,10 +26,20 @@ settings:
     name: "&aᴛᴘᴀʜᴇʀᴇ ʀᴇǫᴜᴇsᴛs"
     item: "ENDER_EYE"
     lore: "&fCurrently: {status}"
-    status-on: "&aON"
-    status-off: "&cOFF"
-    # silent notifications for tpahere (empty = no message)
+    status-on: "&a&lON"
+    status-off: "&c&lOFF"
     notify-enabled: ""
     notify-disabled: ""
     sound-on: "minecraft:block.note_block.bell"
     sound-off: "minecraft:block.note_block.bell"
+  tpaconfirm:
+    slot: 11
+    name: "&aʜɪᴅᴇ ᴛᴘᴀ ᴄᴏɴꜰɪʀᴍ"
+    item: "FEATHER"
+    lore: "&fCurrently: {status}"
+    # silent by default
+    notify-enabled: ""
+    notify-disabled: ""
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bell"
+
