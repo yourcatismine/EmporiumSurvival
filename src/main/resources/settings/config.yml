@@ -34,7 +34,7 @@ settings:
     sound-off: "minecraft:block.note_block.bell"
   tpaconfirm:
     slot: 11
-    name: "&aʜɪᴅᴇ ᴛᴘᴀ ᴄᴏɴꜰɪʀᴍ"
+    name: "&aʜɪᴅᴇ ᴛᴘᴀ ᴍᴇɴᴜ"
     item: "FEATHER"
     lore: "&fCurrently: {status}"
     # silent by default
