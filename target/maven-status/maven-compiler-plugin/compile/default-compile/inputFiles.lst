@@ -29,6 +29,8 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\EmporiumSurvival.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystPickaxe.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\ClientStatusHandler.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\PlayerJoinEvent.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\SupplyDrops.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\link\LinkService.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\CrateProtectionListener.java
@@ -49,3 +51,10 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\m
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\WarpManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\placeholder\EmporiumPlaceholders.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\placeholder\PAPIHook.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\lunarclient\apollo\Apollo.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\lunarclient\apollo\module\richpresence\RichPresence.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\lunarclient\apollo\module\richpresence\RichPresenceModule.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\lunarclient\apollo\module\richpresence\ServerRichPresence.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\net\digitalingot\feather\server\api\FeatherAPI.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\net\digitalingot\feather\server\api\FeatherServerAPI.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\net\digitalingot\feather\server\api\models\DiscordActivity.java
