@@ -139,3 +139,8 @@ commands:
     usage: /store
     permission: emporium.store
     permission-message: "You do not have permission"
+  orbital:
+    description: Get an orbital strike rod
+    usage: /orbital <nuke|stab|dogs>
+    permission: emporium.orbital.use
+    permission-message: You don't have permission!

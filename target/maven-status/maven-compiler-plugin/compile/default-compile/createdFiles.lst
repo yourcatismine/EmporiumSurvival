@@ -21,6 +21,7 @@ com\emporium\survival\listener\WarpListener.class
 com\emporium\survival\listener\UpdateBookListener$1.class
 com\emporium\survival\manager\PlayerDataManager.class
 com\emporium\survival\commands\premium\milk_plus_rank\RepairCommand.class
+com\emporium\survival\commands\admin\OrbitalStrike.class
 com\emporium\survival\listener\UpdateBookListener.class
 com\emporium\survival\commands\admin\AnnounceCommand$1.class
 com\emporium\survival\commands\premium\milk_rank\BottleXpStore.class

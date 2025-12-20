@@ -82,6 +82,7 @@ public class EmporiumSurvival extends JavaPlugin {
     private org.bukkit.scheduler.BukkitRunnable keyCountdownTask;
     private com.emporium.survival.manager.CrateManager crateManager;
     private com.emporium.survival.manager.RestoreManager restoreManager;
+    private com.emporium.survival.commands.admin.OrbitalStrike orbitalStrike;
     // One-time queued update book pages (cleared after shown once)
     private volatile java.util.List<String> queuedUpdateBookPages = null;
     // Players who were presented the update book GUI and are expected to edit/sign it
@@ -230,6 +231,11 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
         }
 
+        // Initialize OrbitalStrike helper (registers /orbital command and events)
+        try {
+            orbitalStrike = new com.emporium.survival.commands.admin.OrbitalStrike(this);
+        } catch (Throwable ignored) {}
+
         getLogger().info("EmporiumSurvival has been enabled!");
         getLogger().info("Item Stacking Radius: " + mergeRadius);
 
@@ -267,6 +273,7 @@ public class EmporiumSurvival extends JavaPlugin {
         try { shutdownTimedEvents(); } catch (Throwable ignored) {}
         try { if (playerDataManager != null) playerDataManager.saveAll(); } catch (Throwable ignored) {}
         try { if (keyCountdownTask != null) keyCountdownTask.cancel(); } catch (Throwable ignored) {}
+        try { if (orbitalStrike != null) orbitalStrike.disable(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
     }
 
@@ -283,6 +290,9 @@ public class EmporiumSurvival extends JavaPlugin {
     public void reloadAll() {
         reloadConfig();
         loadConfigValues();
+
+        // Reload orbital strike config if present
+        try { if (orbitalStrike != null) orbitalStrike.reloadConfigFile(); } catch (Throwable ignored) {}
 
         // LagClear removed: no reload/start behavior
 
