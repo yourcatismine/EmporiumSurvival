@@ -5,16 +5,32 @@ settings:
     sign-name: "&aᴘᴜʙʟɪᴄ ᴄʜᴀᴛ"
     sign-item: "OAK_SIGN"
     sign-slot: 0
-    sign-lore: "Currently: {status}"
-    # Status text strings used for {status} placeholder (can include color codes)
-    status-on: "&a&lON"
-    status-off: "&c&lOFF"
+    sign-lore: "&fCurrently: {status}"
+    status-on: "&aON"
+    status-off: "&cOFF"
   hidechat:
     sound-on: "minecraft:block.note_block.bell"
-    sound-off: "minecraft:block.note_block.bass"
+    sound-off: "minecraft:block.note_block.bell"
     notify-toggled: true
-    messages:
-      enabled: "&aᴄʜᴀᴛ ʜɪᴅᴅᴇɴ."
-      disabled: "&aᴄʜᴀᴛ ᴠɪѕɪʙʟᴇ."
-      notify-enabled: "&eHide chat turned on."
-      notify-disabled: "&eHide chat turned off."
+  tpa:
+    slot: 18
+    name: "&aᴛᴘᴀ ʀᴇǫᴜᴇsᴛs"
+    item: "ENDER_PEARL"
+    lore: "&fCurrently: {status}"
+    status-on: "&aON"
+    status-off: "&cOFF"
+    # notifications disabled: no player-facing toggle messages for tpa
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bell"
+  tpahere:
+    slot: 19
+    name: "&aᴛᴘᴀʜᴇʀᴇ ʀᴇǫᴜᴇsᴛs"
+    item: "ENDER_EYE"
+    lore: "&fCurrently: {status}"
+    status-on: "&aON"
+    status-off: "&cOFF"
+    # silent notifications for tpahere (empty = no message)
+    notify-enabled: ""
+    notify-disabled: ""
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bell"

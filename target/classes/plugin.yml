@@ -144,3 +144,23 @@ commands:
     usage: /orbital <nuke|stab|dogs>
     permission: emporium.orbital.use
     permission-message: You don't have permission!
+  tpa:
+    description: Send a teleport request to a player (opens GUI)
+    usage: /tpa <player>
+    permission: emporium.tpa
+    permission-message: You do not have permission
+  tpacancel:
+    description: Cancel your outgoing teleport request
+    usage: /tpacancel
+  tpaccept:
+    description: Accept a pending teleport request
+    usage: /tpaccept
+  tpadeny:
+    description: Deny a pending teleport request
+    usage: /tpadeny
+  tpahere:
+    description: Request a player to teleport to you
+    usage: /tpahere <player>
+  tpauto:
+    description: Toggle auto-accept for TPA requests
+    usage: /tpauto

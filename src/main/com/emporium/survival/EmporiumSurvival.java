@@ -198,6 +198,17 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("warp").setTabCompleter(wc);
             try { new com.emporium.survival.listener.WarpListener(this, wc); } catch (Throwable ignored) {}
         }
+        // Register TPA commands and GUI listener
+        if (getCommand("tpa") != null) {
+            com.emporium.survival.commands.survival.TpaCommand tpaCmd = new com.emporium.survival.commands.survival.TpaCommand(this);
+            if (getCommand("tpa") != null) { getCommand("tpa").setExecutor(tpaCmd); getCommand("tpa").setTabCompleter(tpaCmd); }
+            if (getCommand("tpahere") != null) getCommand("tpahere").setExecutor(tpaCmd);
+            if (getCommand("tpacancel") != null) getCommand("tpacancel").setExecutor(tpaCmd);
+            if (getCommand("tpaccept") != null) getCommand("tpaccept").setExecutor(tpaCmd);
+            if (getCommand("tpadeny") != null) getCommand("tpadeny").setExecutor(tpaCmd);
+            if (getCommand("tpauto") != null) getCommand("tpauto").setExecutor(tpaCmd);
+            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.TpaClickListener(tpaCmd, this), this); } catch (Throwable ignored) {}
+        }
         // Register update command and listener for one-time server update book
         if (getCommand("update") != null) {
             getCommand("update").setExecutor(new com.emporium.survival.commands.admin.server.UpdateCommand(this));
