@@ -109,13 +109,5 @@
     <scope>system</scope>
     <systemPath>${project.basedir}/libs/apollo-api-1.2.1.jar</systemPath>
 </dependency>
-
-    <dependency>
-    <groupId>net.digitalingot.feather</groupId>
-    <artifactId>server-api</artifactId>
-    <version>0.0.5</version>
-    <scope>system</scope>
-    <systemPath>${project.basedir}/libs/feather-server-api-0.0.5.jar</systemPath>
-</dependency>
     </dependencies>
 </project>
