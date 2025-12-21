@@ -90,6 +90,15 @@ public class LinkService {
             codes.remove(code);
             return false;
         }
+        // If this player already linked previously, refuse to redeem again
+        try {
+            Path linkedDir = plugin.getDataFolder().toPath().resolve("linked");
+            Path linkedFile = linkedDir.resolve(player.getUniqueId().toString() + ".yml");
+            if (Files.exists(linkedFile)) {
+                return false;
+            }
+        } catch (Throwable ignored) {}
+
         entry.markRedeemed(player.getName(), player.getUniqueId());
         // Extend lifespan slightly so any waiting HTTP request can read the data.
         entry.setExpiresAt(System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(1));
@@ -286,6 +295,28 @@ public class LinkService {
             String headUrl = "https://mc-heads.net/avatar/gamertag/" + name;
             String json = "{\"code\":\"" + code + "\",\"name\":\"" + name + "\",\"uuid\":\"" + uuid + "\",\"skinhead\":\"" + headUrl + "\",\"linked_at\":\"" + Instant.now().toString() + "\"}\n";
             Files.writeString(db, json, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+
+            // Also persist a simple YAML file per linked player to prevent duplicate rewards
+            Path linkedDir = dataDir.resolve("linked");
+            if (!Files.exists(linkedDir)) Files.createDirectories(linkedDir);
+            Path linkedFile = linkedDir.resolve(uuid.toString() + ".yml");
+            String yaml = "name: \"" + name + "\"\n" +
+                          "uuid: \"" + uuid.toString() + "\"\n" +
+                          "code: \"" + code + "\"\n" +
+                          "linked_at: \"" + Instant.now().toString() + "\"\n";
+            Files.writeString(linkedFile, yaml, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+
+            // Execute optional post-link command from config. Replace {player} with player name.
+            try {
+                String cmd = plugin.getConfig().getString("settings.link-api.command", "");
+                if (cmd != null && !cmd.trim().isEmpty()) {
+                    cmd = cmd.replace("{player}", name).trim();
+                    if (cmd.startsWith("/")) cmd = cmd.substring(1);
+                    plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), cmd);
+                }
+            } catch (Throwable t) {
+                plugin.getLogger().warning("Failed to run post-link command: " + t.getMessage());
+            }
         } catch (Throwable t) {
             plugin.getLogger().warning("Failed to persist linked player: " + t.getMessage());
         }

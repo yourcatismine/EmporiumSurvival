@@ -30,6 +30,10 @@ settings:
     api:
       enabled: true
       token: "475bf8fa0bd04e3f94610458e0bbf80762ce6f656ea24b11981851976d0c21b6"
+    # Optional command to run when a player successfully links. Use {player} as a
+    # placeholder for the player's name. Leading slash is optional.
+    # Example: "/give {player} diamond 1"
+    command: ""
 
   # Return-on-death feature removed
 
