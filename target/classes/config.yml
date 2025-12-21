@@ -119,29 +119,6 @@ settings:
 
   # Discord command configuration
   # (discord configuration moved under the main `settings` block later in this file)
-
-  # Amethyst Pickaxe custom item configuration
-amethyst_pickaxe:
-  material: NETHERITE_PICKAXE
-  name: "&dᴀᴍᴇᴛʜʏѕᴛ ᴘɪᴄᴋᴀхᴇ"
-  duration_days: 3
-  custom_efficiency: 26
-  breaks_blocks: 9
-  hide_enchants: false
-  vanilla_enchants:
-    efficiency: 5
-    unbreaking: 3
-    mending: true
-  # Worlds where the amethyst pickaxe's area-break is disabled (case-sensitive world names)
-  ignored_worlds: [spawn]
-  # Specific block types to never break with the amethyst pickaxe. Use Bukkit Material names.
-  ignored_blocks: [BEDROCK]
-  # Conservative list of blocks that are considered unbreakable in survival and will always be skipped.
-  unbreakable_blocks: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, REINFORCED_DEEPSLATE]
-
-# One-time server update book configuration
-settings:
-  # Discord command configuration
   discord:
     message: "&7ᴊᴏɪɴ ᴏᴜʀ ᴅɪѕᴄᴏʀᴅ ѕᴇʀᴠᴇʀ: &ahttps://discord.gg/gGbYpck3gK"
     link: "https://discord.gg/gGbYpck3gK"
@@ -221,6 +198,26 @@ settings:
       cancel-slot: 11
       display-slot: 13
       confirm-slot: 15
+
+  # Amethyst Pickaxe custom item configuration
+amethyst_pickaxe:
+  material: NETHERITE_PICKAXE
+  name: "&dᴀᴍᴇᴛʜʏѕᴛ ᴘɪᴄᴋᴀхᴇ"
+  duration_days: 3
+  custom_efficiency: 26
+  breaks_blocks: 9
+  hide_enchants: false
+  vanilla_enchants:
+    efficiency: 5
+    unbreaking: 3
+    mending: true
+  # Worlds where the amethyst pickaxe's area-break is disabled (case-sensitive world names)
+  ignored_worlds: [spawn]
+  # Specific block types to never break with the amethyst pickaxe. Use Bukkit Material names.
+  ignored_blocks: [BEDROCK]
+  # Conservative list of blocks that are considered unbreakable in survival and will always be skipped.
+  unbreakable_blocks: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, REINFORCED_DEEPSLATE]
+ 
 
 admin-gui:
   lookup-inventory-title: "&fɪɴᴠᴇɴᴛᴏʀʏ - {player}"
