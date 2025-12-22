@@ -1,0 +1,19 @@
+GUI-TITLE: "&8{total} ʙʟᴀᴢᴇ ѕᴘᴀᴡɴᴇʀ"
+
+ITEM-NAME: "&6ʙʟᴀᴢᴇ ѕᴘᴀᴡɴᴇʀ"
+ITEM-LORE:
+  - "&7ʀᴀᴛᴇ: &f60 ѕᴇᴄᴏɴᴅs"
+  - "&7ᴅʀᴏᴘs: &fʙʟᴀᴢᴇ ʀᴏᴅs"
+  - "&7ᴅʀᴏᴘs: &fʙʟᴀᴢᴇ ᴘᴏᴡᴅᴇʀ"
+
+LOOT-TIMER: 60
+LOOT-AMOUNT: 
+  - 2
+  - 5
+
+XP-PER-ITEM: 5
+
+# Loot Table
+LOOT-ITEMS:
+  - BLAZE_ROD
+  - BLAZE_POWDER

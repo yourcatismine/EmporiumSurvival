@@ -1,0 +1,32 @@
+messages:
+  # {amount} = Count, {type} = Mob Name, {target} = Player Name
+  command-give: "&fɢᴀᴠᴇ &a{amount} &a{type} &fѕᴘᴀᴡɴᴇʀ(ѕ) ᴛᴏ &f{target}."
+  
+  inventory-full: "&cʏᴏᴜʀ ɪɴᴠᴇɴᴛᴏʀʏ ɪѕ ꜰᴜʟʟ, ᴄᴀɴɴᴏᴛ ʀᴇᴛʀɪᴇᴠᴇ ѕᴘᴀᴡɴᴇʀ."
+  feature-locked: "&cѕᴇʟʟ ᴀʟʟ ꜰᴇᴀᴛᴜʀᴇ ᴄᴏᴍɪɴɢ ѕᴏᴏɴ."
+
+slots:
+  '45':
+    material: PAPER
+    name: "&aᴘʀᴇᴠɪᴏᴜs ᴘᴀɢᴇ"
+    lore: []
+  '48':
+    material: GOLD_INGOT
+    name: "&4ѕᴇʟʟ ᴀʟʟ"
+    lore:
+      - "&fClick to sell all mob drops"
+  '49':
+    material: PLAYER_HEAD
+    name: "&a{total} {entity-config-GUI-TITLE}"
+    lore:
+      - "&a{total-drops} &f{drop-name}"
+      - "&a({percent} filled)"
+  '50':
+    material: DISPENSER
+    name: "&aᴅʀᴏᴘ ʟᴏᴏᴛ"
+    lore:
+      - "&fClick to drop all loot on the page"
+  '53':
+    material: PAPER
+    name: "&aɴᴇхᴛ ᴘᴀɢᴇ"
+    lore: []

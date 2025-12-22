@@ -1,0 +1,20 @@
+GUI-TITLE: "&8{total} ᴄʀᴇᴇᴘᴇʀ sᴘᴀᴡɴᴇʀ"
+
+ITEM-NAME: "&cᴄʀᴇᴇᴘᴇʀ ѕᴘᴀᴡɴᴇʀ"
+ITEM-LORE:
+  - "&7ʀᴀᴛᴇ: &f50 ѕᴇᴄᴏɴᴅs"
+  - "&7ᴅʀᴏᴘs: &fgᴜɴᴘᴏᴡᴅᴇʀ"
+
+# Speed and Amount
+LOOT-TIMER: 50
+LOOT-AMOUNT: 
+  - 2
+  - 5
+
+# Experience Points
+# How much XP to give per item collected?
+XP-PER-ITEM: 3
+
+# Loot Table
+LOOT-ITEMS:
+  - GUNPOWDER

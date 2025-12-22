@@ -1,0 +1,22 @@
+GUI-TITLE: "&8{total} sᴋᴇʟᴇᴛᴏɴ ѕᴘᴀᴡɴᴇʀ"
+
+ITEM-NAME: "&fsᴋᴇʟᴇᴛᴏɴ ѕᴘᴀᴡɴᴇʀ"
+ITEM-LORE:
+  - "&7ʀᴀᴛᴇ: &f60 ѕᴇᴄᴏɴᴅs"
+  - "&7ᴅʀᴏᴘs: &fʙᴏɴᴇ"
+  - "&7ᴅʀᴏᴘs: &fᴀʀʀᴏᴡ"
+
+# Speed and Amount
+LOOT-TIMER: 60
+LOOT-AMOUNT: 
+  - 2
+  - 5
+
+# Experience Points
+# How much XP to give per item collected?
+XP-PER-ITEM: 5
+
+# Loot Table
+LOOT-ITEMS:
+  - BONE
+  - ARROW

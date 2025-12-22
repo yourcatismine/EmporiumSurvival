@@ -4,6 +4,7 @@ com\emporium\survival\listener\CrateProtectionListener.class
 com\emporium\survival\EmporiumSurvival$8.class
 com\emporium\survival\EmporiumSurvival$5.class
 com\emporium\survival\commands\StoreCommand.class
+com\spawners\smartspawner\SmartSpawnerPlugin.class
 com\emporium\survival\listener\RestoreClickListener.class
 com\lunarclient\apollo\Apollo$PlayerManager.class
 com\emporium\survival\commands\admin\AnnounceCommand$2.class
@@ -32,6 +33,7 @@ com\lunarclient\apollo\module\richpresence\ServerRichPresence$Builder.class
 com\emporium\survival\EmporiumSurvival$2.class
 com\emporium\survival\manager\CrateManager$PlacedCrate.class
 com\lunarclient\apollo\Apollo.class
+com\spawners\smartspawner\SmartSpawnerPlugin$SmartSpawnerHolder.class
 com\emporium\survival\commands\admin\RestoreCommand.class
 com\emporium\survival\commands\admin\server\SupplyDropAdminCommand.class
 com\emporium\survival\commands\survival\NightVisionCommand.class
@@ -47,6 +49,7 @@ com\emporium\survival\commands\admin\AnnounceCommand.class
 com\emporium\survival\commands\admin\server\AmethystCommand.class
 com\lunarclient\apollo\module\richpresence\RichPresence.class
 com\emporium\survival\commands\EmporiumCommand.class
+com\spawners\smartspawner\SmartSpawnerPlugin$1.class
 com\emporium\survival\listener\StoreClickListener.class
 com\emporium\survival\EmporiumSurvival$1.class
 com\emporium\survival\commands\admin\player\InventoryLookUp.class

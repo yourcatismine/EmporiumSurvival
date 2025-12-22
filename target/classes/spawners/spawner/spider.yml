@@ -1,0 +1,22 @@
+GUI-TITLE: "&8{total} sᴘɪᴅᴇʀ sᴘᴀᴡɴᴇʀ"
+
+ITEM-NAME: "&csᴘɪᴅᴇʀ ѕᴘᴀᴡɴᴇʀ"
+ITEM-LORE:
+  - "&7ʀᴀᴛᴇ: &f30 ѕᴇᴄᴏɴᴅs"
+  - "&7ᴅʀᴏᴘs: &fsᴛʀɪɴɢ"
+  - "&7ᴅʀᴏᴘs: &fsᴘɪᴅᴇʀ ᴇʏᴇ"
+
+# Speed and Amount
+LOOT-TIMER: 30
+LOOT-AMOUNT: 
+  - 2
+  - 5
+
+# Experience Points
+# How much XP to give per item collected?
+XP-PER-ITEM: 3
+
+# Loot Table
+LOOT-ITEMS:
+  - STRING
+  - SPIDER_EYE

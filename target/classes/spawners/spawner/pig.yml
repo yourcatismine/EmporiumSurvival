@@ -1,0 +1,17 @@
+GUI-TITLE: "&8{total} ᴘɪɢ ѕᴘᴀᴡɴᴇʀ"
+
+ITEM-NAME: "&dᴘɪɢ ѕᴘᴀᴡɴᴇʀ"
+ITEM-LORE:
+  - "&7ʀᴀᴛᴇ: &f30 ѕᴇᴄᴏɴᴅs"
+  - "&7ᴅʀᴏᴘs: &fᴘᴏʀᴋᴄʜᴏᴘ"
+
+LOOT-TIMER: 30
+LOOT-AMOUNT: 
+  - 2
+  - 5
+
+XP-PER-ITEM: 2
+
+# Loot Table
+LOOT-ITEMS:
+  - PORKCHOP

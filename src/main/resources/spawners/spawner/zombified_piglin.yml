@@ -1,0 +1,19 @@
+GUI-TITLE: "&8{total} ᴢᴏᴍʙɪꜰɪᴇᴅ ᴘɪɢʟɪɴ ѕᴘᴀᴡɴᴇʀ"
+
+ITEM-NAME: "&eᴢᴏᴍʙɪꜰɪᴇᴅ ᴘɪɢʟɪɴ ѕᴘᴀᴡɴᴇʀ"
+ITEM-LORE:
+  - "&7ʀᴀᴛᴇ: &f40 ѕᴇᴄᴏɴᴅs"
+  - "&7ᴅʀᴏᴘs: &fɢᴏʟᴅ ɴᴜɢɢᴇᴛ"
+  - "&7ᴅʀᴏᴘs: &fᴘᴏʀᴋᴄʜᴏᴘ"
+
+LOOT-TIMER: 40
+LOOT-AMOUNT: 
+  - 2
+  - 5
+
+XP-PER-ITEM: 4
+
+# Loot Table
+LOOT-ITEMS:
+  - GOLD_NUGGET
+  - PORKCHOP

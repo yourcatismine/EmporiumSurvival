@@ -242,6 +242,9 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
         }
 
+        // Register SmartSpawner handler (spawner give command + GUI listener)
+        try { new com.spawners.smartspawner.SmartSpawnerPlugin(this); } catch (Throwable ignored) {}
+
         // Initialize OrbitalStrike helper (registers /orbital command and events)
         try {
             orbitalStrike = new com.emporium.survival.commands.admin.OrbitalStrike(this);

@@ -1,0 +1,19 @@
+GUI-TITLE: "&8{total} ɪʀᴏɴ ɢᴏʟᴇᴍ ѕᴘᴀᴡɴᴇʀ"
+
+ITEM-NAME: "&fɪʀᴏɴ ɢᴏʟᴇᴍ ѕᴘᴀᴡɴᴇʀ"
+ITEM-LORE:
+  - "&7ʀᴀᴛᴇ: &f60 ѕᴇᴄᴏɴᴅs"
+  - "&7ᴅʀᴏᴘs: &fɪʀᴏɴ ɪɴɢᴏᴛ"
+  - "&7ᴅʀᴏᴘs: &fᴘᴏᴘᴘʏ"
+
+LOOT-TIMER: 60
+LOOT-AMOUNT: 
+  - 2
+  - 5
+
+XP-PER-ITEM: 2
+
+# Loot Table
+LOOT-ITEMS:
+  - IRON_INGOT
+  - POPPY

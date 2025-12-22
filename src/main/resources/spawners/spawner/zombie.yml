@@ -1,0 +1,19 @@
+GUI-TITLE: "&8{total} ᴢᴏᴍʙɪᴇ ѕᴘᴀᴡɴᴇʀ"
+
+ITEM-NAME: "&aᴢᴏᴍʙɪᴇ ѕᴘᴀᴡɴᴇʀ"
+ITEM-LORE:
+  - "&7ʀᴀᴛᴇ: &f40 ѕᴇᴄᴏɴᴅs"
+  - "&7ᴅʀᴏᴘs: &fʀᴏᴛᴛᴇɴ ғʟᴇsʜ"
+  - "&7ᴅʀᴏᴘs: &fɪʀᴏɴ ɪɴɢᴏᴛ"
+  
+LOOT-TIMER: 40
+LOOT-AMOUNT: 
+  - 2
+  - 5
+
+XP-PER-ITEM: 3
+
+# Loot Table
+LOOT-ITEMS:
+  - ROTTEN_FLESH
+  - IRON_INGOT

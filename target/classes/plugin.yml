@@ -164,3 +164,8 @@ commands:
   tpauto:
     description: Toggle auto-accept for TPA requests
     usage: /tpauto
+  spawner:
+    description: Spawner admin give command
+    usage: /spawner give <player> <spawner> <amount>
+    permission: emporium.admin.spawner
+    permission-message: "You do not have permission"

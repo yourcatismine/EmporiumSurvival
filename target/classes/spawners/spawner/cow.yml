@@ -1,0 +1,19 @@
+GUI-TITLE: "&8{total} ᴄᴏᴡ ѕᴘᴀᴡɴᴇʀ"
+
+ITEM-NAME: "&cᴄᴏᴡ ѕᴘᴀᴡɴᴇʀ"
+ITEM-LORE:
+  - "&7ʀᴀᴛᴇ: &f30 ѕᴇᴄᴏɴᴅs"
+  - "&7ᴅʀᴏᴘs: &fʙᴇᴇғ"
+  - "&7ᴅʀᴏᴘs: &fʟᴇᴀᴛʜᴇʀ"
+
+LOOT-TIMER: 30
+LOOT-AMOUNT: 
+  - 2
+  - 5
+
+XP-PER-ITEM: 2
+
+# Loot Table
+LOOT-ITEMS:
+  - BEEF
+  - LEATHER
