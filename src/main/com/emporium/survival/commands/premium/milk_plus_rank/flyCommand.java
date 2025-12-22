@@ -28,11 +28,16 @@ public class flyCommand implements CommandExecutor {
     // Physics tracking maps
     private final Map<UUID, Double> lastY = new HashMap<>();
     private final Map<UUID, Double> fallPeakY = new HashMap<>();
+    // Temporary immunity map: until this timestamp (ms) the player won't take fall damage
+    private final Map<UUID, Long> damageImmunityUntil = new HashMap<>();
+    // Default immunity duration (ms) after toggling fly
+    private final long defaultImmunityMillis;
     // Only track players who have flight enabled to avoid iterating all online players
     private final Set<UUID> trackedPlayers = new HashSet<>();
 
     public flyCommand(EmporiumSurvival plugin) {
         this.plugin = plugin;
+        this.defaultImmunityMillis = plugin.getConfig().getInt("settings.fly.immunity-seconds", 3) * 1000L;
         // Pre-populate tracked players for any already-online players with flight allowed
         for (Player p : plugin.getServer().getOnlinePlayers()) {
             if (p.getGameMode() != GameMode.CREATIVE && p.getGameMode() != GameMode.SPECTATOR && p.getAllowFlight()) {
@@ -72,8 +77,13 @@ public class flyCommand implements CommandExecutor {
         boolean newState = !p.getAllowFlight();
         p.setAllowFlight(newState);
 
-        // Reset physics state
+        // Zero Bukkit fall distance immediately and reset physics state
+        p.setFallDistance(0f);
         resetPlayerState(p);
+
+        // Grant a short immunity window after toggling fly to avoid instant death
+        long until = System.currentTimeMillis() + defaultImmunityMillis;
+        damageImmunityUntil.put(p.getUniqueId(), until);
 
         // Track/untrack this player for physics updates
         if (newState) trackedPlayers.add(p.getUniqueId()); else trackedPlayers.remove(p.getUniqueId());
@@ -104,8 +114,15 @@ public class flyCommand implements CommandExecutor {
     }
 
     private void resetPlayerState(Player p) {
-        lastY.remove(p.getUniqueId());
-        fallPeakY.remove(p.getUniqueId());
+        if (p == null) return;
+        resetPlayerState(p.getUniqueId());
+    }
+
+    private void resetPlayerState(UUID id) {
+        if (id == null) return;
+        lastY.remove(id);
+        fallPeakY.remove(id);
+        damageImmunityUntil.remove(id);
     }
 
     private void startPhysicsTask() {
@@ -118,14 +135,23 @@ public class flyCommand implements CommandExecutor {
                 for (UUID id : trackedPlayers.toArray(new UUID[0])) {
                     Player p = plugin.getServer().getPlayer(id);
                     if (p == null || !p.isOnline() || p.getGameMode() == GameMode.CREATIVE || p.getGameMode() == GameMode.SPECTATOR || !p.getAllowFlight()) {
-                        // No longer relevant
+                        // No longer relevant: remove tracking and clear any stored state for this UUID
                         trackedPlayers.remove(id);
-                        resetPlayerState(p);
+                        resetPlayerState(id);
                         continue;
                     }
 
                     Location loc = p.getLocation();
                     double currentY = loc.getY();
+
+                    // If player has a temporary immunity window, skip damage calculations
+                    long now = System.currentTimeMillis();
+                    Long until = damageImmunityUntil.get(id);
+                    if (until != null && now < until) {
+                        fallPeakY.put(id, currentY);
+                        lastY.put(id, currentY);
+                        continue;
+                    }
 
                     // If flying -> Safe, keep updating peak to current
                     if (p.isFlying()) {
