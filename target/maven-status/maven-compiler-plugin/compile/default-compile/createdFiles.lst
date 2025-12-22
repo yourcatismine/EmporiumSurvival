@@ -86,6 +86,7 @@ com\emporium\survival\commands\admin\CrateCommand.class
 com\emporium\survival\commands\admin\player\InventoryLookUp$LookupType.class
 com\emporium\survival\commands\admin\player\InventoryLookUp$LookupHolder.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp.class
+com\emporium\system\MessageHider.class
 com\emporium\survival\listener\CrateProtectionListener$ConfirmContext.class
 com\emporium\survival\listener\KeyCountdownListener.class
 com\emporium\survival\commands\survival\TpaCommand$3.class

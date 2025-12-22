@@ -99,6 +99,12 @@ public class EmporiumSurvival extends JavaPlugin {
         // Register amethyst listener
         try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.AmethystListener(), this); } catch (Throwable ignored) {}
 
+        // Register MessageHider to hide join/quit messages and disable advancements
+        try {
+            com.emporium.system.MessageHider mh = new com.emporium.system.MessageHider(this);
+            getServer().getPluginManager().registerEvents(mh, this);
+        } catch (Throwable ignored) {}
+
         // Ensure kit file exists in plugin folder and load it
         saveResource("kit.yml", false);
         kitManager = new KitManager(this);
