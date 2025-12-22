@@ -1,0 +1,14 @@
+amethyst_pickaxe:
+  material: NETHERITE_PICKAXE
+  name: "&dᴀᴍᴇᴛʜʏѕᴛ ᴘɪᴄᴋᴀхᴇ"
+  duration_days: 3
+  custom_efficiency: 26
+  breaks_blocks: 9
+  hide_enchants: false
+  vanilla_enchants:
+    efficiency: 5
+    unbreaking: 3
+    mending: true
+  ignored_worlds: [spawn]
+  ignored_blocks: [BEDROCK]
+  unbreakable_blocks: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, REINFORCED_DEEPSLATE]

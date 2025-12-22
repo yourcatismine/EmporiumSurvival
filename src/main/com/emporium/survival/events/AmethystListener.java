@@ -5,6 +5,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.Material;
+import org.bukkit.block.Block;
 
 public class AmethystListener implements Listener {
 
@@ -12,10 +14,32 @@ public class AmethystListener implements Listener {
     public void onBlockBreak(BlockBreakEvent event) {
         Player p = event.getPlayer();
         ItemStack tool = p.getInventory().getItemInMainHand();
-        if (!AmethystPickaxe.isAmethystItem(tool)) return;
+        if (!AmethystItem.isAmethystItem(tool)) return;
 
-        // Prevent the normal block-break handling and perform safe 3x3
-        event.setCancelled(true);
-        AmethystPickaxe.break3x3(event.getBlock(), p);
+        // Decide effect based on held tool type. Only cancel the event when applying a special effect.
+        Material t = tool == null ? null : tool.getType();
+        Block blk = event.getBlock();
+        try {
+            if (t != null && t.toString().endsWith("_AXE")) {
+                if (AmethystItem.isAxeAllowed(blk.getType())) {
+                    event.setCancelled(true);
+                    AmethystItem.breakTree(blk, p);
+                } else {
+                    // not a configured tree block -> let vanilla handle
+                    return;
+                }
+            } else if (t != null && t.toString().endsWith("_SHOVEL")) {
+                if (AmethystItem.isShovelAllowed(blk.getType())) {
+                    event.setCancelled(true);
+                    AmethystItem.break3x3(blk, p);
+                } else {
+                    return;
+                }
+            } else {
+                // default to pickaxe behaviour
+                event.setCancelled(true);
+                AmethystItem.break3x3(blk, p);
+            }
+        } catch (Throwable ignored) {}
     }
 }

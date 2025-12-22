@@ -1,0 +1,24 @@
+amethyst_shovel:
+  material: NETHERITE_SHOVEL
+  name: "&dᴀᴍᴇᴛʜʏѕᴛ ᴛʀᴏᴡᴇʟ"
+  duration_days: 3
+  custom_efficiency: 26
+  breaks_blocks: 9
+  hide_enchants: false
+  vanilla_enchants:
+    efficiency: 5
+    unbreaking: 3
+    mending: true
+  ignored_worlds: [spawn]
+  ignored_blocks: [BEDROCK]
+  unbreakable_blocks: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, REINFORCED_DEEPSLATE]
+  # Blocks that the shovel's 3x3 effect will apply to (whitelist).
+  shovel_allowed_blocks:
+    - DIRT
+    - GRASS_BLOCK
+    - COARSE_DIRT
+    - PODZOL
+    - SAND
+    - GRAVEL
+    - SOUL_SAND
+    - MYCELIUM

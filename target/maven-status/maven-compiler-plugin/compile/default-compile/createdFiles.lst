@@ -57,6 +57,7 @@ com\emporium\survival\listener\ReturnOnDeathListener.class
 com\emporium\survival\commands\WarpCommand$1.class
 com\emporium\survival\commands\WarpCommand$TeleportContext.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupHolder.class
+com\emporium\survival\events\AmethystItem.class
 com\emporium\survival\commands\survival\TpaCommand$TpaRequest.class
 com\emporium\survival\commands\premium\milk_rank\CraftCommand.class
 com\emporium\survival\commands\admin\OrbitalStrike.class
@@ -91,7 +92,6 @@ com\emporium\survival\listener\CrateProtectionListener$ConfirmContext.class
 com\emporium\survival\listener\KeyCountdownListener.class
 com\emporium\survival\commands\survival\TpaCommand$3.class
 com\emporium\survival\EmporiumSurvival$4.class
-com\emporium\survival\events\AmethystPickaxe.class
 com\emporium\survival\events\PlayerJoinEvent.class
 com\emporium\survival\commands\survival\TpaCommand.class
 com\emporium\survival\manager\UserSettings.class

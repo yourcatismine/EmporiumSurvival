@@ -3,7 +3,7 @@ package com.emporium.survival.commands.admin.server;
 import com.emporium.survival.EmporiumSurvival;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import com.emporium.survival.events.AmethystPickaxe;
+import com.emporium.survival.events.AmethystItem;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.TabCompleter;
@@ -97,20 +97,24 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
     }
 
     private java.util.List<String> getAvailableItemNames() {
-        return java.util.List.of("pickaxe");
+        return java.util.List.of("pickaxe", "shovel", "axe");
     }
 
     private ItemStack createAmethystItemByName(String name) {
         if (name == null) return null;
         switch (name.toLowerCase()) {
             case "pickaxe":
-                return AmethystPickaxe.createPickaxe();
+                return AmethystItem.createPickaxe();
+            case "shovel":
+                return AmethystItem.createShovel();
+            case "axe":
+                return AmethystItem.createAxe();
             default:
                 return null;
         }
     }
 
-    // Using AmethystPickaxe.createPickaxe() which applies config-driven enchants, lore, and persistent data.
+    // Using AmethystItem.createPickaxe() which applies config-driven enchants, lore, and persistent data.
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
@@ -119,9 +123,8 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2) {
             String partial = args[1] == null ? "" : args[1].toLowerCase();
             List<String> out = new ArrayList<>();
-            // Only suggest the Pickaxe as requested
-            String sug = "Pickaxe";
-            if (sug.toLowerCase().startsWith(partial)) out.add(sug);
+            String[] suggestions = new String[]{"Pickaxe","Shovel","Axe"};
+            for (String sug : suggestions) if (sug.toLowerCase().startsWith(partial)) out.add(sug);
             return out;
         }
         // For first arg (player) suggest online player names

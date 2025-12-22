@@ -94,8 +94,8 @@ public class EmporiumSurvival extends JavaPlugin {
         saveDefaultConfig();
         loadConfigValues();
 
-        // Initialize AmethystPickaxe config/keys
-        try { com.emporium.survival.events.AmethystPickaxe.init(this); } catch (Throwable ignored) {}
+        // Initialize AmethystItem config/keys
+        try { com.emporium.survival.events.AmethystItem.init(this); } catch (Throwable ignored) {}
         // Register amethyst listener
         try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.AmethystListener(), this); } catch (Throwable ignored) {}
 

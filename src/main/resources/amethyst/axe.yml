@@ -1,0 +1,32 @@
+amethyst_axe:
+  material: NETHERITE_AXE
+  name: "&dᴀᴍᴇᴛʜʏѕᴛ ᴀxᴇ"
+  duration_days: 3
+  custom_efficiency: 26
+  breaks_blocks: 0
+  hide_enchants: false
+  vanilla_enchants:
+    efficiency: 5
+    unbreaking: 3
+    mending: true
+  ignored_worlds: [spawn]
+  ignored_blocks: [BEDROCK]
+  unbreakable_blocks: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, REINFORCED_DEEPSLATE]
+  # Blocks that the axe's special effect will apply to (tree-felling whitelist).
+  axe_allowed_blocks:
+    - OAK_LOG
+    - BIRCH_LOG
+    - SPRUCE_LOG
+    - JUNGLE_LOG
+    - ACACIA_LOG
+    - DARK_OAK_LOG
+    - MANGROVE_LOG
+    - CRIMSON_STEM
+    - WARPED_STEM
+    - STRIPPED_OAK_LOG
+    - STRIPPED_BIRCH_LOG
+    - STRIPPED_SPRUCE_LOG
+    - STRIPPED_JUNGLE_LOG
+    - STRIPPED_ACACIA_LOG
+    - STRIPPED_DARK_OAK_LOG
+    - STRIPPED_MANGROVE_LOG
