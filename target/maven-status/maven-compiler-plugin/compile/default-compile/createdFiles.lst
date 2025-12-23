@@ -36,6 +36,7 @@ com\lunarclient\apollo\Apollo.class
 com\spawners\smartspawner\SmartSpawnerPlugin$SmartSpawnerHolder.class
 com\emporium\survival\commands\admin\RestoreCommand.class
 com\emporium\survival\commands\admin\server\SupplyDropAdminCommand.class
+com\emporium\survival\listener\DeathMessageListener$1.class
 com\emporium\survival\commands\survival\NightVisionCommand.class
 com\emporium\survival\EmporiumSurvival.class
 com\emporium\survival\events\AmethystListener.class
@@ -45,6 +46,7 @@ com\emporium\survival\commands\settings\SettingsCommand.class
 com\emporium\survival\placeholder\EmporiumPlaceholders.class
 com\emporium\survival\manager\PlayerData.class
 com\emporium\survival\manager\KitManager.class
+com\emporium\survival\listener\DeathMessageListener.class
 com\emporium\survival\commands\admin\AnnounceCommand.class
 com\emporium\survival\commands\admin\server\AmethystCommand.class
 com\lunarclient\apollo\module\richpresence\RichPresence.class
@@ -92,6 +94,7 @@ com\emporium\survival\listener\CrateProtectionListener$ConfirmContext.class
 com\emporium\survival\listener\KeyCountdownListener.class
 com\emporium\survival\commands\survival\TpaCommand$3.class
 com\emporium\survival\EmporiumSurvival$4.class
+com\emporium\survival\events\AmethystPickaxe.class
 com\emporium\survival\events\PlayerJoinEvent.class
 com\emporium\survival\commands\survival\TpaCommand.class
 com\emporium\survival\manager\UserSettings.class

@@ -249,6 +249,7 @@ store:
         - "&8Click to purchase!"
       enchant: true
       command: "/warp crate"
+
     "12":
       material: TRIPWIRE_HOOK
       name: "&5ᴀᴍᴇᴛʜʏsᴛ ᴋᴇʏ"
@@ -283,3 +284,68 @@ store:
         - "&8Click to claim!"
       enchant: true
       command: "/warp crate"
+
+    death-messages:
+  # --- PLAYER KILLS ---
+  death-message-killbyplayer: "#FF0000 ☠ {player} was slain by {killer}"
+  death-message-arrow-player: "#FF0000 ☠ {player} was shot by {killer}"
+  death-message-trident-player: "#FF0000 ☠ {player} was impaled by {killer}"
+
+  # --- MOBS ---
+  death-message-zombie: "#FF0000 ☠ {player} was eaten by a Zombie"
+  death-message-skeleton: "#FF0000 ☠ {player} was shot by a Skeleton"
+  death-message-creeper: "#FF0000 ☠ {player} was blown up by a Creeper"
+  death-message-spider: "#FF0000 ☠ {player} was slain by a Spider"
+  death-message-enderman: "#FF0000 ☠ {player} was slain by an Enderman"
+  death-message-wither-boss: "#FF0000 ☠ {player} was withered by the Wither"
+  death-message-dragon: "#FF0000 ☠ {player} was obliterated by the Ender Dragon"
+  death-message-killbymob: "#FF0000 ☠ {player} was killed by {mob}"
+  death-message-fireball-ghast: "#FF0000 ☠ {player} was fireballed by a Ghast"
+
+  # --- EXPLOSIONS ---
+  death-message-tnt: "#FF0000 ☠ {player} was blown up by TNT"
+  death-message-block-explosion: "#FF0000 ☠ {player} was blown up"
+  death-message-entity-explosion: "#FF0000 ☠ {player} was blown up by an entity"
+  death-message-fireball: "#FF0000 ☠ {player} was fireballed"
+
+  # --- ENVIRONMENT ---
+  death-message-void: "#FF0000 ☠ {player} fell into the void"
+  death-message-fall: "#FF0000 ☠ {player} fell from a high place"
+  death-message-fly-into-wall: "#FF0000 ☠ {player} experienced kinetic energy (Fell from sky)"
+  death-message-lava: "#FF0000 ☠ {player} tried to swim in lava"
+  death-message-fire: "#FF0000 ☠ {player} went up in flames"
+  death-message-fire-tick: "#FF0000 ☠ {player} burned to death"
+  death-message-suffocation: "#FF0000 ☠ {player} suffocated"
+  death-message-drowning: "#FF0000 ☠ {player} drowned"
+  death-message-starvation: "#FF0000 ☠ {player} starved to death"
+  death-message-cactus: "#FF0000 ☠ {player} was pricked to death"
+  death-message-falling-block: "#FF0000 ☠ {player} was squashed by a falling block"
+  death-message-lightning: "#FF0000 ☠ {player} was struck by lightning"
+  death-message-magma: "#FF0000 ☠ {player} discovered the floor was lava"
+  death-message-hot-floor: "#FF0000 ☠ {player} walked on danger"
+
+  # --- MAGIC / EFFECTS ---
+  death-message-poison: "#FF0000 ☠ {player} was poisoned"
+  death-message-magic: "#FF0000 ☠ {player} was killed by magic"
+  death-message-wither: "#FF0000 ☠ {player} withered away"
+  death-message-thorns: "#FF0000 ☠ {player} was killed trying to hurt someone"
+  death-message-dragon-breath: "#FF0000 ☠ {player} was roasted by dragon breath"
+  death-message-sonic-boom: "#FF0000 ☠ {player} was obliterated by a sonic boom"
+  death-message-freeze: "#FF0000 ☠ {player} froze to death"
+
+  # --- OTHER ---
+  death-message-suicide: "#FF0000 ☠ {player} took their own life"
+  death-message-unknown: "#FF0000 ☠ {player} died mysteriously"
+  death-message-projectile: "#FF0000 ☠ {player} was shot by a projectile"
+  death-message-other: "#FF0000 ☠ {player} died"
+  death-message-cramming: "#FF0000 ☠ {player} was squished too much"
+  death-message-dryout: "#FF0000 ☠ {player} dried out"
+
+  # --- SETTINGS ---
+  broadcast-death-message-near: false
+  near-range: 10
+
+  death-commands:
+    - "say {player} has died!"
+  kill-commands:
+    - "say {killer} has killed {victim}!"
