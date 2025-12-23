@@ -11,6 +11,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -46,6 +47,7 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
 
         // Determine target and item name from args
         Player target = p;
+        OfflinePlayer offTarget = null;
         String itemName = null;
 
         if (args.length == 0) {
@@ -63,17 +65,23 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
         } else {
             // args.length >= 2 -> /amethyst <player> <item>
             Player t = Bukkit.getPlayer(args[0]);
-            if (t == null || !t.isOnline()) {
-                if (p != null) p.sendMessage(ChatColor.RED + "Player not online: " + args[0]);
-                else sender.sendMessage(ChatColor.RED + "Player not online: " + args[0]);
-                return true;
+            // If target is online, set target. If offline, we'll queue below.
+            if (t != null && t.isOnline()) {
+                // permission to give to others
+                if (p != null && !p.hasPermission("emporium.amethyst.others")) {
+                    p.sendMessage(ChatColor.RED + "You do not have permission to give to others.");
+                    return true;
+                }
+                target = t;
+            } else {
+                // target is offline; require permission to give to others
+                if (p != null && !p.hasPermission("emporium.amethyst.others")) {
+                    p.sendMessage(ChatColor.RED + "You do not have permission to give to others.");
+                    return true;
+                }
+                target = null; // ensure we don't give to the command sender
+                offTarget = Bukkit.getOfflinePlayer(args[0]);
             }
-            // permission to give to others
-            if (p != null && !p.hasPermission("emporium.amethyst.others")) {
-                p.sendMessage(ChatColor.RED + "You do not have permission to give to others.");
-                return true;
-            }
-            target = t;
             itemName = args[1].toLowerCase();
         }
 
@@ -85,14 +93,28 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
             else sender.sendMessage(ChatColor.RED + "Unknown amethyst item: " + itemName + "\nAvailable: " + avail);
             return true;
         }
-
-        target.getInventory().addItem(item);
-        String cfgMsg = plugin.getConfig().getString("amethyst_pickaxe.give-message", "&aGave Amethyst Pickaxe to {player}");
-        String msg = cfgMsg.replace("{player}", target.getName());
-        target.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', msg));
-        if (p != null && !target.equals(p)) {
-            p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aGiven " + itemName + " to " + target.getName()));
+        // If we have an online target, give immediately
+        if (target != null && target.isOnline()) {
+            target.getInventory().addItem(item);
+            String cfgMsg = plugin.getConfig().getString("amethyst_pickaxe.give-message", "&aGave Amethyst Pickaxe to {player}");
+            String msg = cfgMsg.replace("{player}", target.getName());
+            target.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', msg));
+            if (p != null && !target.equals(p)) {
+                p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aGiven " + itemName + " to " + target.getName()));
+            }
+            return true;
         }
+
+        // Otherwise, target is offline: queue the item for delivery on next join
+        OfflinePlayer off = offTarget != null ? offTarget : Bukkit.getOfflinePlayer(args[0]);
+        String key = "amethyst_queue." + off.getUniqueId().toString();
+        List<String> queue = new ArrayList<>(plugin.getConfig().getStringList(key));
+        queue.add(itemName);
+        plugin.getConfig().set(key, queue);
+        plugin.saveConfig();
+        String queuedMsg = "&aQueued " + itemName + " for " + args[0] + " (will be delivered on next join).";
+        if (p != null) p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', queuedMsg));
+        else sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', queuedMsg));
         return true;
     }
 

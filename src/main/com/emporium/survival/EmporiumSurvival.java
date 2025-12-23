@@ -286,6 +286,7 @@ public class EmporiumSurvival extends JavaPlugin {
             // Initialize restore manager (handles region save/restore)
             try { restoreManager = new com.emporium.survival.manager.RestoreManager(this); } catch (Throwable ignored) {}
             getServer().getPluginManager().registerEvents(new KeyCountdownListener(this), this);
+            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.PlayerJoinEvent(this), this); } catch (Throwable ignored) {}
             try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.CrateProtectionListener(this), this); } catch (Throwable ignored) {}
             startKeyCountdownTask();
         } catch (Throwable ignored) {}

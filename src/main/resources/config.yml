@@ -13,7 +13,7 @@ settings:
   link-api:
     enabled: true
     bind-address: "0.0.0.0"
-    port: 25379
+    port: 29057
     code-length: 6
     expires-seconds: 60
     max-active-codes: 1024
