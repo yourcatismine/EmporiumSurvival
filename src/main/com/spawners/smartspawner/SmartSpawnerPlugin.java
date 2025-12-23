@@ -520,7 +520,8 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             if (event.getAction() == InventoryAction.PICKUP_ALL || 
                 event.getAction() == InventoryAction.PICKUP_HALF || 
                 event.getAction() == InventoryAction.PICKUP_ONE || 
-                event.getAction() == InventoryAction.PICKUP_SOME) {
+                event.getAction() == InventoryAction.PICKUP_SOME ||
+                event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
                 if (event.getCursor() == null || event.getCursor().getType() == Material.AIR) {
                     event.setCancelled(false); 
                 }

@@ -22,6 +22,8 @@ import com.emporium.survival.manager.PlayerDataManager;
 import com.emporium.survival.manager.PlayerData;
 import com.emporium.survival.listener.KeyCountdownListener;
 import com.emporium.survival.link.LinkService;
+import com.emporium.survival.commands.survival.SpawnCommand;
+import com.emporium.survival.listener.SpawnClickListener;
 // gameplay difficulty manager removed
 
 import java.util.List;
@@ -83,6 +85,8 @@ public class EmporiumSurvival extends JavaPlugin {
     private com.emporium.survival.manager.CrateManager crateManager;
     private com.emporium.survival.manager.RestoreManager restoreManager;
     private com.emporium.survival.commands.admin.OrbitalStrike orbitalStrike;
+    private com.emporium.survival.manager.SpawnManager spawnManager;
+    private com.emporium.survival.manager.TeleportManager teleportManager;
     // One-time queued update book pages (cleared after shown once)
     private volatile java.util.List<String> queuedUpdateBookPages = null;
     // Players who were presented the update book GUI and are expected to edit/sign it
@@ -138,6 +142,10 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("link") != null) {
             getCommand("link").setExecutor(new com.emporium.survival.commands.discord.LinkCommand(this));
         }
+
+        // Initialize spawn manager (persisted spawns)
+        try { spawnManager = new com.emporium.survival.manager.SpawnManager(this); } catch (Throwable ignored) {}
+        try { teleportManager = new com.emporium.survival.manager.TeleportManager(this); } catch (Throwable ignored) {}
 
         // Register chat formatter/listener
         try { new com.emporium.survival.chat.ChatListener(this); } catch (Throwable ignored) {}
@@ -204,6 +212,17 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("warp").setExecutor(wc);
             getCommand("warp").setTabCompleter(wc);
             try { new com.emporium.survival.listener.WarpListener(this, wc); } catch (Throwable ignored) {}
+        }
+
+        if (getCommand("spawn") != null) {
+            SpawnCommand sc = new SpawnCommand(this);
+            getCommand("spawn").setExecutor(sc);
+            getCommand("spawn").setTabCompleter(sc);
+            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.SpawnClickListener(this), this); } catch (Throwable ignored) {}
+        }
+
+        if (getCommand("setspawn") != null) {
+            getCommand("setspawn").setExecutor(new com.emporium.survival.commands.admin.SetSpawnCommand(this));
         }
         // Register TPA commands and GUI listener
         if (getCommand("tpa") != null) {
@@ -367,6 +386,9 @@ public class EmporiumSurvival extends JavaPlugin {
     public PlayerDataManager getPlayerDataManager() { return this.playerDataManager; }
 
     public com.emporium.survival.manager.CrateManager getCrateManager() { return this.crateManager; }
+
+    public com.emporium.survival.manager.SpawnManager getSpawnManager() { return this.spawnManager; }
+    public com.emporium.survival.manager.TeleportManager getTeleportManager() { return this.teleportManager; }
 
     // Normalize configured key names by stripping a trailing " Key" if present.
     public String normalizeKeyName(String s) {

@@ -12,6 +12,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\server\AmethystCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\server\SupplyDropAdminCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\server\UpdateCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\SetSpawnCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\DiscordCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\LinkCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\EmporiumCommand.java
@@ -25,6 +26,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\settings\SettingsCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\StoreCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\NightVisionCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\SpawnCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\TpaCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\WarpCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\EmporiumSurvival.java
@@ -42,6 +44,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\l
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\ReturnOnDeathListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\RTPProtectionListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\SeedAntiCracker.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\SpawnClickListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\StoreClickListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\TpaClickListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\UpdateBookListener.java
@@ -51,6 +54,8 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\m
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\PlayerData.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\PlayerDataManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\RestoreManager.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\SpawnManager.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\TeleportManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\UserSettings.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\WarpManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\placeholder\EmporiumPlaceholders.java
