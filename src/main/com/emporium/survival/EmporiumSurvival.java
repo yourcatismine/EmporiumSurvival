@@ -263,7 +263,13 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("store") != null) {
             getCommand("store").setExecutor(new com.emporium.survival.commands.StoreCommand(this));
         }
+        if (getCommand("advent") != null) {
+            com.emporium.survival.commands.AdventCommand advCmd = new com.emporium.survival.commands.AdventCommand(this);
+            getCommand("advent").setExecutor(advCmd);
+            getCommand("advent").setTabCompleter(advCmd);
+        }
         try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.StoreClickListener(this), this); } catch (Throwable ignored) {}
+        try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.AdventClickListener(this), this); } catch (Throwable ignored) {}
         if (getCommand("echest") != null) {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
         }

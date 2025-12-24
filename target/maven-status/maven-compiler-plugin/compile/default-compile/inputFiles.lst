@@ -12,6 +12,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\server\SupplyDropAdminCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\server\UpdateCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\SetSpawnCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\AdventCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\DiscordCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\LinkCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\EmporiumCommand.java
@@ -37,6 +38,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\e
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\PlayerJoinEvent.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\SupplyDrops.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\link\LinkService.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\AdventClickListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\CrateProtectionListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\DeathMessageListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\KeyCountdownListener.java

@@ -1,0 +1,39 @@
+title: "&8ᴀᴅᴠᴇɴᴛ ᴄᴀʟᴇɴᴅᴀʀ"
+admin-title: "&8ᴀᴅᴠᴇɴᴛ ᴄᴀʟᴇɴᴅᴀʀ"
+filler-material: "BLACK_STAINED_GLASS_PANE"
+save-slot-name: "&aѕᴀᴠᴇ"
+cooldown-hours: 24
+messages:
+  already-claimed:
+    sound: "ENTITY_VILLAGER_NO"
+    lore:
+      - "&cReward already claimed"
+    chat: "&cYou already claimed this gift."
+  countdown-next:
+    sound: "ENTITY_VILLAGER_NO"
+    lore-prefix: "&7{hours} hours {minutes} minutes..."
+    chat-prefix: "&c{hours} hours {minutes} minutes left until you can claim this gift."
+  not-available:
+    sound: "ENTITY_VILLAGER_NO"
+    lore:
+      - "&cUnlock the previous gift first"
+    chat: "&cUnlock the previous gift before claiming this one."
+  to-claim:
+    sound: "ENTITY_FIREWORK_ROCKET_TWINKLE"
+    lore:
+      - "&aClick to claim"
+    chat: "&aYou claimed your gift!"
+
+book:
+  name: "&aʜᴀᴘᴘʏ ʜᴏʟɪᴅᴀʏѕ"
+  lore:
+    - "&fThank you all for"
+    - "&fplaying Milk SMP!"
+    - ""
+    - "&7We wanted to give everyone"
+    - "&7gifts for the holidays"
+
+chest:
+  name: "&aᴘʀᴇѕᴇɴᴛ"
+  lore:
+    - "&7Click to open"

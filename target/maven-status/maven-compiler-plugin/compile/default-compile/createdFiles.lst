@@ -64,10 +64,12 @@ com\emporium\survival\commands\admin\player\InventoryLookUp.class
 com\emporium\survival\listener\ReturnOnDeathListener.class
 com\emporium\survival\commands\WarpCommand$1.class
 com\emporium\survival\commands\WarpCommand$TeleportContext.class
+com\emporium\survival\commands\AdventCommand.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupHolder.class
 com\emporium\survival\events\AmethystItem.class
 com\emporium\survival\commands\survival\TpaCommand$TpaRequest.class
 com\emporium\survival\commands\premium\milk_rank\CraftCommand.class
+com\emporium\survival\listener\AdventClickListener.class
 com\emporium\survival\commands\admin\SetSpawnCommand.class
 com\emporium\survival\commands\admin\OrbitalStrike.class
 com\emporium\survival\commands\admin\AnnounceCommand$1.class
