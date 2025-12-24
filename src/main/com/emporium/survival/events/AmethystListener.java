@@ -19,6 +19,10 @@ public class AmethystListener implements Listener {
         // Decide effect based on held tool type. Only cancel the event when applying a special effect.
         Material t = tool == null ? null : tool.getType();
         Block blk = event.getBlock();
+        // If this is a spawner, don't intercept — allow dedicated spawner plugin to handle drops.
+        try {
+            if (blk != null && blk.getType() == Material.SPAWNER) return;
+        } catch (Throwable ignored) {}
         try {
             if (t != null && t.toString().endsWith("_AXE")) {
                 if (AmethystItem.isAxeAllowed(blk.getType())) {

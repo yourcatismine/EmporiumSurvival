@@ -298,8 +298,12 @@ public class CrateProtectionListener implements Listener {
                         if (have <= 0) { try { p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f); } catch (Throwable ignored) {} reopenMainGui(p, ctx.loc); return; }
                         pd.setKeys(requiredKey, Math.max(0, have - 1));
                     }
-                    ItemStack give = inSlot.clone(); give.setAmount(1);
-                    p.getInventory().addItem(give); p.updateInventory(); pdm.savePlayer(p.getUniqueId());
+                    ItemStack give = inSlot.clone();
+                    int giveAmt = Math.max(1, inSlot.getAmount());
+                    give.setAmount(giveAmt);
+                    p.getInventory().addItem(give);
+                    p.updateInventory();
+                    pdm.savePlayer(p.getUniqueId());
                     try { p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 1.0f, 1.0f); } catch (Throwable ignored) {}
                 } catch (Throwable t) {
                     try { p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f); } catch (Throwable ignored) {}

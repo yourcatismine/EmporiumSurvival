@@ -412,27 +412,38 @@ public final class AmethystPickaxe {
         return expiry == null ? -1L : expiry;
     }
 
-    // Helper: read expiry from ItemMeta, supporting both LONG (legacy) and STRING (preferred)
+    // Helper: read expiry from ItemMeta, supporting both LONG (legacy) and STRING (preferred).
+    // Also tolerate values stored as seconds (legacy) by converting them to milliseconds.
     private static Long readExpiry(ItemMeta meta) {
         if (meta == null) return null;
         try {
             Long l = meta.getPersistentDataContainer().get(EXPIRY_KEY, PersistentDataType.LONG);
-            if (l != null) return l;
+            if (l != null) {
+                if (l < 1_000_000_000_000L) return l * 1000L;
+                return l;
+            }
         } catch (Throwable ignored) {}
         try {
             String s = meta.getPersistentDataContainer().get(EXPIRY_KEY, PersistentDataType.STRING);
             if (s != null) {
-                try { return Long.parseLong(s); } catch (NumberFormatException ignored) {}
+                try {
+                    long parsed = Long.parseLong(s);
+                    if (parsed < 1_000_000_000_000L) return parsed * 1000L;
+                    return parsed;
+                } catch (NumberFormatException ignored) {}
             }
         } catch (Throwable ignored) {}
         return null;
     }
 
-    // Helper: write expiry into ItemMeta using STRING form (robust)
+    // Helper: write expiry into ItemMeta using both STRING and LONG forms to be robust across versions.
     private static void writeExpiry(ItemMeta meta, long expiry) {
         if (meta == null) return;
         try {
             meta.getPersistentDataContainer().set(EXPIRY_KEY, PersistentDataType.STRING, Long.toString(expiry));
+        } catch (Throwable ignored) {}
+        try {
+            meta.getPersistentDataContainer().set(EXPIRY_KEY, PersistentDataType.LONG, expiry);
         } catch (Throwable ignored) {}
     }
 

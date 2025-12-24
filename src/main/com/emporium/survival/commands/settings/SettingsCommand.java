@@ -270,7 +270,9 @@ public class SettingsCommand implements CommandExecutor, Listener {
     }
 
     @EventHandler
-    public void onInventoryClickToggle(InventoryClickEvent evt, Player p) {}
+    public void onInventoryClickToggle(InventoryClickEvent evt) {
+        // No-op handler placeholder (signature must accept only the event)
+    }
 
     @EventHandler
     public void onInventoryClickFull(InventoryClickEvent evt) {

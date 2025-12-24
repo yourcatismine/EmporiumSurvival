@@ -92,12 +92,15 @@ public class CrateManager {
                 for (String locKey : new ArrayList<>(cfg.getConfigurationSection("placed").getKeys(false))) {
                     String crate = cfg.getString("placed." + locKey + ".crate", "");
                     if (crate == null) continue;
-                    // match by stored crate key or display name
-                    String crateLower = crate.toLowerCase();
+                    String crateLower = crate.toLowerCase().trim();
                     String displayName = cfg.getString("crates." + key + ".name", "");
-                    boolean match = crateLower.equalsIgnoreCase(key) || (!displayName.isEmpty() && crateLower.equalsIgnoreCase(displayName.toLowerCase()));
+                    String displayLower = displayName == null ? "" : displayName.toLowerCase().trim();
+                    // match by stored crate key, provided name, or display name
+                    boolean match = crateLower.equalsIgnoreCase(key)
+                            || crateLower.equalsIgnoreCase(name.toLowerCase().trim())
+                            || (!displayLower.isEmpty() && crateLower.equalsIgnoreCase(displayLower));
                     if (match) {
-                        // attempt to parse locKey format world.x.y.z
+                        // attempt to parse locKey format world.x.y.z and remove the block if present
                         try {
                             String[] parts = locKey.split("\\.");
                             if (parts.length >= 4) {
@@ -111,8 +114,11 @@ public class CrateManager {
                                     try { b.setType(org.bukkit.Material.AIR); } catch (Throwable ignored) {}
                                 }
                             }
-                        } catch (Throwable ignored) {}
+                        } catch (Throwable ignored) {
+                            // if parsing failed, still attempt a best-effort removal by clearing the placed entry
+                        }
                         cfg.set("placed." + locKey, null);
+                        try { plugin.getLogger().info("Removed placed crate record: " + locKey + " for crate " + crate); } catch (Throwable ignored) {}
                     }
                 }
             }
@@ -235,7 +241,28 @@ public class CrateManager {
     public boolean isPlacedCrate(Location loc) {
         if (loc == null) return false;
         String locKey = locKey(loc);
-        return cfg.contains("placed." + locKey + ".crate");
+        String path = "placed." + locKey + ".crate";
+        if (!cfg.contains(path)) return false;
+        // If the crate referenced by the placed record no longer exists, clean it up and return false
+        try {
+            String crateRef = cfg.getString(path, null);
+            if (crateRef == null) {
+                cfg.set("placed." + locKey, null);
+                save();
+                return false;
+            }
+            String resolved = resolveCrateKey(crateRef);
+            if (resolved == null || !crateExists(resolved)) {
+                // no matching crate definition - remove stale placed record
+                cfg.set("placed." + locKey, null);
+                save();
+                try { plugin.getLogger().info("Removed stale placed crate entry: " + locKey + " -> " + crateRef); } catch (Throwable ignored) {}
+                return false;
+            }
+        } catch (Throwable ignored) {
+            return false;
+        }
+        return true;
     }
 
     public PlacedCrate getPlacedCrate(Location loc) {
@@ -243,6 +270,14 @@ public class CrateManager {
         String locKey = locKey(loc);
         if (!cfg.contains("placed." + locKey + ".crate")) return null;
         String crate = cfg.getString("placed." + locKey + ".crate");
+        // If crate definition was removed, clean up the placed entry and return null
+        String resolved = resolveCrateKey(crate);
+        if (resolved == null || !crateExists(resolved)) {
+            cfg.set("placed." + locKey, null);
+            save();
+            try { plugin.getLogger().info("Removed stale placed crate entry during lookup: " + locKey + " -> " + crate); } catch (Throwable ignored) {}
+            return null;
+        }
         String owner = cfg.getString("placed." + locKey + ".owner", null);
         String req = cfg.getString("placed." + locKey + ".requiredKey", null);
         UUID ownerUuid = null;
