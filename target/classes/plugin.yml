@@ -117,7 +117,7 @@ commands:
   itemname:
     description: Set the held item's name or lore
     usage: /itemname set <name|lore> <text>
-    permission: emporium.admin.itemname
+    permission: emporium.premium.itemname
     permission-message: "You do not have permission"
   regrestore:
     description: Restore a WorldEdit/FAWE region periodically

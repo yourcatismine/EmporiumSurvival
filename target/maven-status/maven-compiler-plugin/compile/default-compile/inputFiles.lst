@@ -2,7 +2,6 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\chat\ChatListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\AnnounceCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\CrateCommand.java
-C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\ItemNameCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\KeyCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\OrbitalStrike.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\player\EnderChestLookUp.java
@@ -23,6 +22,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\premium\milk_rank\AnvilCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\premium\milk_rank\BottleXpStore.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\premium\milk_rank\CraftCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\premium\milk_rank\ItemNameCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\settings\SettingsCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\StoreCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\NightVisionCommand.java

@@ -1,4 +1,4 @@
-package com.emporium.survival.commands.admin;
+package com.emporium.survival.commands.premium.milk_rank;
 
 import com.emporium.survival.EmporiumSurvival;
 import net.md_5.bungee.api.ChatColor;
@@ -25,7 +25,7 @@ public class ItemNameCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission("emporium.admin.itemname")) {
+        if (!sender.hasPermission("emporium.premium.itemname")) {
             sender.sendMessage("You do not have permission to do that.");
             return true;
         }

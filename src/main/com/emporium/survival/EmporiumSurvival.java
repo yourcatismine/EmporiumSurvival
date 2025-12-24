@@ -203,7 +203,7 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("crate").setTabCompleter(cc);
         }
         if (getCommand("itemname") != null) {
-            com.emporium.survival.commands.admin.ItemNameCommand inc = new com.emporium.survival.commands.admin.ItemNameCommand(this);
+            com.emporium.survival.commands.premium.milk_rank.ItemNameCommand inc = new com.emporium.survival.commands.premium.milk_rank.ItemNameCommand(this);
             getCommand("itemname").setExecutor(inc);
             getCommand("itemname").setTabCompleter(inc);
         }

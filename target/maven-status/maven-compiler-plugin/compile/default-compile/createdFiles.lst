@@ -17,7 +17,6 @@ com\emporium\survival\listener\UpdateBookListener.class
 com\emporium\survival\commands\premium\milk_rank\BottleXpStore.class
 com\emporium\survival\listener\SpawnClickListener.class
 com\emporium\survival\manager\CrateManager.class
-com\emporium\survival\commands\admin\ItemNameCommand.class
 com\emporium\survival\commands\survival\SpawnCommand.class
 com\emporium\survival\manager\SpawnManager.class
 com\emporium\survival\listener\TpaClickListener.class
@@ -29,6 +28,7 @@ com\emporium\survival\link\LinkService$GenerateHandler.class
 com\emporium\survival\commands\discord\DiscordCommand.class
 com\emporium\survival\events\SupplyDrops.class
 com\lunarclient\apollo\Apollo$ModuleManager.class
+com\emporium\survival\commands\premium\milk_rank\ItemNameCommand.class
 com\emporium\survival\manager\TeleportManager.class
 com\emporium\survival\events\SupplyDrops$1.class
 com\lunarclient\apollo\module\richpresence\ServerRichPresence.class

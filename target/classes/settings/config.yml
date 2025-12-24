@@ -42,4 +42,13 @@ settings:
     notify-disabled: ""
     sound-on: "minecraft:block.note_block.bell"
     sound-off: "minecraft:block.note_block.bell"
-
+  hidetab:
+    slot: 9
+    name: "&aʜɪᴅᴇ ᴛᴀʙ"
+    item: "ITEM_FRAME"
+    lore: "&fCurrently: {status}"
+    # silent by default
+    notify-enabled: ""
+    notify-disabled: ""
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bell"
