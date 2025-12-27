@@ -19,7 +19,6 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\ReloadCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\RestoreCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\server\AmethystCommand.java
-C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\server\SupplyDropAdminCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\server\UpdateCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\SetSpawnCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\AdventCommand.java
@@ -44,11 +43,6 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\EmporiumSurvival.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystItem.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystListener.java
-C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystPickaxe.java
-C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystPlayerPauseListener.java
-C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\ClientStatusHandler.java
-C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\PlayerJoinEvent.java
-C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\SupplyDrops.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\link\LinkService.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\AdventClickListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\CombatListener.java

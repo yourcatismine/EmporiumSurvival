@@ -286,10 +286,16 @@ public final class AmethystItem {
     // can intercept and manage drops/stacks. Respects cancellation and dropItems flag.
     private static void safeBreak(Block target, Player player) {
         if (target == null || player == null) return;
+        String key = locationKey(target);
+        processingBlocks.add(key);
         org.bukkit.event.block.BlockBreakEvent ev = new org.bukkit.event.block.BlockBreakEvent(target, player);
         try {
             org.bukkit.Bukkit.getPluginManager().callEvent(ev);
         } catch (Throwable ignored) {}
+        finally {
+            // ensure we always remove the processing marker after event dispatch
+            processingBlocks.remove(key);
+        }
         if (ev.isCancelled()) return;
         try {
             if (!ev.isDropItems()) {
@@ -303,6 +309,19 @@ public final class AmethystItem {
                 }
             }
         } catch (Throwable ignored) {}
+    }
+
+    private static final java.util.Set<String> processingBlocks = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static String locationKey(Block b) {
+        if (b == null) return "";
+        org.bukkit.Location l = b.getLocation();
+        return l.getWorld().getName() + ":" + l.getBlockX() + ":" + l.getBlockY() + ":" + l.getBlockZ();
+    }
+
+    public static boolean isProcessing(Block b) {
+        if (b == null) return false;
+        return processingBlocks.contains(locationKey(b));
     }
 
     // Track player logout times so we can "pause" item timers while player is offline

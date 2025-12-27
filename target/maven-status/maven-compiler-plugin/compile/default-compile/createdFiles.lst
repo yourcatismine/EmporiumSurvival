@@ -30,7 +30,6 @@ com\antixray\PlatformCompatibility$FoliaTaskWrapper.class
 com\emporium\survival\manager\TeleportManager$1.class
 com\emporium\survival\link\LinkService$GenerateHandler.class
 com\emporium\survival\commands\discord\DiscordCommand.class
-com\emporium\survival\events\SupplyDrops.class
 com\antixray\EmporiumAntiXPlugin.class
 com\lunarclient\apollo\Apollo$ModuleManager.class
 com\antixray\EntityHider.class
@@ -38,7 +37,6 @@ com\antixray\FoliaOptimizer.class
 com\emporium\survival\listener\CommandHideListener.class
 com\emporium\survival\commands\premium\milk_rank\ItemNameCommand.class
 com\emporium\survival\manager\TeleportManager.class
-com\emporium\survival\events\SupplyDrops$1.class
 com\lunarclient\apollo\module\richpresence\ServerRichPresence.class
 com\emporium\survival\EmporiumSurvival$7.class
 com\lunarclient\apollo\module\richpresence\RichPresenceModule.class
@@ -49,7 +47,6 @@ com\emporium\survival\manager\CrateManager$PlacedCrate.class
 com\lunarclient\apollo\Apollo.class
 com\spawners\smartspawner\SmartSpawnerPlugin$SmartSpawnerHolder.class
 com\emporium\survival\commands\admin\RestoreCommand.class
-com\emporium\survival\commands\admin\server\SupplyDropAdminCommand.class
 com\emporium\survival\listener\DeathMessageListener$1.class
 com\emporium\survival\listener\DuelMovementListener.class
 com\emporium\survival\commands\survival\NightVisionCommand.class
@@ -58,7 +55,6 @@ com\emporium\survival\events\AmethystListener.class
 com\antixray\EntityPacketListener.class
 com\antixray\PaperOptimizer.class
 com\emporium\survival\commands\premium\milk_rank\AnvilCommand.class
-com\emporium\survival\events\SupplyDrops$2.class
 com\emporium\survival\commands\settings\SettingsCommand.class
 com\emporium\survival\placeholder\EmporiumPlaceholders.class
 com\emporium\survival\manager\PlayerData.class
@@ -91,7 +87,6 @@ com\emporium\survival\commands\admin\SetSpawnCommand.class
 com\emporium\survival\commands\admin\OrbitalStrike.class
 com\emporium\survival\listener\CombatListener.class
 com\emporium\survival\commands\admin\AnnounceCommand$1.class
-com\emporium\survival\commands\admin\server\SupplyDropAdminCommand$SupplyHolder.class
 com\emporium\survival\manager\TeleportManager$TeleportContext.class
 com\emporium\survival\manager\WarpManager.class
 com\emporium\survival\commands\discord\LinkCommand.class
@@ -100,18 +95,15 @@ com\emporium\survival\commands\survival\TpaCommand$1.class
 com\lunarclient\apollo\module\richpresence\RichPresence$Builder.class
 com\emporium\survival\EmporiumSurvival$6.class
 com\emporium\survival\commands\DuelCommand$4.class
-com\emporium\survival\commands\admin\server\SupplyDropAdminCommand$MenuType.class
 com\emporium\survival\link\LinkService.class
 com\emporium\survival\commands\admin\KeyCommand.class
 com\emporium\survival\manager\RestoreManager$1.class
 com\antixray\AntiXrayUtils.class
 com\emporium\survival\EmporiumSurvival$3.class
 com\emporium\survival\commands\premium\milk_plus_rank\HideNameCommand.class
-com\emporium\survival\events\ClientStatusHandler.class
 com\emporium\survival\EmporiumSurvival$7$1.class
 com\emporium\survival\commands\DuelCommand$1.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand.class
-com\emporium\survival\events\AmethystPlayerPauseListener.class
 com\emporium\survival\commands\survival\TpaCommand$2.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupType.class
 com\emporium\survival\commands\admin\server\UpdateCommand.class
@@ -129,8 +121,6 @@ com\emporium\survival\listener\CrateProtectionListener$ConfirmContext.class
 com\emporium\survival\listener\KeyCountdownListener.class
 com\emporium\survival\commands\survival\TpaCommand$3.class
 com\emporium\survival\EmporiumSurvival$4.class
-com\emporium\survival\events\AmethystPickaxe.class
-com\emporium\survival\events\PlayerJoinEvent.class
 com\emporium\survival\commands\survival\TpaCommand.class
 com\emporium\survival\manager\UserSettings.class
 com\emporium\survival\placeholder\PAPIHook.class

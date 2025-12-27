@@ -11,9 +11,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.plugin.PluginManager;
 
-import com.emporium.survival.events.SupplyDrops;
 import com.emporium.survival.commands.admin.ReloadCommand;
-import com.emporium.survival.commands.admin.server.SupplyDropAdminCommand;
 
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
@@ -79,7 +77,6 @@ public class EmporiumSurvival extends JavaPlugin {
     private long maceExpiryRemainingSeconds = 0L;
 
     // Timed events
-    private SupplyDrops supplyDrops;
     private PlayerDataManager playerDataManager;
     private org.bukkit.scheduler.BukkitRunnable keyCountdownTask;
     private com.emporium.survival.manager.CrateManager crateManager;
@@ -100,11 +97,9 @@ public class EmporiumSurvival extends JavaPlugin {
         saveDefaultConfig();
         loadConfigValues();
 
-        // Initialize AmethystItem config/keys
+        // Initialize AmethystItem (restored)
         try { com.emporium.survival.events.AmethystItem.init(this); } catch (Throwable ignored) {}
-        // Register amethyst listener
-        try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.AmethystListener(), this); } catch (Throwable ignored) {}
-        try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.AmethystPlayerPauseListener(), this); } catch (Throwable ignored) {}
+        try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.AmethystListener(this), this); } catch (Throwable ignored) {}
 
         // Register MessageHider to hide join/quit messages and disable advancements
         try {
@@ -187,9 +182,7 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("emporiumsurvival").setExecutor(empCmd);
             getCommand("emporiumsurvival").setTabCompleter(empCmd);
         }
-        if (getCommand("supplydrop") != null) {
-            getCommand("supplydrop").setExecutor(new SupplyDropAdminCommand(this, supplyDrops));
-        }
+        // Supply drop command removed
         if (getCommand("invlookup") != null) {
             getCommand("invlookup").setExecutor(new com.emporium.survival.commands.admin.player.InventoryLookUp(this));
         }
@@ -328,7 +321,6 @@ public class EmporiumSurvival extends JavaPlugin {
             // Initialize restore manager (handles region save/restore)
             try { restoreManager = new com.emporium.survival.manager.RestoreManager(this); } catch (Throwable ignored) {}
             getServer().getPluginManager().registerEvents(new KeyCountdownListener(this), this);
-            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.PlayerJoinEvent(this), this); } catch (Throwable ignored) {}
             try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.CrateProtectionListener(this), this); } catch (Throwable ignored) {}
             startKeyCountdownTask();
         } catch (Throwable ignored) {}
@@ -358,16 +350,12 @@ public class EmporiumSurvival extends JavaPlugin {
         try { if (keyCountdownTask != null) keyCountdownTask.cancel(); } catch (Throwable ignored) {}
         try { if (orbitalStrike != null) orbitalStrike.disable(); } catch (Throwable ignored) {}
         try { if (antiX != null) antiX.onDisable(); } catch (Throwable ignored) {}
+        try { com.emporium.survival.events.AmethystItem.shutdown(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
     }
 
     private void initTimedEvents() {
-        // Ensure default event configs exist
-        // apocalypse event removed; do not save its resource
-        saveResource("events/supply_drops.yml", false);
-
-        supplyDrops = new SupplyDrops(this);
-        supplyDrops.start();
+        // Events removed; nothing to initialize
     }
 
     // Reload all configs and restart timed events
@@ -379,10 +367,7 @@ public class EmporiumSurvival extends JavaPlugin {
         try { if (orbitalStrike != null) orbitalStrike.reloadConfigFile(); } catch (Throwable ignored) {}
 
         // LagClear removed: no reload/start behavior
-
-        if (supplyDrops != null) supplyDrops.shutdown();
-
-        // Restart timed events to pick up new configs
+        // Restart timed events to pick up new configs (no-op)
         initTimedEvents();
 
         // Restart key countdown task so updated minutes/seconds are used
@@ -396,7 +381,7 @@ public class EmporiumSurvival extends JavaPlugin {
     }
 
     private void shutdownTimedEvents() {
-        if (supplyDrops != null) supplyDrops.shutdown();
+        // Events removed; nothing to shut down
     }
 
     private void loadConfigValues() {
