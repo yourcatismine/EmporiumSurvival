@@ -146,18 +146,12 @@ public final class AmethystPickaxe {
                 try {
                     // capture center location for particle effect
                     org.bukkit.Location spawnLoc = target.getLocation().add(0.5, 0.5, 0.5);
-                    target.breakNaturally(player.getInventory().getItemInMainHand());
+                    safeBreak(target, player);
                     // spawn dragon breath particle at broken block
                     try {
                         player.getWorld().spawnParticle(Particle.DRAGON_BREATH, spawnLoc, 8, 0.2, 0.2, 0.2, 0.02);
                     } catch (Throwable ignored) {}
-                } catch (NoSuchMethodError e) {
-                    target.breakNaturally();
-                    try {
-                        org.bukkit.Location spawnLoc = target.getLocation().add(0.5, 0.5, 0.5);
-                        player.getWorld().spawnParticle(Particle.DRAGON_BREATH, spawnLoc, 8, 0.2, 0.2, 0.2, 0.02);
-                    } catch (Throwable ignored) {}
-                }
+                } catch (Throwable ignored) {}
 
                 // Damage the held tool for each broken block. Prefer ItemStack.damage (accounts for enchantments), fallback to Damageable meta.
                 try {
@@ -201,6 +195,28 @@ public final class AmethystPickaxe {
     private static boolean isIgnoredMaterial(Material m) {
         if (m == null) return true;
         return ignoredMaterials.contains(m);
+    }
+
+    // Safely break a block while firing a BlockBreakEvent so other plugins (eg. SmartSpawner)
+    // can intercept and manage drops/stacks. Respects cancellation and dropItems flag.
+    private static void safeBreak(Block target, Player player) {
+        if (target == null || player == null) return;
+        org.bukkit.event.block.BlockBreakEvent ev = new org.bukkit.event.block.BlockBreakEvent(target, player);
+        try {
+            org.bukkit.Bukkit.getPluginManager().callEvent(ev);
+        } catch (Throwable ignored) {}
+        if (ev.isCancelled()) return;
+        try {
+            if (!ev.isDropItems()) {
+                target.setType(org.bukkit.Material.AIR);
+            } else {
+                try {
+                    target.breakNaturally(player.getInventory().getItemInMainHand());
+                } catch (NoSuchMethodError e) {
+                    target.breakNaturally();
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     public static ItemStack createPickaxe() {

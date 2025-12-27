@@ -1,0 +1,102 @@
+settings:
+  language: "en"
+
+  debug-mode: false
+
+  # Refresh cooldown in seconds to prevent lag from rapid Y-level changes
+  # Higher values = less lag but slower updates
+  # Lower values = faster updates but potential lag
+  refresh-cooldown-seconds: 3
+
+# ========================================
+# WORLD CONFIGURATION
+# ========================================
+worlds:
+  # List of worlds where anti-xray is active
+  # Add world names exactly as they appear in your server folder
+  whitelist:
+    - "world"
+
+# ========================================
+# ANTI-XRAY SETTINGS
+# ========================================
+antixray:
+  protection-y-level: 31.0
+  hide-below-y: 16
+
+  # Transition zone settings
+  transition:
+    # Enable smooth transition between hidden and visible states
+    smooth-transition: true
+
+    # Transition zone size (blocks above hide-below-y where effect gradually reduces)
+    transition-zone-size: 5
+
+performance:
+  # Maximum chunks to process per tick (automatically adjusted per platform)
+  max-chunks-per-tick: 50
+
+  # Maximum entities to process per tick
+  max-entities-per-tick: 100
+
+  # Instant protection settings - load large area immediately
+  instant-protection:
+    enabled: true
+    # Load this many chunks radius instantly when player approaches Y16
+    instant-load-radius: 15
+    # Pre-load protection when player is this many blocks above Y16
+    pre-load-distance: 10
+    # Force immediate chunk refresh (prevents seeing bases)
+    force-immediate-refresh: true
+
+  # Limit the anti-xray effect to a small area around the player
+  limited-area:
+    enabled: false
+    # The radius in chunks around the player to apply the effect
+    chunk-radius: 3
+    # Only apply when the player is nearby
+    apply-only-near-player: true
+
+  # Block replacement settings
+  replacement:
+    # The block type used to replace hidden ores (e.g., "air", "deepslate", "stone")
+    block-type: "air"
+
+  # Entity hiding settings
+  entities:
+    # Hide all entities in hidden areas (true = hide, false = show)
+    hide-entities: true
+
+  # Complete underground protection
+  underground-protection:
+    # Hide everything below Y16 when player is ABOVE Y16
+    # When player reaches Y16 or below: Show everything normally
+    # This includes: blocks, entities, chests, etc.
+    enabled: true
+
+advanced:
+  # Packet processing to hide blocks more effectively
+  packet-processing:
+    modify-chunk-data: true
+    modify-block-changes: true
+    modify-multi-block-changes: true
+
+  # How to handle player teleports
+  teleport-handling:
+    delay-ticks: 1
+    manage-teleport-states: true
+
+# ========================================
+# COMPATIBILITY SETTINGS
+# ========================================
+compatibility:
+  # Enable compatibility with other anti-xray plugins
+  other-antixray-plugins: false
+
+  # Enable compatibility with world management plugins
+  world-management-plugins: true
+
+  # Enable compatibility with permission plugins
+  permission-plugins: true
+
+config-version: 1

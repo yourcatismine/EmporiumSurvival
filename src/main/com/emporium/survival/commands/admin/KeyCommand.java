@@ -87,8 +87,38 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable.");
                 return true;
             }
-
             long defaultSeconds = plugin.getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + plugin.getConfig().getLong("settings.keys-countdown.seconds", 0);
+
+            // If playerName is '*', apply to all online players
+            if ("*".equals(playerName)) {
+                java.util.Collection<? extends Player> online = Bukkit.getOnlinePlayers();
+                if (online.isEmpty()) {
+                    sender.sendMessage(ChatColor.RED + "No online players to apply to.");
+                    return true;
+                }
+                int count = 0;
+                for (Player onlineP : online) {
+                    PlayerData pd = mgr.getOrCreate(onlineP.getUniqueId(), onlineP.getName(), defaultSeconds);
+                    for (int i = 0; i < amount; i++) pd.addKey(matched);
+                    mgr.savePlayer(onlineP.getUniqueId());
+                    try {
+                        String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
+                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", onlineP.getName());
+                        onlineP.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                    } catch (Throwable ignored) { }
+                    try {
+                        String soundCfg = plugin.getConfig().getString("settings.keys-countdown.sounds.give", "minecraft:block.note_block.chime");
+                        String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
+                        enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
+                        try { org.bukkit.Sound s = org.bukkit.Sound.valueOf(enumName); onlineP.playSound(onlineP.getLocation(), s, 1.0f, 1.0f); }
+                        catch (Throwable t) { try { org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO"); onlineP.playSound(onlineP.getLocation(), s2, 1.0f, 1.0f); } catch (Throwable ignored2) {} }
+                    } catch (Throwable ignored) {}
+                    count++;
+                }
+                sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aGave " + amount + "x " + matched + " to " + count + " players."));
+                return true;
+            }
+
             PlayerData pd = mgr.getOrCreate(off.getUniqueId(), displayName, defaultSeconds);
             // add amount keys
             for (int i = 0; i < amount; i++) pd.addKey(matched);
@@ -197,6 +227,19 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             PlayerDataManager mgr = plugin.getPlayerDataManager();
             if (mgr == null) { sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable."); return true; }
             long defaultSeconds = plugin.getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + plugin.getConfig().getLong("settings.keys-countdown.seconds", 0);
+            // support '*' for all online players
+            if ("*".equals(playerName)) {
+                java.util.Collection<? extends Player> online = Bukkit.getOnlinePlayers();
+                if (online.isEmpty()) { sender.sendMessage(ChatColor.RED + "No online players to apply to."); return true; }
+                for (Player op : online) {
+                    PlayerData pd = mgr.getOrCreate(op.getUniqueId(), op.getName(), defaultSeconds);
+                    pd.setKeys(matched, amount);
+                    mgr.savePlayer(op.getUniqueId());
+                }
+                sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aSet " + matched + " keys to " + amount + " for " + online.size() + " players."));
+                return true;
+            }
+
             PlayerData pd = mgr.getOrCreate(off.getUniqueId(), displayName, defaultSeconds);
             pd.setKeys(matched, amount);
             mgr.savePlayer(off.getUniqueId());
@@ -285,6 +328,21 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             PlayerDataManager mgr = plugin.getPlayerDataManager();
             if (mgr == null) { sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable."); return true; }
             long defaultSeconds = plugin.getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + plugin.getConfig().getLong("settings.keys-countdown.seconds", 0);
+            // support '*' for all online players
+            if ("*".equals(playerName)) {
+                java.util.Collection<? extends Player> online = Bukkit.getOnlinePlayers();
+                if (online.isEmpty()) { sender.sendMessage(ChatColor.RED + "No online players to apply to."); return true; }
+                for (Player op : online) {
+                    PlayerData pd = mgr.getOrCreate(op.getUniqueId(), op.getName(), defaultSeconds);
+                    int before = pd.getKeys(matched);
+                    int after = Math.max(0, before - amount);
+                    pd.setKeys(matched, after);
+                    mgr.savePlayer(op.getUniqueId());
+                }
+                sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aRemoved " + amount + "x " + matched + " from " + online.size() + " players."));
+                return true;
+            }
+
             PlayerData pd = mgr.getOrCreate(off.getUniqueId(), displayName, defaultSeconds);
             int before = pd.getKeys(matched);
             int after = Math.max(0, before - amount);
@@ -348,6 +406,7 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
         }
         if (args.length == 2) {
             List<String> names = new ArrayList<>();
+            names.add("*");
             for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
             return names;
         }

@@ -191,11 +191,9 @@ public final class AmethystItem {
                 brokeAny = true;
                 try {
                     org.bukkit.Location spawnLoc = target.getLocation().add(0.5, 0.5, 0.5);
-                    target.breakNaturally(player.getInventory().getItemInMainHand());
+                    safeBreak(target, player);
                     try { player.getWorld().spawnParticle(Particle.DRAGON_BREATH, spawnLoc, 8, 0.2, 0.2, 0.2, 0.02); } catch (Throwable ignored) {}
-                } catch (NoSuchMethodError e) {
-                    target.breakNaturally();
-                }
+                } catch (Throwable ignored) {}
 
                 try {
                     ItemStack tool = player.getInventory().getItemInMainHand();
@@ -254,7 +252,7 @@ public final class AmethystItem {
         for (Block b : toBreak) {
             try {
                 org.bukkit.Location spawnLoc = b.getLocation().add(0.5, 0.5, 0.5);
-                b.breakNaturally(player.getInventory().getItemInMainHand());
+                safeBreak(b, player);
                 try { player.getWorld().spawnParticle(Particle.DRAGON_BREATH, spawnLoc, 6, 0.2, 0.2, 0.2, 0.02); } catch (Throwable ignored) {}
                 brokeAny = true;
             } catch (Throwable ignored) {}
@@ -282,6 +280,29 @@ public final class AmethystItem {
     private static boolean isIgnoredMaterial(Material m) {
         if (m == null) return true;
         return ignoredMaterials.contains(m);
+    }
+
+    // Safely break a block while firing a BlockBreakEvent so other plugins (eg. SmartSpawner)
+    // can intercept and manage drops/stacks. Respects cancellation and dropItems flag.
+    private static void safeBreak(Block target, Player player) {
+        if (target == null || player == null) return;
+        org.bukkit.event.block.BlockBreakEvent ev = new org.bukkit.event.block.BlockBreakEvent(target, player);
+        try {
+            org.bukkit.Bukkit.getPluginManager().callEvent(ev);
+        } catch (Throwable ignored) {}
+        if (ev.isCancelled()) return;
+        try {
+            if (!ev.isDropItems()) {
+                // Other plugin already handled drops; just remove the block
+                target.setType(org.bukkit.Material.AIR);
+            } else {
+                try {
+                    target.breakNaturally(player.getInventory().getItemInMainHand());
+                } catch (NoSuchMethodError e) {
+                    target.breakNaturally();
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     // Track player logout times so we can "pause" item timers while player is offline

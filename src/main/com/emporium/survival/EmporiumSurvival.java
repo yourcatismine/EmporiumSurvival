@@ -87,6 +87,7 @@ public class EmporiumSurvival extends JavaPlugin {
     private com.emporium.survival.manager.RestoreManager restoreManager;
     private com.emporium.survival.commands.admin.OrbitalStrike orbitalStrike;
     private com.emporium.survival.manager.SpawnManager spawnManager;
+    private com.antixray.EmporiumAntiXPlugin antiX;
     private com.emporium.survival.manager.TeleportManager teleportManager;
     // One-time queued update book pages (cleared after shown once)
     private volatile java.util.List<String> queuedUpdateBookPages = null;
@@ -162,6 +163,24 @@ public class EmporiumSurvival extends JavaPlugin {
 
         // Start timed events (Apocalypse, Supply Drops, Mine Event)
         initTimedEvents();
+
+            // Initialize integrated Anti-XRay manager
+            try {
+                antiX = new com.antixray.EmporiumAntiXPlugin(this);
+                antiX.onLoad();
+                antiX.onEnable();
+                // Ensure command is registered on the host plugin command map
+                try {
+                    if (getCommand("antixray") != null) {
+                        getCommand("antixray").setExecutor(antiX);
+                        getCommand("antixray").setTabCompleter(antiX);
+                    }
+                } catch (Throwable t) {
+                    getLogger().warning("Failed to register antixray command on host: " + t.getMessage());
+                }
+            } catch (Throwable t) {
+                getLogger().warning("Failed to initialize Anti-XRay manager: " + t.getMessage());
+            }
 
         if (getCommand("emporiumsurvival") != null) {
             com.emporium.survival.commands.EmporiumCommand empCmd = new com.emporium.survival.commands.EmporiumCommand(this);
@@ -338,6 +357,7 @@ public class EmporiumSurvival extends JavaPlugin {
         try { if (playerDataManager != null) playerDataManager.saveAll(); } catch (Throwable ignored) {}
         try { if (keyCountdownTask != null) keyCountdownTask.cancel(); } catch (Throwable ignored) {}
         try { if (orbitalStrike != null) orbitalStrike.disable(); } catch (Throwable ignored) {}
+        try { if (antiX != null) antiX.onDisable(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
     }
 

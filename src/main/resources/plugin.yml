@@ -2,7 +2,7 @@ name: EmporiumSurvival
 version: 1.0.0
 main: com.emporium.survival.EmporiumSurvival
 api-version: 1.21
-authors: [h2ph]
+authors: [emporium]
 description: Stacks ground items within a configurable radius globally.
 softdepend:
   - PlaceholderAPI
@@ -19,6 +19,9 @@ permissions:
     default: true
   emporium.admin.warp:
     description: Allow admin to create and manage warps with /warp create
+    default: op
+  antixray.admin:
+    description: Admin permission for anti-xray commands
     default: op
 commands:
   link:
@@ -184,4 +187,9 @@ commands:
     description: Spawner admin give command
     usage: /spawner give <player> <spawner> <amount>
     permission: emporium.admin.spawner
+    permission-message: "You do not have permission"
+  antixray:
+    description: Anti-XRay main command
+    usage: /antixray reload
+    permission: antixray.admin
     permission-message: "You do not have permission"

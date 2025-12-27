@@ -49,6 +49,7 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
         Player target = p;
         OfflinePlayer offTarget = null;
         String itemName = null;
+        boolean giveToAll = false;
 
         if (args.length == 0) {
             String avail = String.join(", ", getAvailableItemNames());
@@ -64,23 +65,32 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
             }
         } else {
             // args.length >= 2 -> /amethyst <player> <item>
-            Player t = Bukkit.getPlayer(args[0]);
-            // If target is online, set target. If offline, we'll queue below.
-            if (t != null && t.isOnline()) {
-                // permission to give to others
+            if ("*".equals(args[0])) {
+                // give to all online players
                 if (p != null && !p.hasPermission("emporium.amethyst.others")) {
                     p.sendMessage(ChatColor.RED + "You do not have permission to give to others.");
                     return true;
                 }
-                target = t;
+                giveToAll = true;
             } else {
-                // target is offline; require permission to give to others
-                if (p != null && !p.hasPermission("emporium.amethyst.others")) {
-                    p.sendMessage(ChatColor.RED + "You do not have permission to give to others.");
-                    return true;
+                Player t = Bukkit.getPlayer(args[0]);
+                // If target is online, set target. If offline, we'll queue below.
+                if (t != null && t.isOnline()) {
+                    // permission to give to others
+                    if (p != null && !p.hasPermission("emporium.amethyst.others")) {
+                        p.sendMessage(ChatColor.RED + "You do not have permission to give to others.");
+                        return true;
+                    }
+                    target = t;
+                } else {
+                    // target is offline; require permission to give to others
+                    if (p != null && !p.hasPermission("emporium.amethyst.others")) {
+                        p.sendMessage(ChatColor.RED + "You do not have permission to give to others.");
+                        return true;
+                    }
+                    target = null; // ensure we don't give to the command sender
+                    offTarget = Bukkit.getOfflinePlayer(args[0]);
                 }
-                target = null; // ensure we don't give to the command sender
-                offTarget = Bukkit.getOfflinePlayer(args[0]);
             }
             itemName = args[1].toLowerCase();
         }
@@ -93,6 +103,23 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
             else sender.sendMessage(ChatColor.RED + "Unknown amethyst item: " + itemName + "\nAvailable: " + avail);
             return true;
         }
+        if (giveToAll) {
+            java.util.Collection<? extends Player> online = Bukkit.getOnlinePlayers();
+            if (online.isEmpty()) {
+                if (p != null) p.sendMessage(ChatColor.RED + "No online players to give to."); else sender.sendMessage("No online players to give to.");
+                return true;
+            }
+            for (Player op : online) {
+                op.getInventory().addItem(item.clone());
+                String cfgMsg = plugin.getConfig().getString("amethyst_pickaxe.give-message", "&aGave Amethyst Pickaxe to {player}");
+                String msg = cfgMsg.replace("{player}", op.getName());
+                op.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', msg));
+            }
+            String summary = org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aGiven " + itemName + " to " + online.size() + " players.");
+            if (p != null) p.sendMessage(summary); else sender.sendMessage(summary);
+            return true;
+        }
+
         // If we have an online target, give immediately
         if (target != null && target.isOnline()) {
             target.getInventory().addItem(item);
@@ -153,6 +180,7 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             String partial = args[0] == null ? "" : args[0].toLowerCase();
             List<String> names = new ArrayList<>();
+            names.add("*");
             for (Player p : Bukkit.getOnlinePlayers()) {
                 String n = p.getName();
                 if (n.toLowerCase().startsWith(partial)) names.add(n);
