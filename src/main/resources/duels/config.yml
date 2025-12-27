@@ -1,0 +1,46 @@
+gui:
+  title: "&8ᴅᴜᴇʟ ᴄᴏɴꜰɪʀᴍᴀᴛɪᴏɴ"
+items:
+  cancel:
+    name: "&4ᴄᴀɴᴄᴇʟ"
+    lore:
+      - "&fClick to cancel"
+  head:
+    name: "&a{GAMERTAG}"
+    lore:
+      - "&7ᴄᴏɴꜰɪʀᴍ ᴛᴏ ѕᴛᴀʀᴛ ᴛʜᴇ ᴅᴜᴇʟ"
+  confirm:
+    name: "&aᴄᴏɴꜰɪʀᴍ"
+    lore:
+      - "&fClick to confirm"
+
+teleport:
+  min: 5000
+  max: 10000
+  minDistance: 20
+  world: "world"
+  allowedBiomes:
+    - PLAINS
+    - SUNFLOWER_PLAINS
+    - MUSHROOM_FIELDS
+    - SAVANNA
+    - DESERT
+    - BADLANDS
+  fallHeight: 10
+
+ui:
+  title: "&4ᴄᴀѕᴜᴀʟ ᴅᴜᴇʟ"
+  subtitle: "&fFight players and steal their loot"
+  actionbar: "&7Your opponent &a{GAMERTAG}&7 has a &a{CHANCE}&7 winrate. Good luck!"
+  playsound: "minecraft:entity.elder_guardian.curse"
+  countdown:
+    seconds: 5
+    format: "&4{N} ѕᴇᴄᴏɴᴅѕ"
+    goodluck: "&4ɢᴏᴏᴅʟᴜᴄᴋ"
+  queue:
+    actionbar: "&7Searching players... &a{TIME}"
+    joinSound: "minecraft:entity.player.levelup"
+    tickSound: "minecraft:block.tripwire.click_on"
+    clickCooldownSeconds: 2
+    broadcast: "&a{PLAYER} joined the duel queue!"
+    clickLabel: "[ᴄʟɪᴄᴋ ᴛᴏ ǫᴜᴇᴜᴇ]"

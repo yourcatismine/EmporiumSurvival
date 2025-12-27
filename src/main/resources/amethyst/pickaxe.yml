@@ -9,6 +9,6 @@ amethyst_pickaxe:
     efficiency: 5
     unbreaking: 3
     mending: true
-  ignored_worlds: [spawn]
+  ignored_worlds: [NEWSPAWN, spawn]
   ignored_blocks: [BEDROCK]
   unbreakable_blocks: [BEDROCK, BARRIER, COMMAND_BLOCK, CHAIN_COMMAND_BLOCK, REPEATING_COMMAND_BLOCK, STRUCTURE_BLOCK, JIGSAW, REINFORCED_DEEPSLATE]

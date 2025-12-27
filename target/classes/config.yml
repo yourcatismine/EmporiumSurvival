@@ -9,6 +9,28 @@ settings:
   check-interval-ticks: 10
   debug: false
 
+  # Combat logging protection / command blocking while in combat
+  combat:
+    enabled: true
+    durationSeconds: 20
+    tickSound: "minecraft:block.tripwire.click_on"
+    endSound: "minecraft:block.note_block.xylophone"
+    blocked-commands:
+      - "/warp"
+      - "/spawn"
+      - "/home"
+      - "/rtp"
+      - "/tpa"
+      - "/tpaccept"
+      - "/tpdeny"
+      - "/tpahere"
+      - "/duel"
+    # Title/subtitle & sound shown to players who reconnect after being killed for combat-logging
+    logged:
+      title: "&fᴄᴏᴍʙᴀᴛ ʟᴏɢɢᴇᴅ"
+      subtitle: "&aYou were killed for combat logging."
+      sound: "minecraft:entity.elder_guardian.curse"
+
   # Link code API (/emporium/link/generate) and in-game /link <code>
   link-api:
     enabled: true
@@ -152,6 +174,7 @@ settings:
       - "Crimson Key"
       - "Amethyst Key"
       - "Prime Key"
+      - "Orbital Key"
     # Map placeholder ids to key names. Keys are placeholder ids (used after the expansion id, e.g. %emporium_common_key%).
     # The value is the key name (can include the trailing ' Key' suffix). Example below exposes %emporium_common_key%.
     placeholder-keys:
@@ -160,6 +183,7 @@ settings:
       crimson_key: "Crimson Key"
       amethyst_key: "Amethyst Key"
       prime_key: "Prime Key"
+      orbital_key: "Orbital Key"
     messages:
       received: "&7ʏᴏᴜ ʀᴇᴄᴇɪᴠᴇᴅ {amount}х {key} ᴋᴇʏ! ᴛᴏᴛᴀʟ &a{total}. &a[ᴄʟɪᴄᴋ ᴛᴏ ᴛᴇʟᴇᴘᴏʀᴛ]"
       given: "&fɢᴀᴠᴇ &a{amount}х {key} ᴛᴏ {player}. ɴᴇᴡ ᴛᴏᴛᴀʟ &a{total}."

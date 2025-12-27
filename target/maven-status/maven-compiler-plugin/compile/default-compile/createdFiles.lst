@@ -1,6 +1,7 @@
 com\emporium\survival\commands\premium\milk_plus_rank\flyCommand$1.class
 com\emporium\survival\commands\WarpCommand.class
 com\emporium\survival\listener\CrateProtectionListener.class
+com\emporium\survival\commands\DuelCommand$3.class
 com\emporium\survival\EmporiumSurvival$8.class
 com\emporium\survival\EmporiumSurvival$5.class
 com\emporium\survival\commands\StoreCommand.class
@@ -17,6 +18,7 @@ com\emporium\survival\listener\UpdateBookListener.class
 com\emporium\survival\commands\premium\milk_rank\BottleXpStore.class
 com\emporium\survival\listener\SpawnClickListener.class
 com\emporium\survival\manager\CrateManager.class
+com\emporium\survival\listener\DuelListener.class
 com\emporium\survival\commands\survival\SpawnCommand.class
 com\emporium\survival\manager\SpawnManager.class
 com\emporium\survival\listener\TpaClickListener.class
@@ -28,6 +30,7 @@ com\emporium\survival\link\LinkService$GenerateHandler.class
 com\emporium\survival\commands\discord\DiscordCommand.class
 com\emporium\survival\events\SupplyDrops.class
 com\lunarclient\apollo\Apollo$ModuleManager.class
+com\emporium\survival\listener\CommandHideListener.class
 com\emporium\survival\commands\premium\milk_rank\ItemNameCommand.class
 com\emporium\survival\manager\TeleportManager.class
 com\emporium\survival\events\SupplyDrops$1.class
@@ -43,6 +46,7 @@ com\spawners\smartspawner\SmartSpawnerPlugin$SmartSpawnerHolder.class
 com\emporium\survival\commands\admin\RestoreCommand.class
 com\emporium\survival\commands\admin\server\SupplyDropAdminCommand.class
 com\emporium\survival\listener\DeathMessageListener$1.class
+com\emporium\survival\listener\DuelMovementListener.class
 com\emporium\survival\commands\survival\NightVisionCommand.class
 com\emporium\survival\EmporiumSurvival.class
 com\emporium\survival\events\AmethystListener.class
@@ -53,6 +57,7 @@ com\emporium\survival\placeholder\EmporiumPlaceholders.class
 com\emporium\survival\manager\PlayerData.class
 com\emporium\survival\manager\KitManager.class
 com\emporium\survival\listener\DeathMessageListener.class
+com\emporium\survival\listener\DuelClickListener.class
 com\emporium\survival\commands\admin\AnnounceCommand.class
 com\emporium\survival\commands\admin\server\AmethystCommand.class
 com\lunarclient\apollo\module\richpresence\RichPresence.class
@@ -72,6 +77,7 @@ com\emporium\survival\commands\premium\milk_rank\CraftCommand.class
 com\emporium\survival\listener\AdventClickListener.class
 com\emporium\survival\commands\admin\SetSpawnCommand.class
 com\emporium\survival\commands\admin\OrbitalStrike.class
+com\emporium\survival\listener\CombatListener.class
 com\emporium\survival\commands\admin\AnnounceCommand$1.class
 com\emporium\survival\commands\admin\server\SupplyDropAdminCommand$SupplyHolder.class
 com\emporium\survival\manager\TeleportManager$TeleportContext.class
@@ -81,6 +87,7 @@ com\emporium\survival\link\LinkService$CodeEntry.class
 com\emporium\survival\commands\survival\TpaCommand$1.class
 com\lunarclient\apollo\module\richpresence\RichPresence$Builder.class
 com\emporium\survival\EmporiumSurvival$6.class
+com\emporium\survival\commands\DuelCommand$4.class
 com\emporium\survival\commands\admin\server\SupplyDropAdminCommand$MenuType.class
 com\emporium\survival\link\LinkService.class
 com\emporium\survival\commands\admin\KeyCommand.class
@@ -89,14 +96,19 @@ com\emporium\survival\EmporiumSurvival$3.class
 com\emporium\survival\commands\premium\milk_plus_rank\HideNameCommand.class
 com\emporium\survival\events\ClientStatusHandler.class
 com\emporium\survival\EmporiumSurvival$7$1.class
+com\emporium\survival\commands\DuelCommand$1.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand.class
+com\emporium\survival\events\AmethystPlayerPauseListener.class
 com\emporium\survival\commands\survival\TpaCommand$2.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupType.class
 com\emporium\survival\commands\admin\server\UpdateCommand.class
 com\emporium\survival\commands\admin\ReloadCommand.class
+com\emporium\survival\listener\CombatListener$1.class
 com\emporium\survival\chat\ChatListener.class
 com\emporium\survival\commands\admin\CrateCommand.class
+com\emporium\survival\commands\DuelCommand.class
 com\emporium\survival\commands\admin\player\InventoryLookUp$LookupType.class
+com\emporium\survival\commands\DuelCommand$2.class
 com\emporium\survival\commands\admin\player\InventoryLookUp$LookupHolder.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp.class
 com\emporium\system\MessageHider.class

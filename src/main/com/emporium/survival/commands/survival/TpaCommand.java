@@ -310,6 +310,16 @@ public class TpaCommand implements CommandExecutor, TabCompleter {
     public boolean sendRequest(Player from, Player to, boolean here) {
         UUID tid = to.getUniqueId();
         UUID fid = from.getUniqueId();
+        // block sending requests to targets who are currently in combat
+        try {
+            if (plugin != null && plugin.isInCombat(tid)) {
+                String text = "&cThat player is in combat.";
+                try { from.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(color(text))); } catch (Throwable ignored) {}
+                try { from.sendMessage(color(text)); } catch (Throwable ignored) {}
+                villagerNo(from);
+                return false;
+            }
+        } catch (Throwable ignored) {}
         // respect per-player disable flags: if target disabled this kind of request, silently block and notify requester
         if (here) {
             if (tpahereDisabled.contains(tid)) {

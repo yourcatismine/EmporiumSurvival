@@ -15,6 +15,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\AdventCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\DiscordCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\LinkCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\DuelCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\EmporiumCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\premium\milk_plus_rank\flyCommand.java
@@ -34,13 +35,19 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\E
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystItem.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystPickaxe.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystPlayerPauseListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\ClientStatusHandler.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\PlayerJoinEvent.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\SupplyDrops.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\link\LinkService.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\AdventClickListener.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\CombatListener.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\CommandHideListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\CrateProtectionListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\DeathMessageListener.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\DuelClickListener.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\DuelListener.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\DuelMovementListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\KeyCountdownListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\RestoreClickListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\ReturnOnDeathListener.java

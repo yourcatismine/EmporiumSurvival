@@ -177,6 +177,9 @@ commands:
   advent:
     description: Open the Advent chest GUI
     usage: /advent
+  duel:
+    description: Challenge a player to a duel or join the duel queue
+    usage: /duel <player|queue|accept|deny>
   spawner:
     description: Spawner admin give command
     usage: /spawner give <player> <spawner> <amount>

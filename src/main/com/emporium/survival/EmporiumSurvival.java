@@ -83,6 +83,7 @@ public class EmporiumSurvival extends JavaPlugin {
     private PlayerDataManager playerDataManager;
     private org.bukkit.scheduler.BukkitRunnable keyCountdownTask;
     private com.emporium.survival.manager.CrateManager crateManager;
+    private com.emporium.survival.listener.CombatListener combatListener;
     private com.emporium.survival.manager.RestoreManager restoreManager;
     private com.emporium.survival.commands.admin.OrbitalStrike orbitalStrike;
     private com.emporium.survival.manager.SpawnManager spawnManager;
@@ -102,12 +103,19 @@ public class EmporiumSurvival extends JavaPlugin {
         try { com.emporium.survival.events.AmethystItem.init(this); } catch (Throwable ignored) {}
         // Register amethyst listener
         try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.AmethystListener(), this); } catch (Throwable ignored) {}
+        try { getServer().getPluginManager().registerEvents(new com.emporium.survival.events.AmethystPlayerPauseListener(), this); } catch (Throwable ignored) {}
 
         // Register MessageHider to hide join/quit messages and disable advancements
         try {
             com.emporium.system.MessageHider mh = new com.emporium.system.MessageHider(this);
             getServer().getPluginManager().registerEvents(mh, this);
         } catch (Throwable ignored) {}
+
+        try {
+            getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.CommandHideListener(this), this);
+        } catch (Throwable t) {
+            getLogger().warning("Failed to register CommandHideListener: " + t.getMessage());
+        }
 
         // Ensure kit file exists in plugin folder and load it
         saveResource("kit.yml", false);
@@ -270,6 +278,15 @@ public class EmporiumSurvival extends JavaPlugin {
         }
         try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.StoreClickListener(this), this); } catch (Throwable ignored) {}
         try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.AdventClickListener(this), this); } catch (Throwable ignored) {}
+        if (getCommand("duel") != null) {
+            com.emporium.survival.commands.DuelCommand duelCmd = new com.emporium.survival.commands.DuelCommand(this);
+            getCommand("duel").setExecutor(duelCmd);
+            getCommand("duel").setTabCompleter(duelCmd);
+            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.DuelClickListener(duelCmd, this), this); } catch (Throwable ignored) {}
+            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.DuelMovementListener(duelCmd), this); } catch (Throwable ignored) {}
+            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.DuelListener(duelCmd, this), this); } catch (Throwable ignored) {}
+            try { combatListener = new com.emporium.survival.listener.CombatListener(this); getServer().getPluginManager().registerEvents(combatListener, this); } catch (Throwable ignored) {}
+        }
         if (getCommand("echest") != null) {
             getCommand("echest").setExecutor(new com.emporium.survival.commands.premium.milk_plus_rank.EChestCommand(this));
         }
@@ -299,12 +316,12 @@ public class EmporiumSurvival extends JavaPlugin {
 
         // Register /regrestore command (avoid conflict with FAWE /restore)
         try {
-            if (getCommand("regrestore") != null && restoreManager != null) {
+            if (getCommand("regrestore") != null) {
                 com.emporium.survival.commands.admin.RestoreCommand rc = new com.emporium.survival.commands.admin.RestoreCommand(this, restoreManager);
                 getCommand("regrestore").setExecutor(rc);
                 getCommand("regrestore").setTabCompleter(rc);
+                try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.RestoreClickListener(restoreManager), this); } catch (Throwable ignored) {}
             }
-            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.RestoreClickListener(restoreManager), this); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
 
         // Start the stacking task
@@ -388,6 +405,14 @@ public class EmporiumSurvival extends JavaPlugin {
                 stackItems();
             }
         }.runTaskTimer(this, checkInterval, checkInterval);
+    }
+
+    public boolean isInCombat(java.util.UUID id) {
+        try {
+            if (id == null) return false;
+            if (combatListener == null) return false;
+            return combatListener.isInCombat(id);
+        } catch (Throwable ignored) { return false; }
     }
 
     public PlayerDataManager getPlayerDataManager() { return this.playerDataManager; }

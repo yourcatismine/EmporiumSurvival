@@ -1,5 +1,6 @@
 package com.emporium.survival.manager;
 
+import com.emporium.survival.EmporiumSurvival;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -59,7 +60,6 @@ public class RestoreManager {
                 p.sendMessage("No WorldEdit selection found. Select a region first.");
                 return false;
             }
-            // selection should provide getMinimumPoint() and getMaximumPoint()
             java.lang.reflect.Method minM = sel.getClass().getMethod("getMinimumPoint");
             java.lang.reflect.Method maxM = sel.getClass().getMethod("getMaximumPoint");
             Object minO = minM.invoke(sel);
@@ -113,36 +113,18 @@ public class RestoreManager {
         }
     }
 
-    public void setPos1(Player p) {
-        pos1.put(p.getUniqueId(), p.getLocation());
-    }
+    public void setPos1(Player p) { pos1.put(p.getUniqueId(), p.getLocation()); }
+    public void setPos2(Player p) { pos2.put(p.getUniqueId(), p.getLocation()); }
 
-    public void setPos2(Player p) {
-        pos2.put(p.getUniqueId(), p.getLocation());
-    }
-
-    public void markAwaitingPos1(Player p) {
-        awaitingPos1.add(p.getUniqueId());
-        p.sendMessage("Right-click or left-click a block to set Position 1.");
-    }
-
-    public void markAwaitingPos2(Player p) {
-        awaitingPos2.add(p.getUniqueId());
-        p.sendMessage("Right-click or left-click a block to set Position 2.");
-    }
+    public void markAwaitingPos1(Player p) { awaitingPos1.add(p.getUniqueId()); p.sendMessage("Right-click or left-click a block to set Position 1."); }
+    public void markAwaitingPos2(Player p) { awaitingPos2.add(p.getUniqueId()); p.sendMessage("Right-click or left-click a block to set Position 2."); }
 
     /**
      * Called by a click listener when a player clicks a block. Returns which pos was set: "pos1", "pos2", or null.
      */
     public String handleClickSetPos(UUID playerId, Location blockLocation) {
-        if (awaitingPos1.remove(playerId)) {
-            pos1.put(playerId, blockLocation);
-            return "pos1";
-        }
-        if (awaitingPos2.remove(playerId)) {
-            pos2.put(playerId, blockLocation);
-            return "pos2";
-        }
+        if (awaitingPos1.remove(playerId)) { pos1.put(playerId, blockLocation); return "pos1"; }
+        if (awaitingPos2.remove(playerId)) { pos2.put(playerId, blockLocation); return "pos2"; }
         return null;
     }
 
@@ -187,6 +169,44 @@ public class RestoreManager {
             return true;
         } catch (Throwable t) {
             p.sendMessage("Failed to save region from positions: " + t.getMessage());
+            return false;
+        }
+    }
+
+    public boolean saveRegionFromTwoLocations(Location a, Location b, String regionName, String savedBy) {
+        if (a == null || b == null) return false;
+        try {
+            Location min = new Location(a.getWorld(), Math.min(a.getBlockX(), b.getBlockX()), Math.min(a.getBlockY(), b.getBlockY()), Math.min(a.getBlockZ(), b.getBlockZ()));
+            Location max = new Location(a.getWorld(), Math.max(a.getBlockX(), b.getBlockX()), Math.max(a.getBlockY(), b.getBlockY()), Math.max(a.getBlockZ(), b.getBlockZ()));
+            List<Map<String, Object>> list = new ArrayList<>();
+            for (int x = min.getBlockX(); x <= max.getBlockX(); x++) {
+                for (int y = min.getBlockY(); y <= max.getBlockY(); y++) {
+                    for (int z = min.getBlockZ(); z <= max.getBlockZ(); z++) {
+                        Location loc = new Location(min.getWorld(), x, y, z);
+                        Block bck = loc.getBlock();
+                        Map<String, Object> mblock = new HashMap<>();
+                        mblock.put("world", loc.getWorld().getName());
+                        mblock.put("x", x);
+                        mblock.put("y", y);
+                        mblock.put("z", z);
+                        mblock.put("material", bck.getType().name());
+                        try { mblock.put("data", bck.getBlockData().getAsString()); } catch (Throwable ignored) { mblock.put("data", ""); }
+                        list.add(mblock);
+                    }
+                }
+            }
+            if (regionName == null || regionName.trim().isEmpty()) regionName = "region";
+            File out = new File(saveDir, regionName + ".yml");
+            if (!out.getParentFile().exists()) out.getParentFile().mkdirs();
+            YamlConfiguration yc = new YamlConfiguration();
+            yc.set("savedBy", savedBy == null ? "system" : savedBy);
+            yc.set("savedAt", System.currentTimeMillis());
+            yc.set("blocks", list);
+            yc.save(out);
+            this.savedBlocks = list;
+            this.currentRegionName = regionName;
+            return true;
+        } catch (Throwable t) {
             return false;
         }
     }
@@ -288,3 +308,4 @@ public class RestoreManager {
         return f.exists();
     }
 }
+

@@ -11,32 +11,31 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
-import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
-import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.Particle;
 import org.bukkit.inventory.meta.Damageable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID; // Import UUID
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class AmethystItem {
 
     private static NamespacedKey EXPIRY_KEY;
     private static NamespacedKey CUSTOM_EFFICIENCY_KEY;
+    private static NamespacedKey UUID_KEY; // New Key for Unique ID
     private static JavaPlugin plugin;
 
     private static Material material = Material.NETHERITE_PICKAXE;
@@ -44,6 +43,7 @@ public final class AmethystItem {
     private static int durationDays = 3;
     private static int customEfficiency = 26;
     private static int breaksBlocks = 9;
+
     // Per-item overrides
     private static Material axeMaterial = Material.NETHERITE_AXE;
     private static String axeDisplayName = ChatColor.LIGHT_PURPLE + "AMETHYST AXE";
@@ -68,14 +68,22 @@ public final class AmethystItem {
         plugin = pluginInstance;
         EXPIRY_KEY = new NamespacedKey(plugin, "amethyst_expiry_time");
         CUSTOM_EFFICIENCY_KEY = new NamespacedKey(plugin, "amethyst_custom_efficiency");
+        UUID_KEY = new NamespacedKey(plugin, "amethyst_uuid"); // Initialize UUID Key
         reloadConfig();
         // start periodic lore updater
         startLoreUpdater();
     }
+    
+    // Call this in your Main class onDisable() to prevent ghost tasks
+    public static void shutdown() {
+        if (loreTaskId != -1) {
+            Bukkit.getScheduler().cancelTask(loreTaskId);
+            loreTaskId = -1;
+        }
+    }
 
     public static void reloadConfig() {
         if (plugin == null) return;
-        // Load bundled amethyst/pickaxe.yml from plugin JAR (built-in defaults).
         FileConfiguration cfg = null;
         try {
             InputStream is = plugin.getResource("amethyst/pickaxe.yml");
@@ -95,31 +103,19 @@ public final class AmethystItem {
         java.util.List<String> cfgIgnored = cfg.getStringList("amethyst_pickaxe.ignored_blocks");
         java.util.List<String> cfgUnbreakable = cfg.getStringList("amethyst_pickaxe.unbreakable_blocks");
         ignoredMaterials.clear();
-        // add user configured ignored blocks
+        
         if (cfgIgnored != null) {
-            ignoredMaterials.addAll(cfgIgnored.stream()
-                    .map(String::toUpperCase)
-                    .map(Material::matchMaterial)
-                    .filter(m -> m != null)
-                    .collect(Collectors.toSet()));
+            ignoredMaterials.addAll(cfgIgnored.stream().map(String::toUpperCase).map(Material::matchMaterial).filter(m -> m != null).collect(Collectors.toSet()));
         }
-        // add built-in unbreakable list
         if (cfgUnbreakable != null) {
-            ignoredMaterials.addAll(cfgUnbreakable.stream()
-                    .map(String::toUpperCase)
-                    .map(Material::matchMaterial)
-                    .filter(m -> m != null)
-                    .collect(Collectors.toSet()));
+            ignoredMaterials.addAll(cfgUnbreakable.stream().map(String::toUpperCase).map(Material::matchMaterial).filter(m -> m != null).collect(Collectors.toSet()));
         }
 
-        // load axe and shovel whitelists (blocks the effect should apply to)
         axeAllowed.clear();
         shovelAllowed.clear();
-        // first, read generic lists from pickaxe config
         java.util.List<String> cfgAxe = cfg.getStringList("amethyst_pickaxe.axe_allowed_blocks");
         java.util.List<String> cfgShovel = cfg.getStringList("amethyst_pickaxe.shovel_allowed_blocks");
 
-        // Try to load per-item bundled configs (axe.yml, shovel.yml) to override defaults
         try {
             InputStream ais = plugin.getResource("amethyst/axe.yml");
             if (ais != null) {
@@ -149,12 +145,7 @@ public final class AmethystItem {
             }
         } catch (Throwable ignored) {}
         if (cfgAxe == null || cfgAxe.isEmpty()) {
-            // sensible defaults for tree logs/stems
-            cfgAxe = java.util.List.of(
-                "OAK_LOG","BIRCH_LOG","SPRUCE_LOG","JUNGLE_LOG","ACACIA_LOG","DARK_OAK_LOG",
-                "MANGROVE_LOG","CRIMSON_STEM","WARPED_STEM","STRIPPED_OAK_LOG","STRIPPED_BIRCH_LOG",
-                "STRIPPED_SPRUCE_LOG","STRIPPED_JUNGLE_LOG","STRIPPED_ACACIA_LOG","STRIPPED_DARK_OAK_LOG","STRIPPED_MANGROVE_LOG"
-            );
+            cfgAxe = java.util.List.of("OAK_LOG","BIRCH_LOG","SPRUCE_LOG","JUNGLE_LOG","ACACIA_LOG","DARK_OAK_LOG","MANGROVE_LOG","CRIMSON_STEM","WARPED_STEM","STRIPPED_OAK_LOG","STRIPPED_BIRCH_LOG","STRIPPED_SPRUCE_LOG","STRIPPED_JUNGLE_LOG","STRIPPED_ACACIA_LOG","STRIPPED_DARK_OAK_LOG","STRIPPED_MANGROVE_LOG");
         }
         if (cfgShovel == null || cfgShovel.isEmpty()) {
             cfgShovel = java.util.List.of("DIRT","GRASS_BLOCK","COARSE_DIRT","PODZOL","SAND","GRAVEL","SOUL_SAND","MYCELIUM");
@@ -163,16 +154,11 @@ public final class AmethystItem {
         for (String s : cfgShovel) { try { Material m = Material.matchMaterial(s.toUpperCase()); if (m != null) shovelAllowed.add(m); } catch (Throwable ignored) {} }
     }
 
-    /**
-     * Breaks a 3x3 area centered on the given block (horizontal plane), skipping configured ignored materials and worlds.
-     * This method should be called from your BlockBreakEvent handler when detecting the Amethyst Pickaxe.
-     */
     public static void break3x3(Block center, Player player) {
         if (plugin == null || center == null || player == null) return;
         String worldName = player.getWorld().getName();
         if (ignoredWorlds != null && ignoredWorlds.contains(worldName)) return;
 
-        // Determine break plane based on player's look direction relative to the block
         org.bukkit.util.Vector eye = player.getEyeLocation().toVector();
         org.bukkit.util.Vector blk = center.getLocation().add(0.5, 0.5, 0.5).toVector();
         org.bukkit.util.Vector diff = blk.clone().subtract(eye);
@@ -180,69 +166,48 @@ public final class AmethystItem {
         double ay = Math.abs(diff.getY());
         double az = Math.abs(diff.getZ());
 
-        // axis: 0=X, 1=Y, 2=Z. We choose the largest component to determine which face the player targeted.
         int axis;
         if (ax >= ay && ax >= az) axis = 0;
         else if (ay >= ax && ay >= az) axis = 1;
         else axis = 2;
 
         boolean brokeAny = false;
-        // Iterate offsets based on chosen axis. Break any non-air, non-ignored block in the 3x3 plane.
         for (int a = -1; a <= 1; a++) {
             for (int b = -1; b <= 1; b++) {
                 Block target;
-                if (axis == 0) {
-                    // plane perpendicular to X axis: vary Y and Z
-                    target = center.getRelative(0, a, b);
-                } else if (axis == 1) {
-                    // horizontal plane (X,Z)
-                    target = center.getRelative(a, 0, b);
-                } else {
-                    // plane perpendicular to Z axis: vary X and Y
-                    target = center.getRelative(a, b, 0);
-                }
+                if (axis == 0) target = center.getRelative(0, a, b);
+                else if (axis == 1) target = center.getRelative(a, 0, b);
+                else target = center.getRelative(a, b, 0);
+                
                 if (target == null) continue;
                 Material tMat = target.getType();
                 if (tMat == Material.AIR) continue;
                 if (isIgnoredMaterial(tMat)) continue;
-                // if shovel whitelist is configured, only break allowed shovel materials when using shovel
+                
                 ItemStack held = player.getInventory().getItemInMainHand();
                 if (held != null && held.getType().toString().endsWith("_SHOVEL") && !shovelAllowed.isEmpty()) {
                     if (!shovelAllowed.contains(tMat)) continue;
                 }
-                // Mark that we'll break at least one block
                 brokeAny = true;
                 try {
-                    // capture center location for particle effect
                     org.bukkit.Location spawnLoc = target.getLocation().add(0.5, 0.5, 0.5);
                     target.breakNaturally(player.getInventory().getItemInMainHand());
-                    // spawn dragon breath particle at broken block
-                    try {
-                        player.getWorld().spawnParticle(Particle.DRAGON_BREATH, spawnLoc, 8, 0.2, 0.2, 0.2, 0.02);
-                    } catch (Throwable ignored) {}
+                    try { player.getWorld().spawnParticle(Particle.DRAGON_BREATH, spawnLoc, 8, 0.2, 0.2, 0.2, 0.02); } catch (Throwable ignored) {}
                 } catch (NoSuchMethodError e) {
                     target.breakNaturally();
-                    try {
-                        org.bukkit.Location spawnLoc = target.getLocation().add(0.5, 0.5, 0.5);
-                        player.getWorld().spawnParticle(Particle.DRAGON_BREATH, spawnLoc, 8, 0.2, 0.2, 0.2, 0.02);
-                    } catch (Throwable ignored) {}
                 }
 
-                // Damage the held tool for each broken block. Prefer ItemStack.damage (accounts for enchantments), fallback to Damageable meta.
                 try {
                     ItemStack tool = player.getInventory().getItemInMainHand();
                     if (tool != null) {
                         try {
-                            // Preferred Bukkit method: damage(amount, livingEntity)
                             tool.damage(1, player);
                         } catch (NoSuchMethodError | UnsupportedOperationException ex) {
-                            // fallback: manually increment damage on Damageable meta
                             ItemMeta tmeta = tool.getItemMeta();
                             if (tmeta instanceof Damageable) {
                                 Damageable d = (Damageable) tmeta;
                                 d.setDamage(d.getDamage() + 1);
                                 tool.setItemMeta((ItemMeta) d);
-                                // if exceeded max durability, remove
                                 try {
                                     short max = tool.getType().getMaxDurability();
                                     if (d.getDamage() >= max) {
@@ -256,18 +221,11 @@ public final class AmethystItem {
                 } catch (Throwable ignored) {}
             }
         }
-
-        // Play the amethyst block break sound once for this action if any block was broken
         if (brokeAny) {
-            try {
-                player.getWorld().playSound(player.getLocation(), "minecraft:block.amethyst_block.break", 1.0f, 1.0f);
-            } catch (Throwable ignored) {
-                // ignore if sound name unsupported on this server version
-            }
+            try { player.getWorld().playSound(player.getLocation(), "minecraft:block.amethyst_block.break", 1.0f, 1.0f); } catch (Throwable ignored) {}
         }
     }
 
-    // Break a connected group of blocks matching the axeAllowed whitelist (tree-felling)
     public static void breakTree(Block start, Player player) {
         if (start == null || player == null) return;
         Material startMat = start.getType();
@@ -282,7 +240,6 @@ public final class AmethystItem {
             Material m = b.getType();
             if (!axeAllowed.contains(m)) continue;
             toBreak.add(b);
-            // add neighbors (3d) to collect whole tree
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dy = -1; dy <= 1; dy++) {
                     for (int dz = -1; dz <= 1; dz++) {
@@ -302,13 +259,11 @@ public final class AmethystItem {
                 brokeAny = true;
             } catch (Throwable ignored) {}
         }
-        // Damage tool per broken block
         try {
             ItemStack tool = player.getInventory().getItemInMainHand();
             if (tool != null) {
-                try {
-                    tool.damage(toBreak.size(), player);
-                } catch (Throwable ex) {
+                try { tool.damage(toBreak.size(), player); } 
+                catch (Throwable ex) {
                     ItemMeta tmeta = tool.getItemMeta();
                     if (tmeta instanceof Damageable) {
                         Damageable d = (Damageable) tmeta;
@@ -329,6 +284,88 @@ public final class AmethystItem {
         return ignoredMaterials.contains(m);
     }
 
+    // Track player logout times so we can "pause" item timers while player is offline
+    private static final java.util.Map<UUID, Long> lastLogout = new ConcurrentHashMap<>();
+
+    public static void recordLogout(UUID player, long timestamp) {
+        if (player == null) return;
+        lastLogout.put(player, timestamp);
+    }
+
+    public static Long popLogout(UUID player) {
+        if (player == null) return null;
+        return lastLogout.remove(player);
+    }
+
+    public static void applyOfflinePause(org.bukkit.entity.Player player, long offlineMillis) {
+        if (player == null || offlineMillis <= 0) return;
+        try {
+            // iterate main inventory
+            org.bukkit.inventory.PlayerInventory inv = player.getInventory();
+            for (int i = 0; i < inv.getSize(); i++) {
+                ItemStack it = inv.getItem(i);
+                if (!isAmethystItem(it)) continue;
+                ItemMeta meta = it.getItemMeta();
+                Long expiry = readExpiry(meta);
+                if (expiry == null) continue;
+                writeExpiry(meta, expiry + offlineMillis);
+                it.setItemMeta(meta);
+                inv.setItem(i, it);
+            }
+            // offhand
+            ItemStack off = inv.getItemInOffHand();
+            if (isAmethystItem(off)) {
+                ItemMeta offMeta = off.getItemMeta();
+                Long expiryOff = readExpiry(offMeta);
+                if (expiryOff != null) {
+                    writeExpiry(offMeta, expiryOff + offlineMillis);
+                    off.setItemMeta(offMeta);
+                    inv.setItemInOffHand(off);
+                }
+            }
+            // ender chest
+            org.bukkit.inventory.Inventory ender = player.getEnderChest();
+            if (ender != null) {
+                boolean changed = false;
+                for (int i = 0; i < ender.getSize(); i++) {
+                    ItemStack it = ender.getItem(i);
+                    if (!isAmethystItem(it)) continue;
+                    ItemMeta meta = it.getItemMeta();
+                    Long expiry = readExpiry(meta);
+                    if (expiry == null) continue;
+                    writeExpiry(meta, expiry + offlineMillis);
+                    it.setItemMeta(meta);
+                    ender.setItem(i, it);
+                    changed = true;
+                }
+                if (changed) {
+                    try { player.updateInventory(); } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    public static boolean isAxeAllowed(Material m) {
+        if (m == null) return false;
+        if (isIgnoredMaterial(m)) return false;
+        if (axeAllowed.isEmpty()) return true;
+        return axeAllowed.contains(m);
+    }
+
+    public static boolean isShovelAllowed(Material m) {
+        if (m == null) return false;
+        if (isIgnoredMaterial(m)) return false;
+        if (shovelAllowed.isEmpty()) return true;
+        return shovelAllowed.contains(m);
+    }
+
+    // --- helper to add unique ID ---
+    private static void applyUniqueId(ItemMeta meta) {
+        if (meta == null) return;
+        // Assign a random UUID to ensure this item never stacks with another
+        meta.getPersistentDataContainer().set(UUID_KEY, PersistentDataType.STRING, UUID.randomUUID().toString());
+    }
+
     public static ItemStack createPickaxe() {
         ItemStack pick = new ItemStack(material);
         ItemMeta meta = pick.getItemMeta();
@@ -345,9 +382,10 @@ public final class AmethystItem {
 
         long durationMillis = durationDays * 24L * 60L * 60L * 1000L;
         long expiryTimestamp = System.currentTimeMillis() + durationMillis;
-        // Store expiry as a string for robustness across inventory/container serialization.
-        // Keep integer efficiency as before.
-        writeExpiry(meta, expiryTimestamp);
+        
+        writeExpiry(meta, expiryTimestamp); // Using safe write
+        applyUniqueId(meta); // Applying UUID
+        
         meta.getPersistentDataContainer().set(CUSTOM_EFFICIENCY_KEY, PersistentDataType.INTEGER, customEfficiency);
 
         List<String> lore = new ArrayList<>();
@@ -355,32 +393,13 @@ public final class AmethystItem {
         lore.add(ChatColor.GRAY + "Self Destruct:");
         lore.add(ChatColor.GRAY + formatTimeRemaining(expiryTimestamp - System.currentTimeMillis()));
         lore.add("");
-        // Only show the custom mining efficiency line; vanilla attributes (attack damage/speed) are shown by Minecraft automatically.
-        List<String> attr = List.of(
-            ChatColor.BLUE + "+" + customEfficiency + " Mining Efficiency"
-        );
+        List<String> attr = List.of(ChatColor.BLUE + "+" + customEfficiency + " Mining Efficiency");
         lore.addAll(attr);
         meta.setLore(lore);
         if (hideEnchants) meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
 
         pick.setItemMeta(meta);
         return pick;
-    }
-
-    private static Enchantment findEnchant(String... names) {
-        if (names == null) return null;
-        for (String n : names) {
-            if (n == null) continue;
-            Enchantment e = Enchantment.getByName(n);
-            if (e != null) return e;
-            try {
-                NamespacedKey key = NamespacedKey.minecraft(n.toLowerCase());
-                e = Enchantment.getByKey(key);
-                if (e != null) return e;
-            } catch (Throwable ignored) {
-            }
-        }
-        return null;
     }
 
     public static ItemStack createShovel() {
@@ -398,7 +417,10 @@ public final class AmethystItem {
 
         long durationMillis = shovelDurationDays * 24L * 60L * 60L * 1000L;
         long expiryTimestamp = System.currentTimeMillis() + durationMillis;
+        
         writeExpiry(meta, expiryTimestamp);
+        applyUniqueId(meta);
+
         meta.getPersistentDataContainer().set(CUSTOM_EFFICIENCY_KEY, PersistentDataType.INTEGER, customEfficiency);
 
         List<String> lore = new ArrayList<>();
@@ -406,9 +428,7 @@ public final class AmethystItem {
         lore.add(ChatColor.GRAY + "Self Destruct:");
         lore.add(ChatColor.GRAY + formatTimeRemaining(expiryTimestamp - System.currentTimeMillis()));
         lore.add("");
-        List<String> attr = List.of(
-            ChatColor.BLUE + "+" + shovelCustomEfficiency + " Mining Efficiency"
-        );
+        List<String> attr = List.of(ChatColor.BLUE + "+" + shovelCustomEfficiency + " Mining Efficiency");
         lore.addAll(attr);
         meta.setLore(lore);
         if (hideEnchants) meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
@@ -434,7 +454,10 @@ public final class AmethystItem {
 
         long durationMillis = axeDurationDays * 24L * 60L * 60L * 1000L;
         long expiryTimestamp = System.currentTimeMillis() + durationMillis;
+        
         writeExpiry(meta, expiryTimestamp);
+        applyUniqueId(meta);
+
         meta.getPersistentDataContainer().set(CUSTOM_EFFICIENCY_KEY, PersistentDataType.INTEGER, axeCustomEfficiency);
 
         List<String> lore = new ArrayList<>();
@@ -443,15 +466,28 @@ public final class AmethystItem {
         lore.add(ChatColor.GRAY + "Self Destruct:");
         lore.add(ChatColor.GRAY + formatTimeRemaining(expiryTimestamp - System.currentTimeMillis()));
         lore.add("");
-        List<String> attr = List.of(
-            ChatColor.BLUE + "+" + axeCustomEfficiency + " Mining Efficiency"
-        );
+        List<String> attr = List.of(ChatColor.BLUE + "+" + axeCustomEfficiency + " Mining Efficiency");
         lore.addAll(attr);
         meta.setLore(lore);
         if (hideEnchants) meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
 
         axe.setItemMeta(meta);
         return axe;
+    }
+
+    private static Enchantment findEnchant(String... names) {
+        if (names == null) return null;
+        for (String n : names) {
+            if (n == null) continue;
+            Enchantment e = Enchantment.getByName(n);
+            if (e != null) return e;
+            try {
+                NamespacedKey key = NamespacedKey.minecraft(n.toLowerCase());
+                e = Enchantment.getByKey(key);
+                if (e != null) return e;
+            } catch (Throwable ignored) {}
+        }
+        return null;
     }
 
     public static boolean hasExpired(ItemStack item) {
@@ -467,23 +503,32 @@ public final class AmethystItem {
         return v != null;
     }
 
-    public static boolean isAxeAllowed(Material m) { return m != null && axeAllowed.contains(m); }
-    public static boolean isShovelAllowed(Material m) { return m != null && shovelAllowed.contains(m); }
-
     public static void updateItemLore(ItemStack item) {
         if (item == null || item.getItemMeta() == null) return;
         ItemMeta meta = item.getItemMeta();
         Long expiry = readExpiry(meta);
         Integer eff = meta.getPersistentDataContainer().get(CUSTOM_EFFICIENCY_KEY, PersistentDataType.INTEGER);
         if (expiry == null || eff == null) return;
+        
         List<String> lore = new ArrayList<>();
-        lore.add(org.bukkit.ChatColor.GRAY + "Breaks " + breaksBlocks + " Blocks at Once");
-        lore.add(org.bukkit.ChatColor.GRAY + "Self Destruct:");
-        lore.add(org.bukkit.ChatColor.GRAY + formatTimeRemaining(expiry - System.currentTimeMillis()));
+        // Reconstruct lore based on type (simple heuristic or store type in NBT)
+        // Since we are inside generic update, assume breaksBlocks global unless we store specific block count in NBT
+        // For simplicity, we just use the global variables. For perfect accuracy, you might want to store "max_breaks" in NBT too.
+        
+        String matName = item.getType().name();
+        if (matName.contains("AXE") && !matName.contains("PICKAXE")) {
+             if (axeBreaksBlocks > 0) lore.add(ChatColor.GRAY + "Breaks " + axeBreaksBlocks + " Blocks at Once");
+             else lore.add(ChatColor.GRAY + "Breaks Trees Instantly");
+        } else if (matName.contains("SHOVEL")) {
+             lore.add(ChatColor.GRAY + "Breaks " + shovelBreaksBlocks + " Blocks Per Break");
+        } else {
+             lore.add(ChatColor.GRAY + "Breaks " + breaksBlocks + " Blocks at Once");
+        }
+
+        lore.add(ChatColor.GRAY + "Self Destruct:");
+        lore.add(ChatColor.GRAY + formatTimeRemaining(expiry - System.currentTimeMillis()));
         lore.add("");
-        List<String> attr = List.of(
-            org.bukkit.ChatColor.BLUE + "+" + eff + " Mining Efficiency"
-        );
+        List<String> attr = List.of(ChatColor.BLUE + "+" + eff + " Mining Efficiency");
         lore.addAll(attr);
         meta.setLore(lore);
         item.setItemMeta(meta);
@@ -493,7 +538,9 @@ public final class AmethystItem {
 
     private static void startLoreUpdater() {
         if (plugin == null) return;
-        if (loreTaskId != -1) return;
+        if (loreTaskId != -1) {
+             Bukkit.getScheduler().cancelTask(loreTaskId); // Cancel old task if exists
+        }
         BukkitScheduler sched = Bukkit.getScheduler();
         loreTaskId = sched.scheduleSyncRepeatingTask(plugin, () -> {
             long now = System.currentTimeMillis();
@@ -505,8 +552,9 @@ public final class AmethystItem {
                     if (!isAmethystItem(it)) continue;
                     ItemMeta meta = it.getItemMeta();
                     Long expiry = meta == null ? null : readExpiry(meta);
+                    
+                    // SAFE CHECK: Only expire if expiry is VALID and PASSED
                     if (expiry != null && now >= expiry) {
-                        // Self-destruct: remove item and play sound
                         inv.setItem(i, null);
                         try { p.getWorld().playSound(p.getLocation(), "minecraft:block.amethyst_block.break", 1.0f, 1.0f); } catch (Throwable ignored) {}
                         changed = true;
@@ -533,32 +581,28 @@ public final class AmethystItem {
                 }
                 if (changed) p.updateInventory();
             }
-        }, 20L * 60L, 20L * 60L); // run every 60 seconds
+        }, 20L * 60L, 20L * 60L);
     }
 
-    public static long getExpiryTimestamp(ItemStack item) {
-        if (item == null || item.getItemMeta() == null) return -1L;
-        Long expiry = readExpiry(item.getItemMeta());
-        return expiry == null ? -1L : expiry;
-    }
-
-    // Helper: read expiry from ItemMeta, supporting both LONG (legacy) and STRING (preferred).
-    // Also tolerate values stored as seconds (legacy) by converting them to milliseconds.
+    // FIXED: Only read safe values. If corrupted (0 or negative), return null to avoid instant delete.
     private static Long readExpiry(ItemMeta meta) {
         if (meta == null) return null;
         try {
             Long l = meta.getPersistentDataContainer().get(EXPIRY_KEY, PersistentDataType.LONG);
             if (l != null) {
-                // If value looks like seconds (e.g. ~1e9) convert to millis
+                if (l <= 0) return null; // safety check
                 if (l < 1_000_000_000_000L) return l * 1000L;
                 return l;
             }
         } catch (Throwable ignored) {}
+        
+        // Fallback for old items only
         try {
             String s = meta.getPersistentDataContainer().get(EXPIRY_KEY, PersistentDataType.STRING);
             if (s != null) {
                 try {
                     long parsed = Long.parseLong(s);
+                    if (parsed <= 0) return null;
                     if (parsed < 1_000_000_000_000L) return parsed * 1000L;
                     return parsed;
                 } catch (NumberFormatException ignored) {}
@@ -567,15 +611,10 @@ public final class AmethystItem {
         return null;
     }
 
-    // Helper: write expiry into ItemMeta using both STRING and LONG forms to be robust across versions.
+    // FIXED: Only write LONG. Do not double-write String.
     private static void writeExpiry(ItemMeta meta, long expiry) {
         if (meta == null) return;
-        try {
-            meta.getPersistentDataContainer().set(EXPIRY_KEY, PersistentDataType.STRING, Long.toString(expiry));
-        } catch (Throwable ignored) {}
-        try {
-            meta.getPersistentDataContainer().set(EXPIRY_KEY, PersistentDataType.LONG, expiry);
-        } catch (Throwable ignored) {}
+        meta.getPersistentDataContainer().set(EXPIRY_KEY, PersistentDataType.LONG, expiry);
     }
 
     private static String formatTimeRemaining(long millis) {
@@ -590,34 +629,5 @@ public final class AmethystItem {
         if (hours > 0) sb.append(hours).append("h ");
         sb.append(minutes).append("m");
         return sb.toString().trim();
-    }
-
-    private static List<String> removeRepeatedSection(List<String> source, List<String> section) {
-        if (source == null || section == null || source.isEmpty() || section.isEmpty()) return source == null ? new ArrayList<>() : new ArrayList<>(source);
-        List<String> out = new ArrayList<>(source);
-        // Find repeated occurrences of the section and remove duplicates after the first
-        int firstIndex = -1;
-        for (int i = 0; i + section.size() <= out.size(); i++) {
-            boolean match = true;
-            for (int j = 0; j < section.size(); j++) {
-                if (!out.get(i + j).equals(section.get(j))) { match = false; break; }
-            }
-            if (match) { firstIndex = i; break; }
-        }
-        if (firstIndex == -1) return out; // no section found
-        // remove any other matching sections starting after firstIndex
-        int i = firstIndex + section.size();
-        while (i + section.size() <= out.size()) {
-            boolean match = true;
-            for (int j = 0; j < section.size(); j++) {
-                if (!out.get(i + j).equals(section.get(j))) { match = false; break; }
-            }
-            if (match) {
-                for (int j = 0; j < section.size(); j++) out.remove(i); // remove repeated block
-            } else {
-                i++;
-            }
-        }
-        return out;
     }
 }
