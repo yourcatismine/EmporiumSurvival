@@ -116,6 +116,8 @@ public class EmporiumSurvival extends JavaPlugin {
         // Ensure kit file exists in plugin folder and load it
         saveResource("kit.yml", false);
         kitManager = new KitManager(this);
+        // Ensure mathematics default config is saved so admin GUI and logic can read it
+        try { saveResource("mathemathics/config.yml", false); } catch (Throwable ignored) {}
 
         // Gameplay difficulty system removed; rely on vanilla difficulty settings.
 
@@ -146,6 +148,9 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("link") != null) {
             getCommand("link").setExecutor(new com.emporium.survival.commands.discord.LinkCommand(this));
         }
+
+        // Initialize MathematicsQuestions (loads its config and starts scheduler)
+        try { new com.emporium.survival.mathematics.MathematicsQuestions(this); } catch (Throwable ignored) {}
 
         // Initialize spawn manager (persisted spawns)
         try { spawnManager = new com.emporium.survival.manager.SpawnManager(this); } catch (Throwable ignored) {}
@@ -288,6 +293,15 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("advent").setExecutor(advCmd);
             getCommand("advent").setTabCompleter(advCmd);
         }
+        // Register mathematics admin command
+        try {
+            if (getCommand("mathematics") != null) {
+                com.emporium.survival.mathematics.MathematicsAdminCommand mac = new com.emporium.survival.mathematics.MathematicsAdminCommand(this);
+                getCommand("mathematics").setExecutor(mac);
+                getCommand("mathematics").setTabCompleter(mac);
+                getServer().getPluginManager().registerEvents(mac, this);
+            }
+        } catch (Throwable ignored) {}
         try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.StoreClickListener(this), this); } catch (Throwable ignored) {}
         try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.AdventClickListener(this), this); } catch (Throwable ignored) {}
         if (getCommand("duel") != null) {

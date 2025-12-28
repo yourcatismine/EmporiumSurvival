@@ -1,0 +1,59 @@
+# Mathematics event configuration
+interval_minutes: 15
+countdown_seconds: 30
+title: "#E5D0AEᴍᴀᴛʜᴇᴍᴀᴛɪᴄѕ"
+subtitle: "&a{question}"
+actionbar: "&fTime Remaining : &a{countdown} seconds"
+title_ticks: 60
+
+# Chat announcement shown when a question starts. Use {question} placeholder.
+chat_message: "&6Math Question: &a{question} &7(Answer in chat)"
+
+# Sounds
+tick_sound: "BLOCK_TRIPWIRE_CLICK_ON"
+show_sound: "ENTITY_ELDER_GUARDIAN_CURSE"
+
+question_types:
+  - multiply
+  - add
+  - subtract
+  - divide
+
+operands:
+  min: 1
+  max: 100
+
+success:
+  title: "&aᴄᴏɴɢʀᴀᴛᴜʟᴀᴛɪᴏɴѕ"
+  subtitle: "&a{PLAYER} &a{question}&7 = &a{answer}"
+  sounds:
+    - "ENTITY_FIREWORK_ROCKET_LAUNCH"
+    - "UI_TOAST_CHALLENGE_COMPLETE"
+
+admin_gui:
+  title: "&8ᴍᴀᴛʜᴇᴍᴀᴛɪᴄѕ ᴀᴅᴍɪɴ"
+  filler_name: " "
+  type_item_name: "&a{type}"
+  type_item_lore: "&7Click to edit rewards for {type}"
+  save_all_name: "&aSave All Rewards"
+  save_all_lore: "&7Saves rewards for all question types"
+  no_permission: "&cYou do not have permission"
+
+rewards_gui:
+  title_prefix: "&8ʀᴇᴡᴀʀᴅѕ - &7{type}"
+  back_name: "&cBack to Types"
+  back_lore: "&7Click to go back (saves rewards)"
+  non_obtainable: true
+
+messages:
+  saved_rewards: "&aSaved rewards for {type}"
+  failed_save: "&cFailed to save rewards: {error}"
+  only_in_game: "This command can only be used in-game."
+  reward_received: "&aYou received rewards for answering {question} = {answer}"
+
+no_answer:
+  title: "&cᴛɪᴍᴇѕ ᴜᴘ"
+  subtitle: "&7The answer was: &a{question} = {answer}"
+  sounds:
+    - "ENTITY_VILLAGER_NO"
+

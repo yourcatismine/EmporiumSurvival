@@ -193,3 +193,8 @@ commands:
     usage: /antixray reload
     permission: antixray.admin
     permission-message: "You do not have permission"
+  mathematics:
+    description: Mathematics admin GUI
+    usage: /mathematics admin
+    permission: emporium.admin.mathematics
+    permission-message: "You do not have permission"

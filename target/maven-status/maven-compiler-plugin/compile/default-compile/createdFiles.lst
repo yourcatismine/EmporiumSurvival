@@ -3,6 +3,8 @@ com\emporium\survival\commands\WarpCommand.class
 com\emporium\survival\listener\CrateProtectionListener.class
 com\emporium\survival\commands\DuelCommand$3.class
 com\emporium\survival\EmporiumSurvival$8.class
+com\emporium\survival\mathematics\MathematicsQuestions$2.class
+com\emporium\survival\mathematics\MathematicsAdminCommand$RewardsHolder.class
 com\emporium\survival\EmporiumSurvival$5.class
 com\emporium\survival\commands\StoreCommand.class
 com\spawners\smartspawner\SmartSpawnerPlugin.class
@@ -19,6 +21,7 @@ com\emporium\survival\commands\premium\milk_rank\BottleXpStore.class
 com\emporium\survival\listener\SpawnClickListener.class
 com\emporium\survival\manager\CrateManager.class
 com\emporium\survival\listener\DuelListener.class
+com\emporium\survival\mathematics\MathematicsQuestions.class
 com\emporium\survival\commands\survival\SpawnCommand.class
 com\emporium\survival\manager\SpawnManager.class
 com\emporium\survival\listener\TpaClickListener.class
@@ -87,6 +90,7 @@ com\emporium\survival\commands\admin\SetSpawnCommand.class
 com\emporium\survival\commands\admin\OrbitalStrike.class
 com\emporium\survival\listener\CombatListener.class
 com\emporium\survival\commands\admin\AnnounceCommand$1.class
+com\emporium\survival\mathematics\MathematicsAdminCommand.class
 com\emporium\survival\manager\TeleportManager$TeleportContext.class
 com\emporium\survival\manager\WarpManager.class
 com\emporium\survival\commands\discord\LinkCommand.class
@@ -107,6 +111,7 @@ com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand.class
 com\emporium\survival\commands\survival\TpaCommand$2.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupType.class
 com\emporium\survival\commands\admin\server\UpdateCommand.class
+com\emporium\survival\mathematics\MathematicsQuestions$1.class
 com\emporium\survival\commands\admin\ReloadCommand.class
 com\emporium\survival\listener\CombatListener$1.class
 com\emporium\survival\chat\ChatListener.class
