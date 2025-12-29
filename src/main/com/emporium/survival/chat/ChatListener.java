@@ -19,8 +19,9 @@ public class ChatListener implements Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onChat(AsyncPlayerChatEvent evt) {
+        if (evt.isCancelled()) return;
         String message = evt.getMessage();
         Player player = evt.getPlayer();
 

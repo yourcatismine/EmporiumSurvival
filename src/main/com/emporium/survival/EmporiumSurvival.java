@@ -284,6 +284,12 @@ public class EmporiumSurvival extends JavaPlugin {
         if (getCommand("setspawn") != null) {
             getCommand("setspawn").setExecutor(new com.emporium.survival.commands.admin.SetSpawnCommand(this));
         }
+        // Register silent spectator command (/gsmp)
+        if (getCommand("gsmp") != null) {
+            com.emporium.survival.commands.admin.SpectatorMode gs = new com.emporium.survival.commands.admin.SpectatorMode(this);
+            getCommand("gsmp").setExecutor(gs);
+            try { getServer().getPluginManager().registerEvents(gs, this); } catch (Throwable ignored) {}
+        }
         // Register TPA commands and GUI listener
         if (getCommand("tpa") != null) {
             com.emporium.survival.commands.survival.TpaCommand tpaCmd = new com.emporium.survival.commands.survival.TpaCommand(this);

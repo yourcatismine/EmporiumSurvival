@@ -8,8 +8,10 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.StringUtil;
 
@@ -275,7 +277,7 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
     }
 
     // --- CHAT BLOCKER ---
-    @EventHandler
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onChat(AsyncPlayerChatEvent e) {
         UUID uuid = e.getPlayer().getUniqueId();
         if (activeMuteCache.containsKey(uuid)) {
@@ -292,9 +294,59 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
                 return;
             }
             e.setCancelled(true);
+            e.getRecipients().clear();
+            e.setMessage("");
             String timeRemaining = (expiry == 0) ? toSmallCaps("permanent") : formatDuration(expiry - System.currentTimeMillis());
-            e.getPlayer().sendMessage(ChatColor.RED + toSmallCaps("you are muted"));
-            e.getPlayer().sendMessage(ChatColor.DARK_GRAY + toSmallCaps("remaining") + ": " + ChatColor.WHITE + timeRemaining);
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                e.getPlayer().sendMessage(ChatColor.RED + toSmallCaps("you are muted"));
+                e.getPlayer().sendMessage(ChatColor.DARK_GRAY + toSmallCaps("remaining") + ": " + ChatColor.WHITE + timeRemaining);
+            });
+        }
+    }
+
+    // --- BLOCK COMMAND BYPASS ---
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onCommandPreprocess(PlayerCommandPreprocessEvent e) {
+        if (!(e.getPlayer() instanceof Player)) return;
+        Player player = e.getPlayer();
+        UUID uuid = player.getUniqueId();
+
+        if (!activeMuteCache.containsKey(uuid)) return;
+
+        long expiry = activeMuteCache.get(uuid);
+        if (expiry > 0 && System.currentTimeMillis() > expiry) {
+            activeMuteCache.remove(uuid);
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                try (Connection conn = getConnection();
+                     PreparedStatement ps = conn.prepareStatement("UPDATE mutes SET active = 0 WHERE uuid = ? AND active = 1")) {
+                    ps.setString(1, uuid.toString());
+                    ps.executeUpdate();
+                } catch (SQLException ex) { ex.printStackTrace(); }
+            });
+            return;
+        }
+
+        String msg = e.getMessage();
+        if (msg == null || msg.length() == 0) return;
+        if (msg.charAt(0) == '/') msg = msg.substring(1);
+        String cmd = msg.split(" ", 2)[0].toLowerCase(Locale.ROOT);
+
+        // Commands that should be blocked for muted players
+        switch (cmd) {
+            case "msg":
+            case "tell":
+            case "say":
+            case "me":
+            case "teammsg":
+            case "team":
+                e.setCancelled(true);
+                player.sendMessage(ChatColor.RED + toSmallCaps("you are muted"));
+                String timeRemaining = (expiry == 0) ? toSmallCaps("permanent") : formatDuration(expiry - System.currentTimeMillis());
+                player.sendMessage(ChatColor.DARK_GRAY + toSmallCaps("remaining") + ": " + ChatColor.WHITE + timeRemaining);
+                break;
+            default:
+                // allow other commands
+                break;
         }
     }
 

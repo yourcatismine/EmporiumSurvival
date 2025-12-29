@@ -44,6 +44,9 @@ permissions:
   emporium.admin.checkmute:
     description: Allow admin to use /checkmute
     default: op
+  emporium.admin.gsmp:
+    description: Allow admin to use /gsmp
+    default: op
 commands:
   link:
     description: Redeem a link code
@@ -253,4 +256,9 @@ commands:
     description: Lookup a Mute Case ID.
     usage: /checkmute <ID>
     permission: emporium.admin.checkmute
+    permission-message: "You do not have permission"
+  gsmp:
+    description: Toggle Silent Spectator Mode.
+    usage: /gsmp
+    permission: emporium.admin.gsmp
     permission-message: "You do not have permission"

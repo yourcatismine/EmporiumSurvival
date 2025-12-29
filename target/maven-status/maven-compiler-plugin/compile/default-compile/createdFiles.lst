@@ -29,6 +29,7 @@ com\emporium\survival\manager\SpawnManager.class
 com\emporium\survival\listener\TpaClickListener.class
 com\antixray\ChunkPacketListenerPE.class
 com\emporium\survival\listener\RTPProtectionListener.class
+com\emporium\survival\commands\admin\SpectatorMode$1.class
 com\emporium\survival\listener\SeedAntiCracker.class
 com\emporium\survival\manager\RestoreManager.class
 com\antixray\PlatformCompatibility$FoliaTaskWrapper.class
@@ -95,6 +96,7 @@ com\antixray\FoliaOptimizer$ChunkRefreshTask.class
 com\emporium\survival\commands\admin\SetSpawnCommand.class
 com\emporium\survival\commands\admin\OrbitalStrike.class
 com\emporium\survival\listener\CombatListener.class
+com\emporium\survival\commands\admin\SpectatorMode.class
 com\emporium\survival\commands\admin\AnnounceCommand$1.class
 com\emporium\survival\mathematics\MathematicsAdminCommand.class
 com\emporium\survival\manager\TeleportManager$TeleportContext.class
