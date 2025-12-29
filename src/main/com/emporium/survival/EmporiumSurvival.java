@@ -150,6 +150,16 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("link").setExecutor(new com.emporium.survival.commands.discord.LinkCommand(this));
         }
 
+        // Register /offend command handler (offend resources initialized)
+        try {
+            com.emporium.survival.commands.admin.player.OffendPlugin offend = new com.emporium.survival.commands.admin.player.OffendPlugin(this);
+            if (getCommand("offend") != null) {
+                getCommand("offend").setExecutor(offend);
+                getCommand("offend").setTabCompleter(offend);
+            }
+            try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.BanListener(offend), this); } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+
         // Initialize MathematicsQuestions (loads its config and starts scheduler)
         try { new com.emporium.survival.mathematics.MathematicsQuestions(this); } catch (Throwable ignored) {}
 

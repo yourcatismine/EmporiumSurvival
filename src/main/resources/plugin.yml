@@ -23,10 +23,34 @@ permissions:
   antixray.admin:
     description: Admin permission for anti-xray commands
     default: op
+  emporium.admin.offend:
+    description: Allow admin to use /offend
+    default: op
+  emporium.admin.unban:
+    description: Allow admin to use /unban
+    default: op
+  emporium.admin.checkban:
+    description: Allow admin to use /checkban
+    default: op
 commands:
   link:
     description: Redeem a link code
     usage: /link <code>
+  offend:
+    description: Offend (admin ban command)
+    usage: /offend <player> <reason>
+    permission: emporium.admin.offend
+    permission-message: "You do not have permission"
+  unban:
+    description: Unban a player from the database
+    permission: emporium.admin.unban
+    permission-message: "You do not have permission"
+    usage: /unban <player>
+  checkban:
+    description: Check ban details
+    usage: /checkban <player>
+    permission: emporium.admin.checkban
+    permission-message: "You do not have permission"
   emporiumsurvival:
     description: Reload EmporiumSurvival configs
     usage: /emporiumsurvival reload

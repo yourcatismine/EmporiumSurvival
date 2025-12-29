@@ -3,6 +3,7 @@ com\emporium\survival\commands\WarpCommand.class
 com\emporium\survival\listener\CrateProtectionListener.class
 com\emporium\survival\commands\DuelCommand$3.class
 com\emporium\survival\EmporiumSurvival$8.class
+com\emporium\survival\manager\DatabaseManager$BanInfo.class
 com\emporium\survival\mathematics\MathematicsQuestions$2.class
 com\emporium\survival\mathematics\MathematicsAdminCommand$RewardsHolder.class
 com\emporium\survival\EmporiumSurvival$5.class
@@ -59,6 +60,7 @@ com\antixray\EntityPacketListener.class
 com\antixray\PaperOptimizer.class
 com\emporium\survival\commands\premium\milk_rank\AnvilCommand.class
 com\emporium\survival\commands\settings\SettingsCommand.class
+com\emporium\survival\listener\BanListener.class
 com\emporium\survival\placeholder\EmporiumPlaceholders.class
 com\emporium\survival\manager\PlayerData.class
 com\emporium\survival\manager\KitManager.class
@@ -82,6 +84,7 @@ com\emporium\survival\commands\AdventCommand.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupHolder.class
 com\antixray\PlatformCompatibility.class
 com\emporium\survival\events\AmethystItem.class
+com\emporium\survival\commands\admin\player\OffendPlugin.class
 com\emporium\survival\commands\survival\TpaCommand$TpaRequest.class
 com\emporium\survival\commands\premium\milk_rank\CraftCommand.class
 com\emporium\survival\listener\AdventClickListener.class
@@ -113,6 +116,7 @@ com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupType.class
 com\emporium\survival\commands\admin\server\UpdateCommand.class
 com\emporium\survival\mathematics\MathematicsQuestions$1.class
 com\emporium\survival\commands\admin\ReloadCommand.class
+com\emporium\survival\manager\DatabaseManager.class
 com\emporium\survival\listener\CombatListener$1.class
 com\emporium\survival\chat\ChatListener.class
 com\emporium\survival\commands\admin\CrateCommand.class

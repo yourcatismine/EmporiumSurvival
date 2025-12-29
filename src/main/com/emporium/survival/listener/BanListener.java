@@ -1,0 +1,68 @@
+package com.emporium.survival.listener;
+
+import com.emporium.survival.commands.admin.player.OffendPlugin;
+import com.emporium.survival.manager.DatabaseManager;
+import org.bukkit.ChatColor;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+
+public class BanListener implements Listener {
+
+    private final OffendPlugin plugin;
+
+    public BanListener(OffendPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    @EventHandler
+    public void onLogin(AsyncPlayerPreLoginEvent event) {
+        UUID uuid = event.getUniqueId();
+
+        if (plugin.getDatabaseManager().isBanned(uuid)) {
+            DatabaseManager.BanInfo info = plugin.getDatabaseManager().getBanInfo(uuid);
+            
+            if (info != null) {
+                event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, formatBanMessage(info));
+            }
+        }
+    }
+
+    private String formatBanMessage(DatabaseManager.BanInfo info) {
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+        String dateStr = sdf.format(new Date(info.date));
+        
+        String ordinal = "th";
+        if (info.count == 1) ordinal = "st";
+        else if (info.count == 2) ordinal = "nd";
+        else if (info.count == 3) ordinal = "rd";
+
+        String timeLeft;
+        if (info.expire == -1) {
+            timeLeft = "Permanent";
+        } else {
+            long diff = info.expire - System.currentTimeMillis();
+            long days = TimeUnit.MILLISECONDS.toDays(diff);
+            long hours = TimeUnit.MILLISECONDS.toHours(diff) % 24;
+            long mins = TimeUnit.MILLISECONDS.toMinutes(diff) % 60;
+            
+            if (days > 0) timeLeft = days + " day" + (days != 1 ? "s" : "");
+            else if (hours > 0) timeLeft = hours + " hour" + (hours != 1 ? "s" : "");
+            else timeLeft = mins + " minute" + (mins != 1 ? "s" : "");
+        }
+
+        String layout = plugin.getOffendConfig().getString("messages.ban_layout");
+        
+        return ChatColor.translateAlternateColorCodes('&', layout
+            .replace("%banned_on%", dateStr)
+            .replace("%reason%", info.reason)
+            .replace("%count%", String.valueOf(info.count))
+            .replace("%ordinal%", ordinal)
+            .replace("%id%", info.id)
+            .replace("%time_left%", timeLeft));
+    }
+}

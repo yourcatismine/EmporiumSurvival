@@ -1,0 +1,279 @@
+package com.emporium.survival.commands.admin.player;
+
+import com.emporium.survival.EmporiumSurvival;
+import com.emporium.survival.listener.BanListener;
+import com.emporium.survival.manager.DatabaseManager;
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.OfflinePlayer;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
+import org.bukkit.entity.Player;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.util.StringUtil;
+
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.Date;
+import java.util.List;
+import java.util.Random;
+import java.util.UUID;
+
+public class OffendPlugin implements CommandExecutor, TabCompleter {
+
+    private final EmporiumSurvival plugin;
+    private DatabaseManager dbManager;
+    private FileConfiguration offendConfig;
+
+    public OffendPlugin(EmporiumSurvival plugin) {
+        this.plugin = plugin;
+        
+        try {
+            loadOffendConfig();
+            this.dbManager = new DatabaseManager(plugin);
+
+            String[] commands = {"offend", "unban", "checkban"};
+            for (String cmd : commands) {
+                if (plugin.getCommand(cmd) != null) {
+                    plugin.getCommand(cmd).setExecutor(this);
+                    plugin.getCommand(cmd).setTabCompleter(this);
+                }
+            }
+
+            plugin.getServer().getPluginManager().registerEvents(new BanListener(this), plugin);
+            plugin.getLogger().info("Offend module loaded successfully!");
+
+        } catch (Exception e) {
+            plugin.getLogger().severe("Error enabling Offend module: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    public void loadOffendConfig() {
+        if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
+
+        File offendDir = new File(plugin.getDataFolder(), "offend");
+        if (!offendDir.exists()) offendDir.mkdirs();
+
+        File configFile = new File(offendDir, "config.yml");
+        if (!configFile.exists()) {
+            try {
+                plugin.saveResource("config.yml", true);
+                File rootConfig = new File(plugin.getDataFolder(), "config.yml");
+                File targetConfig = new File(offendDir, "config.yml");
+                if (rootConfig.exists() && !targetConfig.exists()) rootConfig.renameTo(targetConfig);
+            } catch (Exception ignored) {}
+        }
+        offendConfig = YamlConfiguration.loadConfiguration(configFile);
+    }
+
+    public FileConfiguration getOffendConfig() {
+        return (offendConfig != null) ? offendConfig : plugin.getConfig();
+    }
+
+    public DatabaseManager getDatabaseManager() {
+        return dbManager;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (command.getName().equalsIgnoreCase("unban") || command.getName().equalsIgnoreCase("checkban")) {
+            if (args.length == 1) {
+                List<String> bannedPlayers = dbManager.getBannedPlayerNames();
+                return StringUtil.copyPartialMatches(args[0], bannedPlayers, new ArrayList<>());
+            }
+        }
+        if (command.getName().equalsIgnoreCase("offend")) {
+            if (args.length == 1) return null;
+            if (args.length == 2) {
+                List<String> reasons = new ArrayList<>();
+                if (getOffendConfig().getConfigurationSection("reasons") != null) {
+                    reasons.addAll(getOffendConfig().getConfigurationSection("reasons").getKeys(false));
+                }
+                return StringUtil.copyPartialMatches(args[1], reasons, new ArrayList<>());
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        try {
+            // === CHECKBAN (UPDATED) ===
+            if (command.getName().equalsIgnoreCase("checkban")) {
+                if (!sender.hasPermission("emporium.admin.checkban")) {
+                    sender.sendMessage(ChatColor.RED + "No permission.");
+                    return true;
+                }
+                if (args.length < 1) {
+                    sender.sendMessage(ChatColor.RED + "Usage: /checkban <player/ID>");
+                    return true;
+                }
+
+                String input = args[0];
+                DatabaseManager.BanInfo info = null;
+
+                // 1. Try finding by Name/UUID first
+                OfflinePlayer target = Bukkit.getOfflinePlayer(input);
+                if (target.hasPlayedBefore() || target.isOnline()) {
+                    info = dbManager.getBanInfo(target.getUniqueId());
+                }
+
+                // 2. If not found, try finding by Ban ID (remove # if present)
+                if (info == null) {
+                    String cleanId = input.replace("#", "");
+                    info = dbManager.getBanInfoById(cleanId);
+                }
+
+                if (info != null && (info.expire == -1 || info.expire > System.currentTimeMillis())) {
+                    SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy HH:mm");
+                    String bannedDate = sdf.format(new Date(info.date));
+                    String expiryDate = (info.expire == -1) ? "Never (Permanent)" : sdf.format(new Date(info.expire));
+                    String bannedBy = (info.bannedBy != null) ? info.bannedBy : "Console";
+                    String targetDisplay = (info.playerName != null) ? info.playerName : input;
+
+                    sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&c&m---------------------------------"));
+                    sender.sendMessage(ChatColor.RED + " Ban Details: " + ChatColor.WHITE + targetDisplay);
+                    sender.sendMessage("");
+                    sender.sendMessage(ChatColor.RED + " Status: " + ChatColor.GREEN + "Banned");
+                    sender.sendMessage(ChatColor.RED + " Reason: " + ChatColor.WHITE + info.reason);
+                    sender.sendMessage(ChatColor.RED + " Ban ID: " + ChatColor.WHITE + "#" + info.id);
+                    sender.sendMessage(ChatColor.RED + " Banned By: " + ChatColor.WHITE + bannedBy);
+                    sender.sendMessage(ChatColor.RED + " Date: " + ChatColor.WHITE + bannedDate);
+                    sender.sendMessage(ChatColor.RED + " Expires: " + ChatColor.WHITE + expiryDate);
+                    sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&c&m---------------------------------"));
+                } else {
+                    sender.sendMessage(ChatColor.RED + "No active ban found for player or ID: " + input);
+                }
+                return true;
+            }
+
+            // === UNBAN ===
+            if (command.getName().equalsIgnoreCase("unban")) {
+                if (!sender.hasPermission("emporium.admin.unban")) {
+                    sender.sendMessage(ChatColor.RED + "No permission.");
+                    return true;
+                }
+                if (args.length < 1) {
+                    sender.sendMessage(ChatColor.RED + "Usage: /unban <player>");
+                    return true;
+                }
+                
+                String targetName = args[0];
+                OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
+                
+                if (dbManager.isBanned(target.getUniqueId())) {
+                    dbManager.removeBan(target.getUniqueId());
+                    sender.sendMessage(ChatColor.GREEN + "Successfully unbanned " + ChatColor.YELLOW + targetName);
+                } else {
+                    sender.sendMessage(ChatColor.RED + targetName + " is not banned.");
+                }
+                return true;
+            }
+
+            // === OFFEND ===
+            if (!sender.hasPermission("emporium.admin.offend")) {
+                sender.sendMessage(ChatColor.RED + "No permission.");
+                return true;
+            }
+            if (args.length < 2) {
+                sender.sendMessage(ChatColor.RED + "Usage: /offend <player> <reason>");
+                return true;
+            }
+
+            String targetName = args[0];
+            String reasonKey = args[1];
+
+            if (!getOffendConfig().contains("reasons." + reasonKey)) {
+                sender.sendMessage(ChatColor.RED + "Reason '" + reasonKey + "' not found.");
+                return true;
+            }
+
+            OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
+            UUID targetUUID = target.getUniqueId();
+
+            dbManager.incrementOffense(targetUUID, reasonKey);
+            int offenseCount = dbManager.getOffenseCount(targetUUID, reasonKey);
+
+            String path = "reasons." + reasonKey;
+            String rawDuration = getOffendConfig().getString(path + ".offenses." + offenseCount);
+
+            if (rawDuration == null) {
+                int maxDefined = 0;
+                if (getOffendConfig().getConfigurationSection(path + ".offenses") != null) {
+                    for (String key : getOffendConfig().getConfigurationSection(path + ".offenses").getKeys(false)) {
+                        try {
+                            int num = Integer.parseInt(key);
+                            if (num > maxDefined) maxDefined = num;
+                        } catch (Exception ignored) {}
+                    }
+                    rawDuration = getOffendConfig().getString(path + ".offenses." + maxDefined);
+                }
+            }
+            if (rawDuration == null) rawDuration = "30d";
+
+            String displayReason = getOffendConfig().getString(path + ".display_reason", "Banned");
+            boolean wipeData = getOffendConfig().getBoolean(path + ".delete_data", false);
+            long expiresAt = parseDuration(rawDuration);
+            
+            String banId = String.valueOf(new Random().nextInt(900) + 100);
+            
+            dbManager.addBan(targetUUID, targetName, banId, reasonKey, displayReason, offenseCount, System.currentTimeMillis(), expiresAt, sender.getName());
+
+            if (wipeData) wipePlayerData(target);
+
+            if (target.isOnline()) {
+                String kickMsg = ChatColor.translateAlternateColorCodes('&', 
+                    "&cYou have been banned.\n&fReason: " + displayReason);
+                ((Player)target).kickPlayer(kickMsg);
+            }
+
+            String readableDuration = rawDuration.endsWith("d") ? rawDuration.replace("d", " Day") : rawDuration;
+            String msg1 = getOffendConfig().getString("messages.admin_line_1", "&cPunished. Offense: %count%");
+            String msg2 = getOffendConfig().getString("messages.admin_line_2", "&cBanned %player% for %duration%");
+
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg1.replace("%count%", String.valueOf(offenseCount))));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg2
+                    .replace("%player%", targetName)
+                    .replace("%duration%", readableDuration)
+                    .replace("%reason%", displayReason)));
+
+            return true;
+        } catch (Exception e) {
+            sender.sendMessage(ChatColor.RED + "Error: " + e.getMessage());
+            e.printStackTrace();
+            return true;
+        }
+    }
+
+    private long parseDuration(String str) {
+        if (str == null || str.equalsIgnoreCase("permanent")) return -1;
+        Calendar cal = Calendar.getInstance();
+        if (str.endsWith("d")) cal.add(Calendar.DAY_OF_MONTH, Integer.parseInt(str.replace("d", "")));
+        else if (str.endsWith("m")) cal.add(Calendar.MINUTE, Integer.parseInt(str.replace("m", "")));
+        return cal.getTimeInMillis();
+    }
+
+    private void wipePlayerData(OfflinePlayer target) {
+        try {
+            if (target.isOnline()) {
+                Player p = (Player) target;
+                p.getInventory().clear();
+                p.getEnderChest().clear();
+                p.setExp(0);
+                p.setLevel(0);
+                p.setHealth(0);
+            } else {
+                File worldFolder = Bukkit.getWorlds().get(0).getWorldFolder();
+                File playerData = new File(worldFolder, "playerdata/" + target.getUniqueId() + ".dat");
+                if (playerData.exists()) playerData.delete();
+            }
+        } catch (Exception ignored) {}
+    }
+}
