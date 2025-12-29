@@ -125,7 +125,6 @@ public class DatabaseManager {
         return null;
     }
 
-    // NEW METHOD: Find ban by Ban ID
     public BanInfo getBanInfoById(String banId) {
         String sql = "SELECT * FROM active_bans WHERE ban_id = ?";
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -172,20 +171,20 @@ public class DatabaseManager {
         return 0;
     }
 
-    public void incrementOffense(UUID uuid, String reasonKey) {
-        int newCount = getOffenseCount(uuid, reasonKey) + 1;
+    // NEW METHOD: Directly sets count (faster than incrementing via SQL)
+    public void setOffenseCount(UUID uuid, String reasonKey, int count) {
         String sql = "INSERT OR REPLACE INTO history (uuid, reason_key, count) VALUES (?, ?, ?)";
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, uuid.toString());
             pstmt.setString(2, reasonKey);
-            pstmt.setInt(3, newCount);
+            pstmt.setInt(3, count);
             pstmt.executeUpdate();
         } catch (SQLException e) { e.printStackTrace(); }
     }
 
     public static class BanInfo {
         public String id;
-        public String playerName; // Added playerName to info for display
+        public String playerName;
         public String reason;
         public int count;
         public long date;
