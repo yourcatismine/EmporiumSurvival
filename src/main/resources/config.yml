@@ -25,6 +25,7 @@ settings:
       - "/tpdeny"
       - "/tpahere"
       - "/duel"
+      - "/fly"
     # Title/subtitle & sound shown to players who reconnect after being killed for combat-logging
     logged:
       title: "&fᴄᴏᴍʙᴀᴛ ʟᴏɢɢᴇᴅ"

@@ -5,6 +5,8 @@ import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.ChatMessageType;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.GameMode;
+import org.bukkit.ChatColor;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
@@ -71,6 +73,15 @@ public class CombatListener implements Listener {
             BukkitRunnable old = tasks.remove(id);
             if (old != null) old.cancel();
             inCombat.add(id);
+            // If player has flight enabled (and is not in a creative/spectator gamemode), disable it when combat starts
+            try {
+                if (p.getAllowFlight() && p.getGameMode() != GameMode.CREATIVE && p.getGameMode() != GameMode.SPECTATOR) {
+                    p.setAllowFlight(false);
+                    try { p.setFlying(false); } catch (Throwable ignored) {}
+                    try { p.setFallDistance(0f); } catch (Throwable ignored) {}
+                    try { p.sendMessage(ChatColor.RED + "Fly disabled while in combat."); } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
             BukkitRunnable task = new BukkitRunnable() {
                 int sec = seconds;
                 @Override

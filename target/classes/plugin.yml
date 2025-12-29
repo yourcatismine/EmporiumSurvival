@@ -32,6 +32,9 @@ permissions:
   emporium.admin.checkban:
     description: Allow admin to use /checkban
     default: op
+  emporium.admin.redstone:
+    description: Allow admin to toggle redstone placement alerts
+    default: op
 commands:
   link:
     description: Redeem a link code
@@ -222,3 +225,8 @@ commands:
     usage: /mathematics admin
     permission: emporium.admin.mathematics
     permission-message: "You do not have permission"
+  redstonealerts:
+    description: Toggle redstone placement alerts
+    usage: /redstonealerts
+    aliases: [rsalerts]
+    permission: emporium.admin.redstone

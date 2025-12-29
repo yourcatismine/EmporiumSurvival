@@ -114,6 +114,9 @@ public class EmporiumSurvival extends JavaPlugin {
             getLogger().warning("Failed to register CommandHideListener: " + t.getMessage());
         }
 
+        // Redstone Logging
+        new com.emporium.survival.commands.admin.RedstoneLogger(this);
+
         // Ensure kit file exists in plugin folder and load it
         saveResource("kit.yml", false);
         kitManager = new KitManager(this);
