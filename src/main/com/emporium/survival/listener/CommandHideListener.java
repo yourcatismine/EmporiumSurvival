@@ -17,16 +17,22 @@ public class CommandHideListener implements Listener {
     }
 
     /**
-     * Step 1: Hide it from the Tab-Complete list (Visual)
+     * Step 1: Hide from the Tab-Complete list (Visual)
      */
     @EventHandler
     public void onPlayerCommandSend(PlayerCommandSendEvent event) {
-        // We usually want OPs to still see these for debugging
+        // OPs should still see everything for debugging
         if (event.getPlayer().isOp()) return;
 
         Collection<String> commands = event.getCommands();
-        // Removes anything starting with "emporiumsurvival:" from the suggestion list
-        commands.removeIf(command -> command.startsWith("emporiumsurvival:"));
+        
+        // Remove commands if they start with specific names
+        // Note: In this event, commands do NOT start with "/"
+        commands.removeIf(command -> 
+            command.startsWith("emporiumsurvival:") || 
+            command.startsWith("vulcan") || 
+            command.startsWith("matrix")
+        );
     }
 
     /**
@@ -34,23 +40,36 @@ public class CommandHideListener implements Listener {
      */
     @EventHandler
     public void onCommandPreprocess(PlayerCommandPreprocessEvent event) {
-        // Allow OPs to still use the commands if they need to
+        // Allow OPs to bypass
         if (event.getPlayer().isOp()) return;
 
         String message = event.getMessage().toLowerCase();
 
-        // Check if the command starts with the plugin prefix (e.g. /emporiumsurvival:tpa)
-        // OR if they are trying to type the main command /emporiumsurvival
+        if (shouldBlock(message)) {
+            event.setCancelled(true);
+            // Send standard "Unknown Command" message to fake that it doesn't exist
+            event.getPlayer().sendMessage("Unknown command. Type \"/help\" for help.");
+        }
+    }
+
+    private boolean shouldBlock(String message) {
+        // Block Emporium internal commands
         if (message.startsWith("/emporiumsurvival:") || 
             message.startsWith("/emporiumsurvival ") || 
             message.equals("/emporiumsurvival")) {
-
-            // Stop the command from happening
-            event.setCancelled(true);
-
-            // Send the fake "Unknown Command" message
-            // This is the default Minecraft message. You can change it if your server uses a custom one.
-            event.getPlayer().sendMessage("Unknown command. Type \"/help\" for help.");
+            return true;
         }
+
+        // Block ALL Vulcan commands (e.g. /vulcan, /vulcan:alerts, /vulcan:jday)
+        if (message.startsWith("/vulcan")) {
+            return true;
+        }
+
+        // Block ALL Matrix commands (e.g. /matrix, /matrix:matrix)
+        if (message.startsWith("/matrix")) {
+            return true;
+        }
+
+        return false;
     }
 }
