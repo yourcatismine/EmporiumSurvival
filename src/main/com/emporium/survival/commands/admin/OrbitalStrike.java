@@ -187,10 +187,11 @@ public class OrbitalStrike implements CommandExecutor, Listener, TabCompleter {
         Player player = event.getPlayer();
         UUID playerId = player.getUniqueId();
 
-        // If player's world is ignored, cancel pending strike use (case-insensitive)
+        // Check ignored worlds
         List<String> ignoredWorlds = config.getStringList("ignore-worlds");
         String pendingType = pendingStrikes.get(playerId);
         String pWorld = player.getWorld().getName().toLowerCase(Locale.ROOT);
+        
         if (pendingType != null && ignoredWorlds.stream().anyMatch(w -> w != null && w.toLowerCase(Locale.ROOT).equals(pWorld))) {
             pendingStrikes.remove(playerId);
             return;
@@ -214,22 +215,30 @@ public class OrbitalStrike implements CommandExecutor, Listener, TabCompleter {
         ItemStack offHand = player.getInventory().getItemInOffHand();
 
         boolean consumed = false;
+
+        // Check Main Hand
         if (mainHand.getType() == Material.FISHING_ROD && isStrikeRod(mainHand)) {
             mainHand.setAmount(mainHand.getAmount() - 1);
             consumed = true;
-        } else if (offHand.getType() == Material.FISHING_ROD && isStrikeRod(offHand)) {
+        } 
+        // Check Off Hand
+        else if (offHand.getType() == Material.FISHING_ROD && isStrikeRod(offHand)) {
             offHand.setAmount(offHand.getAmount() - 1);
             consumed = true;
         }
 
+        // FIX: Only execute if the item was actually consumed
         if (consumed) {
             player.playSound(player.getLocation(), Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f);
+            
+            Location target = getTargetLocation(player);
+            if (target == null) return;
+
+            executeStrike(player, new ItemStack(Material.FISHING_ROD), type, target);
+        } else {
+            // Optional: Message them that they must hold the rod
+            // player.sendMessage("§cYou must hold the Orbital Rod to use it!");
         }
-
-        Location target = getTargetLocation(player);
-        if (target == null) return;
-
-        executeStrike(player, new ItemStack(Material.FISHING_ROD), type, target);
     }
 
     @EventHandler
