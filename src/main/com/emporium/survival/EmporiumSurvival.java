@@ -262,6 +262,14 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("crate").setExecutor(cc);
             getCommand("crate").setTabCompleter(cc);
         }
+        // Register /sus admin audit GUI
+        try {
+            if (getCommand("sus") != null) {
+                com.emporium.survival.commands.admin.SusCommand sus = new com.emporium.survival.commands.admin.SusCommand(this);
+                getCommand("sus").setExecutor(sus);
+                try { pm.registerEvents(sus, this); } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
         if (getCommand("itemname") != null) {
             com.emporium.survival.commands.premium.milk_rank.ItemNameCommand inc = new com.emporium.survival.commands.premium.milk_rank.ItemNameCommand(this);
             getCommand("itemname").setExecutor(inc);

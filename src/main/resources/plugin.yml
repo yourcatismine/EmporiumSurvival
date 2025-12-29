@@ -47,6 +47,9 @@ permissions:
   emporium.admin.gsmp:
     description: Allow admin to use /gsmp
     default: op
+  emporium.admin.sus:
+    description: Allow admin to use /sus
+    default: op
 commands:
   link:
     description: Redeem a link code
@@ -55,6 +58,11 @@ commands:
     description: Offend (admin ban command)
     usage: /offend <player> <reason>
     permission: emporium.admin.offend
+    permission-message: "You do not have permission"
+  sus:
+    description: Suspicious activity GUI and audit
+    usage: /sus [player]
+    permission: emporium.admin.sus
     permission-message: "You do not have permission"
   unban:
     description: Unban a player from the database
