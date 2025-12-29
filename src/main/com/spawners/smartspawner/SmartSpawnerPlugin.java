@@ -69,6 +69,7 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     private final NamespacedKey stackKey;
     private final NamespacedKey timerKey;
     private YamlConfiguration guiConfig;
+    private final Map<EntityType, YamlConfiguration> entityConfigCache = new EnumMap<>(EntityType.class);
     
     // 28800 = 10 pages worth of items
     private static final int MAX_CAPACITY = 28800; 
@@ -705,15 +706,34 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
 
     private YamlConfiguration loadEntityConfig(EntityType type) {
         if (type == null) return null;
+        // Return cached copy if available to avoid repeated file IO and parsing on the main thread
+        YamlConfiguration cached = entityConfigCache.get(type);
+        if (cached != null) return cached;
+
         String typeKey = type.name().toLowerCase();
         String path = "spawners/spawner/" + typeKey + ".yml";
         File file = new File(plugin.getDataFolder(), path);
-        if (file.exists()) return YamlConfiguration.loadConfiguration(file);
-        try {
-            InputStream in = plugin.getResource(path);
-            if (in != null) return YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-        } catch (Throwable ignored) {}
-        return null;
+        YamlConfiguration cfg = null;
+        if (file.exists()) {
+            try {
+                cfg = YamlConfiguration.loadConfiguration(file);
+            } catch (Throwable ignored) {}
+        } else {
+            try (InputStream in = plugin.getResource(path)) {
+                if (in != null) cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+            } catch (Throwable ignored) {}
+        }
+
+        // Cache the result (may be null) to avoid repeated attempts
+        entityConfigCache.put(type, cfg);
+        return cfg;
+    }
+
+    // Force reload of entity config cache (useful for runtime config updates)
+    public void reloadEntityConfigs() {
+        entityConfigCache.clear();
+        // reload guiConfig as well in case top-level GUI changed
+        loadMainConfig();
     }
 
     private String replaceEntityPlaceholders(String text, EntityType type) {
