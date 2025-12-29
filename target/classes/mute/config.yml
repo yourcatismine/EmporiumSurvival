@@ -1,0 +1,17 @@
+mute-reasons:
+  - "Spamming/Flooding"
+  - "Toxicity/Harassment"
+  - "HateSpeech/InappropriateContent"
+  - "Advertising/Scamming"
+  - "Racism/Discrimination"
+  - "StaffDisrespect/Impersonation"
+  - "InappropriateLanguage/Behavior"
+  - "BypassingFilter/ChatMods"
+  - "NSFW/InappropriateContent"
+
+mute-offenses:
+  1: "30m"
+  2: "6h"   
+  3: "1d"   
+  4: "7d"   
+  5: "30d"

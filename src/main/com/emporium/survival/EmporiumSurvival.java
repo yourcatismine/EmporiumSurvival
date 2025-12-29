@@ -163,6 +163,27 @@ public class EmporiumSurvival extends JavaPlugin {
             try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.BanListener(offend), this); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
 
+        // Ensure mute resources are available and register mute commands/listener
+        try {
+            saveResource("mute/config.yml", false);
+        } catch (Throwable ignored) {}
+
+        try {
+            com.emporium.survival.commands.admin.player.MuteCommand mute = new com.emporium.survival.commands.admin.player.MuteCommand(this);
+            if (getCommand("mute") != null) {
+                getCommand("mute").setExecutor(mute);
+                getCommand("mute").setTabCompleter(mute);
+            }
+            if (getCommand("unmute") != null) {
+                getCommand("unmute").setExecutor(mute);
+            }
+            if (getCommand("checkmute") != null) {
+                getCommand("checkmute").setExecutor(mute);
+                getCommand("checkmute").setTabCompleter(mute);
+            }
+            try { pm.registerEvents(mute, this); } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {}
+
         // Initialize MathematicsQuestions (loads its config and starts scheduler)
         try { new com.emporium.survival.mathematics.MathematicsQuestions(this); } catch (Throwable ignored) {}
 

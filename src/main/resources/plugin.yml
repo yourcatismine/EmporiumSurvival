@@ -35,6 +35,15 @@ permissions:
   emporium.admin.redstone:
     description: Allow admin to toggle redstone placement alerts
     default: op
+  emporium.admin.mute:
+    description: Allow admin to use /mute
+    default: op
+  emporium.admin.unmute:
+    description: Allow admin to use /unmute
+    default: op
+  emporium.admin.checkmute:
+    description: Allow admin to use /checkmute
+    default: op
 commands:
   link:
     description: Redeem a link code
@@ -230,3 +239,18 @@ commands:
     usage: /redstonealerts
     aliases: [rsalerts]
     permission: emporium.admin.redstone
+  mute:
+    description: Mute a player and generate a Case ID.
+    usage: /mute <player> <reason>
+    permission: emporium.admin.mute
+    permission-message: "You do not have permission"
+  unmute:
+    description: Unmute a player.
+    usage: /unmute <player>
+    permission: emporium.admin.unmute
+    permission-message: "You do not have permission"
+  checkmute:
+    description: Lookup a Mute Case ID.
+    usage: /checkmute <ID>
+    permission: emporium.admin.checkmute
+    permission-message: "You do not have permission"

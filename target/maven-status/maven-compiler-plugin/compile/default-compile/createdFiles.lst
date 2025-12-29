@@ -72,6 +72,7 @@ com\emporium\survival\commands\admin\AnnounceCommand.class
 com\emporium\survival\commands\admin\server\AmethystCommand.class
 com\lunarclient\apollo\module\richpresence\RichPresence.class
 com\emporium\survival\commands\EmporiumCommand.class
+com\emporium\survival\commands\admin\player\MuteCommand.class
 com\spawners\smartspawner\SmartSpawnerPlugin$1.class
 com\emporium\survival\listener\StoreClickListener.class
 com\emporium\survival\EmporiumSurvival$1.class

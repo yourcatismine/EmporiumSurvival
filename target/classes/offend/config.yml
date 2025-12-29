@@ -9,6 +9,13 @@ reasons:
       1: "3d"
       2: "7d"
       3: "30d"
+  HateSpeech:
+    delete_data: false
+    display_reason: "Hate Speech"
+    offenses:
+      1: "3d"
+      2: "7d"
+      3: "permanent"
   LyingToStaff:
     delete_data: false
     display_reason: "Lying to Staff"
