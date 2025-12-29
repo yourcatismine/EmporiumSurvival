@@ -6,7 +6,7 @@ chat-format-no-prefix: "{name}: {message}"
 settings:
   # Item stacking
   merge-radius: 5
-  check-interval-ticks: 10
+  check-interval-ticks: 50
   debug: false
 
   # Combat logging protection / command blocking while in combat

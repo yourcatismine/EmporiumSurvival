@@ -79,6 +79,7 @@ public class EmporiumSurvival extends JavaPlugin {
     // Timed events
     private PlayerDataManager playerDataManager;
     private org.bukkit.scheduler.BukkitRunnable keyCountdownTask;
+    private org.bukkit.scheduler.BukkitRunnable stackingTask;
     private com.emporium.survival.manager.CrateManager crateManager;
     private com.emporium.survival.listener.CombatListener combatListener;
     private com.emporium.survival.manager.RestoreManager restoreManager;
@@ -362,6 +363,7 @@ public class EmporiumSurvival extends JavaPlugin {
         try { shutdownTimedEvents(); } catch (Throwable ignored) {}
         try { if (playerDataManager != null) playerDataManager.saveAll(); } catch (Throwable ignored) {}
         try { if (keyCountdownTask != null) keyCountdownTask.cancel(); } catch (Throwable ignored) {}
+        try { if (stackingTask != null) stackingTask.cancel(); } catch (Throwable ignored) {}
         try { if (orbitalStrike != null) orbitalStrike.disable(); } catch (Throwable ignored) {}
         try { if (antiX != null) antiX.onDisable(); } catch (Throwable ignored) {}
         try { com.emporium.survival.events.AmethystItem.shutdown(); } catch (Throwable ignored) {}
@@ -391,6 +393,13 @@ public class EmporiumSurvival extends JavaPlugin {
                 keyCountdownTask = null;
             }
             startKeyCountdownTask();
+            try {
+                if (stackingTask != null) {
+                    stackingTask.cancel();
+                    stackingTask = null;
+                }
+                startStackingTask();
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
     }
 
@@ -418,12 +427,20 @@ public class EmporiumSurvival extends JavaPlugin {
     }
 
     private void startStackingTask() {
-        new BukkitRunnable() {
+        try {
+            if (stackingTask != null) {
+                stackingTask.cancel();
+                stackingTask = null;
+            }
+        } catch (Throwable ignored) {}
+
+        stackingTask = new BukkitRunnable() {
             @Override
             public void run() {
                 stackItems();
             }
-        }.runTaskTimer(this, checkInterval, checkInterval);
+        };
+        stackingTask.runTaskTimer(this, (long) checkInterval, (long) checkInterval);
     }
 
     public boolean isInCombat(java.util.UUID id) {

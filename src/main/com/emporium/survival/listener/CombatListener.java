@@ -111,7 +111,7 @@ public class CombatListener implements Listener {
         } catch (Throwable ignored) {}
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onPlayerDamage(EntityDamageByEntityEvent e) {
         try {
             if (!(e.getEntity() instanceof Player)) return;
@@ -119,6 +119,8 @@ public class CombatListener implements Listener {
             Player victim = (Player) e.getEntity();
             Player damager = (Player) e.getDamager();
             if (victim.getUniqueId().equals(damager.getUniqueId())) return;
+            // If PvP is disabled in this world (or another plugin cancelled the event), don't start combat
+            try { if (!victim.getWorld().getPVP()) return; } catch (Throwable ignored) {}
             startCombat(damager, victim);
         } catch (Throwable ignored) {}
     }
