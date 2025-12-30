@@ -1,4 +1,5 @@
 com\emporium\survival\commands\premium\milk_plus_rank\flyCommand$1.class
+com\emporium\survival\listener\ChatFilter.class
 com\emporium\survival\commands\WarpCommand.class
 com\emporium\survival\listener\CrateProtectionListener.class
 com\emporium\survival\commands\DuelCommand$3.class
