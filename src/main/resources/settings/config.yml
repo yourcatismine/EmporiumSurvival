@@ -42,4 +42,16 @@ settings:
     notify-disabled: ""
     sound-on: "minecraft:block.note_block.bell"
     sound-off: "minecraft:block.note_block.bell"
+  private_messages:
+    slot: 1
+    name: "&aᴘʀɪᴠᴀᴛᴇ ᴍᴇѕѕᴀɢᴇs"
+    item: "BIRCH_SIGN"
+    lore: "&fCurrently: {status}"
+    status-on: "&a&lON"
+    status-off: "&c&lOFF"
+    notify-disabled: ""
+    notify-enabled: ""
+    # sounds
+    sound-on: "minecraft:block.note_block.bell"
+    sound-off: "minecraft:block.note_block.bell"
 

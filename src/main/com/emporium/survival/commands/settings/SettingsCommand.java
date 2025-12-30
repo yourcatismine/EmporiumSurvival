@@ -49,6 +49,11 @@ public class SettingsCommand implements CommandExecutor, Listener {
                 if (data.getBoolean("players." + key + ".hidden", false)) {
                     try { UserSettings.setHideChat(UUID.fromString(key), true); } catch (IllegalArgumentException ignored) {}
                 }
+                try {
+                    if (data.getBoolean("players." + key + ".private_messages", false)) {
+                        UserSettings.setPrivateMessagesDisabled(UUID.fromString(key), true);
+                    }
+                } catch (Throwable ignored) {}
             }
         }
         // load persisted tpa/tpahere toggles into TpaCommand if available
@@ -180,6 +185,18 @@ public class SettingsCommand implements CommandExecutor, Listener {
             String tpaconfirmDisplay = ChatColor.translateAlternateColorCodes('&', tpaconfirmStatusRaw);
             String tpaconfirmLore = tpaconfirmLoreTpl.replace("{status}", tpaconfirmDisplay).replace("{slot}", String.valueOf(tpaconfirmSlot));
             inv.setItem(Math.max(0, Math.min(26, tpaconfirmSlot)), createNamedItem(tpaconfirmMat != null ? tpaconfirmMat : Material.COMPASS, tpaconfirmName, Collections.singletonList(tpaconfirmLore)));
+            // private messages toggle
+            try {
+                int pmSlot = getSettingInt("settings.private_messages.slot", 1);
+                Material pmMat = Material.matchMaterial(getSettingString("settings.private_messages.item", "OAK_SIGN"));
+                String pmName = getSettingString("settings.private_messages.name", "&aPrivate Messages");
+                String pmLoreTpl = getSettingString("settings.private_messages.lore", "Currently: {status}");
+                boolean pmDisabled = UserSettings.isPrivateMessagesDisabled(p.getUniqueId());
+                String pmStatusRaw = pmDisabled ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
+                String pmDisplay = ChatColor.translateAlternateColorCodes('&', pmStatusRaw);
+                String pmLore = pmLoreTpl.replace("{status}", pmDisplay).replace("{slot}", String.valueOf(pmSlot));
+                inv.setItem(Math.max(0, Math.min(26, pmSlot)), createNamedItem(pmMat != null ? pmMat : Material.OAK_SIGN, pmName, Collections.singletonList(pmLore)));
+            } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
 
         p.openInventory(inv);
@@ -382,6 +399,30 @@ public class SettingsCommand implements CommandExecutor, Listener {
                     
                     String lore = hereLoreTpl.replace("{status}", display).replace("{slot}", String.valueOf(hereSlot));
                     inv.setItem(hereSlot, createNamedItem(hereMat != null ? hereMat : Material.ENDER_EYE, hereName, Collections.singletonList(lore)));
+                }
+            });
+            return;
+        }
+        int pmSlot = getSettingInt("settings.private_messages.slot", 1);
+        if (slot == pmSlot) {
+            UUID id = p.getUniqueId();
+            boolean cur = UserSettings.isPrivateMessagesDisabled(id);
+            UserSettings.setPrivateMessagesDisabled(id, !cur);
+            saveToggleEntry(id, "private_messages", !cur);
+            // No chat/actionbar notification when toggling private messages (silent toggle)
+            boolean newDisabled = !cur;
+            try { playSoundFromConfig(p, newDisabled ? getSettingString("settings.private_messages.sound-off", "") : getSettingString("settings.private_messages.sound-on", "")); } catch (Throwable ignored) {}
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (p.getOpenInventory() != null && title.equals(p.getOpenInventory().getTitle())) {
+                    Inventory inv = p.getOpenInventory().getTopInventory();
+                    Material pmMat = Material.matchMaterial(getSettingString("settings.private_messages.item", "OAK_SIGN"));
+                    String pmName = getSettingString("settings.private_messages.name", "&aPrivate Messages");
+                    String pmLoreTpl = getSettingString("settings.private_messages.lore", "Currently: {status}");
+                    boolean currentDisabled = UserSettings.isPrivateMessagesDisabled(id);
+                    String status = currentDisabled ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
+                    String display = ChatColor.translateAlternateColorCodes('&', status);
+                    String lore = pmLoreTpl.replace("{status}", display).replace("{slot}", String.valueOf(pmSlot));
+                    inv.setItem(pmSlot, createNamedItem(pmMat != null ? pmMat : Material.OAK_SIGN, pmName, Collections.singletonList(lore)));
                 }
             });
             return;

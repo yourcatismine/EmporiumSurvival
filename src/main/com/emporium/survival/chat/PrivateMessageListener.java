@@ -2,7 +2,11 @@ package com.emporium.survival.chat;
 
 import com.emporium.survival.EmporiumSurvival;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
@@ -19,6 +23,7 @@ public class PrivateMessageListener implements Listener {
     private static final long COOLDOWN_TIME = 2000; // 2000ms = 2 Seconds
     private final Map<java.util.UUID, Long> pmCooldowns = new ConcurrentHashMap<>();
     private final Map<java.util.UUID, String> lastPmMessages = new ConcurrentHashMap<>();
+    private YamlConfiguration settingsCfg = null;
 
     public PrivateMessageListener(EmporiumSurvival plugin) {
         this.plugin = plugin;
@@ -74,9 +79,23 @@ public class PrivateMessageListener implements Listener {
                 sender.sendMessage(org.bukkit.ChatColor.RED + "Player is not online.");
                 return;
             }
+            if (target.getUniqueId().equals(sender.getUniqueId())) {
+                sender.sendMessage(org.bukkit.ChatColor.RED + "You can't message yourself.");
+                return;
+            }
             try {
                 if (com.emporium.survival.manager.IgnoreManager.isIgnored(target.getUniqueId(), sender.getUniqueId())) {
                     sender.sendMessage(org.bukkit.ChatColor.GRAY + "You are ignored by this player");
+                    return;
+                }
+            } catch (Throwable ignored) {}
+            // Check if target has private messages disabled (reply flow)
+            try {
+                if (com.emporium.survival.manager.UserSettings.isPrivateMessagesDisabled(target.getUniqueId())) {
+                    String notifyMsg = "&4User disabled private messages";
+                    sender.sendMessage(ChatColor.translateAlternateColorCodes('&', notifyMsg));
+                    try { sender.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(ChatColor.translateAlternateColorCodes('&', notifyMsg))); } catch (Throwable ignored) {}
+                    try { sender.playSound(sender.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f); } catch (Throwable ignored) {}
                     return;
                 }
             } catch (Throwable ignored) {}
@@ -133,6 +152,20 @@ public class PrivateMessageListener implements Listener {
                 return;
             }
         } catch (Throwable ignored) {}
+        if (target.getUniqueId().equals(sender.getUniqueId())) {
+            sender.sendMessage(org.bukkit.ChatColor.RED + "You can't message yourself.");
+            return;
+        }
+        // Check if target has private messages disabled
+        try {
+            if (com.emporium.survival.manager.UserSettings.isPrivateMessagesDisabled(target.getUniqueId())) {
+                String notifyMsg = "&cUser disabled private messages";
+                sender.sendMessage(ChatColor.translateAlternateColorCodes('&', notifyMsg));
+                try { sender.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(ChatColor.translateAlternateColorCodes('&', notifyMsg))); } catch (Throwable ignored) {}
+                try { sender.playSound(sender.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f); } catch (Throwable ignored) {}
+                return;
+            }
+        } catch (Throwable ignored) {}
         // Chat filter: bypass permission
         try {
             if (!sender.hasPermission("emporium.chat.bypass")) {
@@ -176,5 +209,44 @@ public class PrivateMessageListener implements Listener {
         String tMsg = hex + sender.getName() + " " + arrow + hex + "YOU: " + msgPart;
         try { sender.sendMessage(sMsg); } catch (Throwable ignored) {}
         try { target.sendMessage(tMsg); } catch (Throwable ignored) {}
+    }
+
+    private void loadSettingsCfg() {
+        if (settingsCfg != null) return;
+        try {
+            File sfolder = new File(plugin.getDataFolder(), "settings");
+            File settingsFile = new File(plugin.getDataFolder(), "settings/config.yml");
+            if (!settingsFile.exists()) {
+                try {
+                    java.io.InputStream is = plugin.getResource("settings/config.yml");
+                    if (is != null) {
+                        settingsCfg = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(is, StandardCharsets.UTF_8));
+                        return;
+                    }
+                } catch (Throwable ignored) {}
+            } else {
+                settingsCfg = YamlConfiguration.loadConfiguration(settingsFile);
+                return;
+            }
+        } catch (Throwable ignored) {}
+        settingsCfg = null;
+    }
+
+    private String getSettingString(String path, String def) {
+        loadSettingsCfg();
+        try {
+            if (settingsCfg != null && settingsCfg.contains(path)) return settingsCfg.getString(path, def);
+        } catch (Throwable ignored) {}
+        try { return plugin.getConfig().getString(path, def); } catch (Throwable ignored) { return def; }
+    }
+
+    private void playSoundFromConfig(Player p, String soundCfg) {
+        if (p == null || soundCfg == null || soundCfg.isEmpty()) return;
+        try {
+            String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
+            enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
+            org.bukkit.Sound sound = org.bukkit.Sound.valueOf(enumName);
+            p.playSound(p.getLocation(), sound, 1.0f, 1.0f);
+        } catch (IllegalArgumentException ignored) {}
     }
 }
