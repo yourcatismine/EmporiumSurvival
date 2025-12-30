@@ -197,7 +197,7 @@ public class EmporiumSurvival extends JavaPlugin {
         try { new com.emporium.survival.chat.ChatListener(this); } catch (Throwable ignored) {}
         // Register private message handler to override vanilla /msg formatting
         try { new com.emporium.survival.chat.PrivateMessageListener(this); } catch (Throwable ignored) {}
-        try { pm.registerEvents(new com.emporium.survival.listener.ChatFilter(), this); } catch (Throwable ignored) {}
+        try { pm.registerEvents(new com.emporium.survival.listener.ChatFilter(this), this); } catch (Throwable ignored) {}
         try { pm.registerEvents(new com.emporium.survival.listener.DeathMessageListener(this), this); } catch (Throwable ignored) {}
         // temporary test command removed
 

@@ -1,0 +1,16 @@
+# Chat Filter Settings
+chat-filter:
+  # Messages less than this many milliseconds apart will be blocked
+  cooldown-ms: 2000
+  
+  # If true, blocks repeated messages
+  block-repeats: true
+  
+  # List of words to block silently
+  bad-words:
+    - "gay"
+    - "fuck"
+    - "shit"
+    - "bitch"
+    - "nigger"
+    - "asshole"
