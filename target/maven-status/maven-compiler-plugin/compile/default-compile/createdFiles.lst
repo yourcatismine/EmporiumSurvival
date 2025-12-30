@@ -11,6 +11,7 @@ com\emporium\survival\commands\admin\SusCommand$1.class
 com\emporium\survival\EmporiumSurvival$5.class
 com\emporium\survival\commands\StoreCommand.class
 com\spawners\smartspawner\SmartSpawnerPlugin.class
+com\emporium\survival\chat\PrivateMessageListener.class
 com\emporium\survival\listener\RestoreClickListener.class
 com\lunarclient\apollo\Apollo$PlayerManager.class
 com\emporium\survival\commands\admin\SusCommand$SuspectData.class
