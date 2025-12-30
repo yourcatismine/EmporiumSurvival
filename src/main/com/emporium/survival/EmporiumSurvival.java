@@ -97,6 +97,8 @@ public class EmporiumSurvival extends JavaPlugin {
         // Load configuration
         saveDefaultConfig();
         loadConfigValues();
+        // Load persisted ignores
+        try { com.emporium.survival.manager.IgnoreManager.load(getDataFolder()); } catch (Throwable ignored) {}
 
         // Initialize AmethystItem (restored)
         try { com.emporium.survival.events.AmethystItem.init(this); } catch (Throwable ignored) {}
@@ -310,6 +312,15 @@ public class EmporiumSurvival extends JavaPlugin {
             if (getCommand("tpauto") != null) getCommand("tpauto").setExecutor(tpaCmd);
             try { getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.TpaClickListener(tpaCmd, this), this); } catch (Throwable ignored) {}
         }
+        // Register /ignore command
+        if (getCommand("ignore") != null) {
+            getCommand("ignore").setExecutor(new com.emporium.survival.commands.survival.IgnoreCommand(this));
+            getCommand("ignore").setTabCompleter(new com.emporium.survival.commands.survival.IgnoreCommand(this));
+        }
+        if (getCommand("unignore") != null) {
+            getCommand("unignore").setExecutor(new com.emporium.survival.commands.survival.UnignoreCommand(this));
+            getCommand("unignore").setTabCompleter(new com.emporium.survival.commands.survival.UnignoreCommand(this));
+        }
         // Register update command and listener for one-time server update book
         if (getCommand("update") != null) {
             getCommand("update").setExecutor(new com.emporium.survival.commands.admin.server.UpdateCommand(this));
@@ -411,6 +422,7 @@ public class EmporiumSurvival extends JavaPlugin {
         // LagClear removed: nothing to cancel
         try { shutdownTimedEvents(); } catch (Throwable ignored) {}
         try { if (playerDataManager != null) playerDataManager.saveAll(); } catch (Throwable ignored) {}
+        try { com.emporium.survival.manager.IgnoreManager.save(getDataFolder()); } catch (Throwable ignored) {}
         try { if (keyCountdownTask != null) keyCountdownTask.cancel(); } catch (Throwable ignored) {}
         try { if (stackingTask != null) stackingTask.cancel(); } catch (Throwable ignored) {}
         try { if (orbitalStrike != null) orbitalStrike.disable(); } catch (Throwable ignored) {}

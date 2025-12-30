@@ -41,9 +41,11 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\premium\milk_rank\ItemNameCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\settings\SettingsCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\StoreCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\IgnoreCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\NightVisionCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\SpawnCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\TpaCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\survival\UnignoreCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\WarpCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\EmporiumSurvival.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\events\AmethystItem.java
@@ -71,6 +73,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\l
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\WarpListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\CrateManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\DatabaseManager.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\IgnoreManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\KitManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\PlayerData.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\PlayerDataManager.java

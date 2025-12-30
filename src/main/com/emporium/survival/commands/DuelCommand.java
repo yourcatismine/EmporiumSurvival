@@ -500,6 +500,13 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
+        // If the target has ignored the requester, block and notify requester
+        try {
+            if (com.emporium.survival.manager.IgnoreManager.isIgnored(tid, p.getUniqueId())) {
+                p.sendMessage(translate("&7You are ignored by this player"));
+                return true;
+            }
+        } catch (Throwable ignored) {}
         // Put into preconfirm so requester can confirm via GUI
         preconfirm.put(p.getUniqueId(), tid);
         openConfirmationGui(p, target);
@@ -512,6 +519,13 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
         // If this player is a requester confirming before the request is sent
         if (preconfirm.containsKey(clickerId)) {
             UUID tid = preconfirm.remove(clickerId);
+            // if the target has ignored the requester, block and notify requester
+            try {
+                if (com.emporium.survival.manager.IgnoreManager.isIgnored(tid, clickerId)) {
+                    try { p.sendMessage(translate("&7You are ignored by this player")); } catch (Throwable ignored) {}
+                    return true;
+                }
+            } catch (Throwable ignored) {}
             // create pending request for the target
             pending.put(tid, clickerId);
             Player requester = p;

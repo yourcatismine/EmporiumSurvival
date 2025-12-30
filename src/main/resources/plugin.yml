@@ -224,6 +224,12 @@ commands:
   tpauto:
     description: Toggle auto-accept for TPA requests
     usage: /tpauto
+  ignore:
+    description: Ignore/unignore a player (blocks their teleport requests to you)
+    usage: /ignore <player>
+  unignore:
+    description: Stop ignoring a player
+    usage: /unignore <player>
   advent:
     description: Open the Advent chest GUI
     usage: /advent

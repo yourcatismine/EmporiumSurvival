@@ -11,6 +11,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import com.emporium.survival.manager.IgnoreManager;
 
 public class ChatFilter implements Listener {
 
@@ -24,6 +25,19 @@ public class ChatFilter implements Listener {
     @EventHandler(ignoreCancelled = true, priority = EventPriority.LOW)
     public void onPlayerChat(AsyncPlayerChatEvent event) {
         Player player = event.getPlayer();
+
+        // Remove recipients who have ignored this sender so they don't see the message
+        try {
+            java.util.Iterator<org.bukkit.entity.Player> it = event.getRecipients().iterator();
+            while (it.hasNext()) {
+                org.bukkit.entity.Player rec = it.next();
+                try {
+                    if (IgnoreManager.isIgnored(rec.getUniqueId(), player.getUniqueId())) {
+                        it.remove();
+                    }
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
 
         // 1. Bypass Check (OPs or Admins can spam)
         if (player.hasPermission("emporium.chat.bypass")) {

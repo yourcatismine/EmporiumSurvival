@@ -310,6 +310,13 @@ public class TpaCommand implements CommandExecutor, TabCompleter {
     public boolean sendRequest(Player from, Player to, boolean here) {
         UUID tid = to.getUniqueId();
         UUID fid = from.getUniqueId();
+        // If the target has ignored the requester, quietly block and notify requester
+        try {
+            if (com.emporium.survival.manager.IgnoreManager.isIgnored(tid, fid)) {
+                try { from.sendMessage(color("&7You are ignored by this player")); } catch (Throwable ignored) {}
+                return false;
+            }
+        } catch (Throwable ignored) {}
         // block sending requests to targets who are currently in combat
         try {
             if (plugin != null && plugin.isInCombat(tid)) {

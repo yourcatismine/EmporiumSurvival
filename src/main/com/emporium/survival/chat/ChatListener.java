@@ -7,6 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
+import com.emporium.survival.manager.IgnoreManager;
 
 public class ChatListener implements Listener {
 
@@ -37,6 +38,10 @@ public class ChatListener implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> {
             for (Player r : Bukkit.getOnlinePlayers()) {
                 if (UserSettings.isHideChat(r.getUniqueId())) continue; // skip players who hide chat
+                // skip players who have ignored the sender
+                try {
+                    if (IgnoreManager.isIgnored(r.getUniqueId(), sender.getUniqueId())) continue;
+                } catch (Throwable ignored) {}
                 if (component != null) {
                     try {
                         // attempt to call Player.sendMessage(Component)

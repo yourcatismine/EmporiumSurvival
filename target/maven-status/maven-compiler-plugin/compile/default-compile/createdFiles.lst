@@ -27,6 +27,7 @@ com\emporium\survival\manager\CrateManager.class
 com\emporium\survival\listener\DuelListener.class
 com\emporium\survival\mathematics\MathematicsQuestions.class
 com\emporium\survival\commands\admin\RedstoneLogger$1.class
+com\emporium\survival\commands\survival\IgnoreCommand.class
 com\emporium\survival\commands\survival\SpawnCommand.class
 com\emporium\survival\manager\SpawnManager.class
 com\emporium\survival\listener\TpaClickListener.class
@@ -107,6 +108,7 @@ com\emporium\survival\commands\admin\AnnounceCommand$1.class
 com\emporium\survival\mathematics\MathematicsAdminCommand.class
 com\emporium\survival\manager\TeleportManager$TeleportContext.class
 com\emporium\survival\manager\WarpManager.class
+com\emporium\survival\commands\survival\UnignoreCommand.class
 com\emporium\survival\commands\discord\LinkCommand.class
 com\emporium\survival\link\LinkService$CodeEntry.class
 com\emporium\survival\commands\survival\TpaCommand$1.class
@@ -145,5 +147,6 @@ com\emporium\survival\commands\survival\TpaCommand.class
 com\emporium\survival\manager\UserSettings.class
 com\emporium\survival\placeholder\PAPIHook.class
 com\emporium\survival\chat\ChatFormatter.class
+com\emporium\survival\manager\IgnoreManager.class
 com\emporium\survival\listener\ReturnOnDeathListener$1.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand$EHolder.class

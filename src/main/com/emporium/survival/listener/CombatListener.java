@@ -130,7 +130,9 @@ public class CombatListener implements Listener {
             Player victim = (Player) e.getEntity();
             Player damager = (Player) e.getDamager();
             if (victim.getUniqueId().equals(damager.getUniqueId())) return;
-            // If PvP is disabled in this world (or another plugin cancelled the event), don't start combat
+            // If the attack did no damage (other plugin/region cancelled damage but didn't cancel the event), don't start combat
+            try { if (e.getDamage() <= 0.0) return; } catch (Throwable ignored) {}
+            // If PvP is disabled in this world, don't start combat
             try { if (!victim.getWorld().getPVP()) return; } catch (Throwable ignored) {}
             startCombat(damager, victim);
         } catch (Throwable ignored) {}
