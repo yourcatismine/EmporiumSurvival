@@ -7,32 +7,51 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.plugin.Plugin;
 
 public class MessageHider implements Listener {
 
     public MessageHider(Plugin plugin) {
-        // Automatically disable achievement announcements in all loaded worlds
-        // This is the most reliable way to hide "Player has made the advancement..."
-        try {
-            for (World world : Bukkit.getWorlds()) {
-                world.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
-            }
-        } catch (Throwable ignored) {}
-
-        plugin.getLogger().info("MessageHider initialized");
+        for (World world : Bukkit.getWorlds()) {
+            setGamerule(world);
+        }
+        
+        plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
     /**
-     * Hides the "Player joined the game" message.
+     * Helper to set the gamerule safely
+     */
+    private void setGamerule(World world) {
+        try {
+            world.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * Fixes the issue where Nether/End or Multiverse worlds load AFTER the plugin starts.
+     */
+    @EventHandler
+    public void onWorldLoad(WorldLoadEvent event) {
+        setGamerule(event.getWorld());
+    }
+
+    /**
+     * Hides "Player joined the game"
      */
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         event.setJoinMessage(null);
+        
+        // Redundancy check: Ensure the world they joined definitely has the rule set
+        // (Just in case something reset it)
+        setGamerule(event.getPlayer().getWorld());
     }
 
     /**
-     * Hides the "Player left the game" message.
+     * Hides "Player left the game"
      */
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
