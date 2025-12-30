@@ -45,7 +45,7 @@ settings:
   private_messages:
     slot: 1
     name: "&aᴘʀɪᴠᴀᴛᴇ ᴍᴇѕѕᴀɢᴇs"
-    item: "OAK_SIGN"
+    item: "BIRCH_SIGN"
     lore: "&fCurrently: {status}"
     status-on: "&a&lON"
     status-off: "&c&lOFF"
