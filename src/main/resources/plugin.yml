@@ -7,10 +7,14 @@ description: Stacks ground items within a configurable radius globally.
 softdepend:
   - PlaceholderAPI
   - LuckPerms
+  - Vault
 permissions:
   emporium.enderchest.extend:
     description: Allow player to use extended ender chest (larger slot count)
     default: false
+  emporium.update:
+    description: Allow player to create a one-time server update book
+    default: op
   emporium.update:
     description: Allow player to create a one-time server update book
     default: op
@@ -50,10 +54,19 @@ permissions:
   emporium.admin.sus:
     description: Allow admin to use /sus
     default: op
+  emporium.admin.billford:
+    description: Allow admin to edit Billford trades
+    default: op
 commands:
   link:
     description: Redeem a link code
     usage: /link <code>
+  balance:
+    description: Check a player's balance
+    usage: /balance [player]
+  pay:
+    description: Pay another player
+    usage: /pay <player> <amount>
   offend:
     description: Offend (admin ban command)
     usage: /offend <player> <reason>
@@ -163,6 +176,11 @@ commands:
     description: Manage crates and holograms
     usage: /crate create <name> <container>
     permission: emporium.admin.crate
+    permission-message: "You do not have permission"
+  billford:
+    description: Open Billford trading GUI
+    usage: /billford [admin]
+    permission: emporium.admin.billford
     permission-message: "You do not have permission"
   itemname:
     description: Set the held item's name or lore

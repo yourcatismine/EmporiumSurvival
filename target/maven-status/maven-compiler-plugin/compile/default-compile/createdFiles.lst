@@ -65,6 +65,7 @@ com\emporium\survival\EmporiumSurvival.class
 com\emporium\survival\events\AmethystListener.class
 com\antixray\EntityPacketListener.class
 com\antixray\PaperOptimizer.class
+com\emporium\survival\commands\survival\economy\BalanceCommand.class
 com\emporium\survival\commands\premium\milk_rank\AnvilCommand.class
 com\emporium\survival\commands\settings\SettingsCommand.class
 com\emporium\survival\listener\BanListener.class
@@ -125,6 +126,7 @@ com\emporium\survival\commands\premium\milk_plus_rank\HideNameCommand.class
 com\emporium\survival\EmporiumSurvival$7$1.class
 com\emporium\survival\commands\DuelCommand$1.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand.class
+com\emporium\survival\economy\EmporiumVaultEconomy.class
 com\emporium\survival\commands\survival\TpaCommand$2.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupType.class
 com\emporium\survival\commands\admin\server\UpdateCommand.class
@@ -144,6 +146,7 @@ com\emporium\survival\listener\CrateProtectionListener$ConfirmContext.class
 com\emporium\survival\listener\KeyCountdownListener.class
 com\emporium\survival\commands\survival\TpaCommand$3.class
 com\emporium\survival\EmporiumSurvival$4.class
+com\emporium\survival\commands\survival\economy\PayCommand.class
 com\emporium\survival\commands\survival\TpaCommand.class
 com\emporium\survival\manager\UserSettings.class
 com\emporium\survival\placeholder\PAPIHook.class
@@ -151,3 +154,4 @@ com\emporium\survival\chat\ChatFormatter.class
 com\emporium\survival\manager\IgnoreManager.class
 com\emporium\survival\listener\ReturnOnDeathListener$1.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand$EHolder.class
+com\emporium\survival\commands\survival\economy\BillfordCommand.class

@@ -4,6 +4,8 @@ import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import com.emporium.survival.EmporiumSurvival;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
+import net.milkbowl.vault.economy.Economy;
+import org.bukkit.ChatColor;
 
 import java.util.UUID;
 
@@ -42,6 +44,14 @@ public class EmporiumPlaceholders extends PlaceholderExpansion {
     public String onRequest(OfflinePlayer offlinePlayer, String identifier) {
         if (offlinePlayer == null || identifier == null) return "";
         UUID uuid = offlinePlayer.getUniqueId();
+        // add balance placeholder: %emporium_balance%
+        if (identifier.equalsIgnoreCase("balance")) {
+            var reg = plugin.getServer().getServicesManager().getRegistration(Economy.class);
+            Economy econ = reg == null ? null : reg.getProvider();
+            if (econ == null) return "0";
+            double bal = econ.getBalance(offlinePlayer);
+            return formatCompact(bal);
+        }
         if (identifier.equalsIgnoreCase("countdown")) {
             // Format per-player countdown as Xm Ys
             com.emporium.survival.manager.PlayerDataManager mgr = plugin.getPlayerDataManager();
@@ -100,5 +110,15 @@ public class EmporiumPlaceholders extends PlaceholderExpansion {
             return Integer.toString(keysCount);
         }
         return null;
+    }
+
+    private String formatCompact(double value) {
+        double abs = Math.abs(value);
+        if (abs >= 1_000_000_000_000.0) return String.format("%.1f", value / 1_000_000_000_000.0).replaceAll("\\.0","") + "t";
+        if (abs >= 1_000_000_000.0) return String.format("%.1f", value / 1_000_000_000.0).replaceAll("\\.0","") + "b";
+        if (abs >= 1_000_000.0) return String.format("%.1f", value / 1_000_000.0).replaceAll("\\.0","") + "m";
+        if (abs >= 1_000.0) return String.format("%.1f", value / 1_000.0).replaceAll("\\.0","") + "k";
+        if (value == (long) value) return String.format("%.0f", value);
+        return String.format("%.2f", value).replaceAll("(?:\\.0+)$", "");
     }
 }

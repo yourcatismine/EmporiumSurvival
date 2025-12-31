@@ -148,6 +148,38 @@ public class EmporiumSurvival extends JavaPlugin {
             new PAPIHook(this).register();
         } catch (Throwable ignored) {}
 
+        // Log Vault / Economy provider info to help diagnose missing economy service
+        try {
+            org.bukkit.plugin.Plugin vault = getServer().getPluginManager().getPlugin("Vault");
+            if (vault == null || !vault.isEnabled()) {
+                getLogger().warning("Vault plugin not found or not enabled; economy features will be unavailable.");
+            } else {
+                var reg = getServer().getServicesManager().getRegistration(net.milkbowl.vault.economy.Economy.class);
+                if (reg == null) {
+                    getLogger().warning("Vault present but no Economy provider registered. Install a Vault-compatible economy plugin (e.g. EssentialsX).");
+                } else {
+                    org.bukkit.plugin.Plugin prov = reg.getPlugin();
+                    String provName = prov == null ? "(unknown)" : prov.getName();
+                    getLogger().info("Economy provider found: " + provName + " (via Vault)");
+                }
+            }
+        } catch (Throwable t) {
+            getLogger().warning("Failed to query Vault/Economy: " + t.getMessage());
+        }
+
+        // If no external Economy provider is present, register our simple built-in provider
+        try {
+            var reg = getServer().getServicesManager().getRegistration(net.milkbowl.vault.economy.Economy.class);
+            if (reg == null) {
+                // Register internal provider
+                com.emporium.survival.economy.EmporiumVaultEconomy simple = new com.emporium.survival.economy.EmporiumVaultEconomy(this);
+                getServer().getServicesManager().register(net.milkbowl.vault.economy.Economy.class, simple, this, org.bukkit.plugin.ServicePriority.Normal);
+                getLogger().info("Registered internal EmporiumVaultEconomy provider (no external provider found).");
+            }
+        } catch (Throwable t) {
+            getLogger().warning("Failed to register internal economy provider: " + t.getMessage());
+        }
+
         // Mace persistence removed
 
         // Register /link command
@@ -350,6 +382,23 @@ public class EmporiumSurvival extends JavaPlugin {
         }
         if (getCommand("store") != null) {
             getCommand("store").setExecutor(new com.emporium.survival.commands.StoreCommand(this));
+        }
+
+        if (getCommand("balance") != null) {
+            com.emporium.survival.commands.survival.economy.BalanceCommand bc = new com.emporium.survival.commands.survival.economy.BalanceCommand(this);
+            getCommand("balance").setExecutor(bc);
+            getCommand("balance").setTabCompleter(bc);
+        }
+
+        if (getCommand("pay") != null) {
+            com.emporium.survival.commands.survival.economy.PayCommand pc = new com.emporium.survival.commands.survival.economy.PayCommand(this);
+            getCommand("pay").setExecutor(pc);
+            getCommand("pay").setTabCompleter(pc);
+        }
+        if (getCommand("billford") != null) {
+            com.emporium.survival.commands.survival.economy.BillfordCommand bf = new com.emporium.survival.commands.survival.economy.BillfordCommand(this);
+            getCommand("billford").setExecutor(bf);
+            try { getServer().getPluginManager().registerEvents(bf, this); } catch (Throwable ignored) {}
         }
         if (getCommand("advent") != null) {
             com.emporium.survival.commands.AdventCommand advCmd = new com.emporium.survival.commands.AdventCommand(this);

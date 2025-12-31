@@ -133,6 +133,12 @@
     <scope>system</scope>
     <systemPath>${project.basedir}/libs/apollo-api-1.2.1.jar</systemPath>
 </dependency>
+        <dependency>
+            <groupId>com.github.MilkBowl</groupId>
+            <artifactId>VaultAPI</artifactId>
+            <version>1.7</version>
+            <scope>provided</scope>
+        </dependency>
         <!-- Folia API (optional, provided) -->
         <dependency>
             <groupId>dev.folia</groupId>
