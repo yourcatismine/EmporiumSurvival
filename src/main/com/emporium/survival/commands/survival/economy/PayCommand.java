@@ -59,7 +59,7 @@ public class PayCommand implements CommandExecutor, TabCompleter {
         
         // CHECK: If player has never joined
         if (!target.hasPlayedBefore() && !target.isOnline()) {
-            String errorMsg = ChatColor.RED + "This user does not exist.";
+            String errorMsg = ChatColor.RED + "That user does not exist.";
             
             // 1. Send to Chat
             payer.sendMessage(errorMsg);
@@ -170,13 +170,13 @@ public class PayCommand implements CommandExecutor, TabCompleter {
 
     private String formatCompact(double value) {
         double abs = Math.abs(value);
-        if (abs >= 1_000_000_000_000_000.0) return String.format("%.2fQ", value / 1_000_000_000_000_000.0);
-        if (abs >= 1_000_000_000_000.0)     return String.format("%.2fT", value / 1_000_000_000_000.0);
-        if (abs >= 1_000_000_000.0)         return String.format("%.2fB", value / 1_000_000_000.0);
-        if (abs >= 1_000_000.0)             return String.format("%.2fM", value / 1_000_000.0);
-        if (abs >= 1_000.0)                 return String.format("%.2fk", value / 1_000.0);
-        
-        // INTEGER ONLY
+        java.text.DecimalFormat df = new java.text.DecimalFormat("#.##");
+        if (abs >= 1_000_000_000_000_000.0) return df.format(value / 1_000_000_000_000_000.0) + "Q";
+        if (abs >= 1_000_000_000_000.0)     return df.format(value / 1_000_000_000_000.0) + "T";
+        if (abs >= 1_000_000_000.0)         return df.format(value / 1_000_000_000.0) + "B";
+        if (abs >= 1_000_000.0)             return df.format(value / 1_000_000.0) + "M";
+        if (abs >= 1_000.0)                 return df.format(value / 1_000.0) + "k";
+
         return String.format("%d", (long) value);
     }
 

@@ -30,6 +30,7 @@ com\emporium\survival\mathematics\MathematicsQuestions.class
 com\emporium\survival\commands\admin\RedstoneLogger$1.class
 com\emporium\survival\commands\survival\IgnoreCommand.class
 com\emporium\survival\commands\survival\SpawnCommand.class
+com\emporium\survival\commands\survival\economy\ShopCommand$BuyingSession.class
 com\emporium\survival\manager\SpawnManager.class
 com\emporium\survival\listener\TpaClickListener.class
 com\antixray\ChunkPacketListenerPE.class
@@ -124,6 +125,7 @@ com\antixray\AntiXrayUtils.class
 com\emporium\survival\EmporiumSurvival$3.class
 com\emporium\survival\commands\premium\milk_plus_rank\HideNameCommand.class
 com\emporium\survival\EmporiumSurvival$7$1.class
+com\emporium\survival\commands\survival\economy\admin\economyCommand.class
 com\emporium\survival\commands\DuelCommand$1.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand.class
 com\emporium\survival\economy\EmporiumVaultEconomy.class
@@ -155,3 +157,4 @@ com\emporium\survival\manager\IgnoreManager.class
 com\emporium\survival\listener\ReturnOnDeathListener$1.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand$EHolder.class
 com\emporium\survival\commands\survival\economy\BillfordCommand.class
+com\emporium\survival\commands\survival\economy\ShopCommand.class

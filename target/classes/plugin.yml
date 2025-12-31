@@ -67,6 +67,11 @@ commands:
   pay:
     description: Pay another player
     usage: /pay <player> <amount>
+  economy:
+    description: Admin economy management command
+    usage: /economy <give|set|remove> <player> <amount>
+    permission: emporium.admin.economy
+    permission-message: "You do not have permission"
   offend:
     description: Offend (admin ban command)
     usage: /offend <player> <reason>
@@ -217,6 +222,9 @@ commands:
     usage: /store
     permission: emporium.store
     permission-message: "You do not have permission"
+  shop:
+    description: Open the server shop GUI
+    usage: /shop
   orbital:
     description: Get an orbital strike rod
     usage: /orbital <nuke|stab|dogs>

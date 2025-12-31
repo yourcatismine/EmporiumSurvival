@@ -87,6 +87,7 @@ public class EmporiumSurvival extends JavaPlugin {
     private com.emporium.survival.manager.SpawnManager spawnManager;
     private com.antixray.EmporiumAntiXPlugin antiX;
     private com.emporium.survival.manager.TeleportManager teleportManager;
+    private com.emporium.survival.commands.survival.economy.ShopCommand shopCommand;
     // One-time queued update book pages (cleared after shown once)
     private volatile java.util.List<String> queuedUpdateBookPages = null;
     // Players who were presented the update book GUI and are expected to edit/sign it
@@ -384,6 +385,12 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("store").setExecutor(new com.emporium.survival.commands.StoreCommand(this));
         }
 
+        if (getCommand("shop") != null) {
+            this.shopCommand = new com.emporium.survival.commands.survival.economy.ShopCommand(this);
+            getCommand("shop").setExecutor(this.shopCommand);
+            try { getServer().getPluginManager().registerEvents(this.shopCommand, this); } catch (Throwable ignored) {}
+        }
+
         if (getCommand("balance") != null) {
             com.emporium.survival.commands.survival.economy.BalanceCommand bc = new com.emporium.survival.commands.survival.economy.BalanceCommand(this);
             getCommand("balance").setExecutor(bc);
@@ -394,6 +401,12 @@ public class EmporiumSurvival extends JavaPlugin {
             com.emporium.survival.commands.survival.economy.PayCommand pc = new com.emporium.survival.commands.survival.economy.PayCommand(this);
             getCommand("pay").setExecutor(pc);
             getCommand("pay").setTabCompleter(pc);
+        }
+        if (getCommand("economy") != null) {
+            com.emporium.survival.commands.survival.economy.admin.economyCommand ec = new com.emporium.survival.commands.survival.economy.admin.economyCommand(this);
+            getCommand("economy").setExecutor(ec);
+            getCommand("economy").setTabCompleter(ec);
+            try { pm.registerEvents(ec, this); } catch (Throwable ignored) {}
         }
         if (getCommand("billford") != null) {
             com.emporium.survival.commands.survival.economy.BillfordCommand bf = new com.emporium.survival.commands.survival.economy.BillfordCommand(this);
@@ -513,6 +526,8 @@ public class EmporiumSurvival extends JavaPlugin {
                 startStackingTask();
             } catch (Throwable ignored) {}
         } catch (Throwable ignored) {}
+        // Reload shop configs if shop command is present
+        try { if (shopCommand != null) shopCommand.reload(); } catch (Throwable ignored) {}
     }
 
     private void shutdownTimedEvents() {

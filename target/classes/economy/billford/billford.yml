@@ -1,3 +1,0 @@
-# Default Billford config
-# Leave empty to use plugin defaults (input: 64x IRON_INGOT, output: 16x ARROW)
-# To customize, add keys 'input' and 'output' as serialized ItemStack entries.

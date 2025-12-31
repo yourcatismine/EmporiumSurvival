@@ -1,0 +1,26 @@
+gui-title: "&8ѕʜᴏᴘ"
+
+categories:
+  end_shop:
+    slot: 11
+    file: "end.yml"
+    material: END_STONE
+    name: "&aᴇɴᴅ ѕʜᴏᴘ"
+    lore:
+      - "&fClick to view the end shop"
+  
+  nether_shop:
+    slot: 12
+    file: "nether.yml"
+    material: NETHER_BRICK
+    name: "&aɴᴇᴛʜᴇʀ ѕʜᴏᴘ"
+    lore:
+      - "&fClick to view the nether shop"
+
+  gear_shop:
+    slot: 13
+    file: "gear.yml"
+    material: TOTEM_OF_UNDYING
+    name: "&aɢᴇᴀʀ ѕʜᴏᴘ"
+    lore:
+      - "&fClick to view the gear shop"
