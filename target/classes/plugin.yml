@@ -8,6 +8,8 @@ softdepend:
   - PlaceholderAPI
   - LuckPerms
   - Vault
+depend:
+  - ProtocolLib
 permissions:
   emporium.enderchest.extend:
     description: Allow player to use extended ender chest (larger slot count)
