@@ -37,7 +37,7 @@ public class economyCommand implements CommandExecutor, TabCompleter, Listener {
         // Register this class as an event listener to catch new joins
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         
-        // Async Cache Loading: Loads all offline players without lagging the main thread
+        // Async Cache Loading
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             for (OfflinePlayer p : Bukkit.getOfflinePlayers()) {
                 if (p.getName() != null) {
@@ -47,7 +47,6 @@ public class economyCommand implements CommandExecutor, TabCompleter, Listener {
         });
     }
 
-    // --- LISTENER: Update cache on join ---
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
         playerCache.add(event.getPlayer().getName());
@@ -62,7 +61,7 @@ public class economyCommand implements CommandExecutor, TabCompleter, Listener {
         }
 
         if (args.length < 3) {
-            sender.sendMessage(ChatColor.RED + "Usage: /economy <give|set|remove> <player> <amount>");
+            sender.sendMessage(ChatColor.RED + "Usage: /economy <give|set|remove> <player|*> <amount>");
             if (sender instanceof Player p) playErrorSound(p);
             return true;
         }
@@ -86,7 +85,33 @@ public class economyCommand implements CommandExecutor, TabCompleter, Listener {
             return true;
         }
 
-        // Fast Offline Player Lookup
+        Economy econ = plugin.getServer().getServicesManager().getRegistration(Economy.class).getProvider();
+        if (econ == null) {
+            sender.sendMessage(ChatColor.RED + "Economy service unavailable.");
+            return true;
+        }
+
+        String formattedAmount = "$" + formatCompact(amount);
+
+        // --- WILDCARD LOGIC (*) ---
+        if (targetName.equals("*")) {
+            int count = 0;
+            // Loop through ONLINE players only
+            for (Player target : Bukkit.getOnlinePlayers()) {
+                boolean success = processTransaction(econ, target, amount, action);
+                if (success) {
+                    count++;
+                    // Optional: Notify the receiver
+                    target.sendMessage(colorize("&7Admin updated your balance by &a" + action + "ing " + formattedAmount));
+                }
+            }
+            
+            sender.sendMessage(colorize("&7Successfully applied &f" + action + " &7to &a" + count + " &7online players."));
+            if (sender instanceof Player p) playSuccessSound(p);
+            return true;
+        }
+
+        // --- SINGLE PLAYER LOGIC ---
         OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
         if (!target.hasPlayedBefore() && !target.isOnline()) {
             sender.sendMessage(ChatColor.RED + "Player not found.");
@@ -94,60 +119,50 @@ public class economyCommand implements CommandExecutor, TabCompleter, Listener {
             return true;
         }
 
-        Economy econ = plugin.getServer().getServicesManager().getRegistration(Economy.class).getProvider();
-        if (econ == null) {
-            sender.sendMessage(ChatColor.RED + "Economy service unavailable.");
-            return true;
-        }
-
-        EconomyResponse resp;
-        String formattedAmount = "$" + formatCompact(amount);
         String resolvedName = target.getName() != null ? target.getName() : targetName;
+        boolean success = processTransaction(econ, target, amount, action);
 
-        switch (action) {
-            case "give":
-                resp = econ.depositPlayer(target, amount);
-                if (resp.transactionSuccess()) {
-                    sender.sendMessage(colorize("&7Successfully added &a" + formattedAmount + " &7to &f" + resolvedName));
-                    if (sender instanceof Player p) playSuccessSound(p);
-                } else {
-                    sender.sendMessage(ChatColor.RED + "Error: " + resp.errorMessage);
-                    if (sender instanceof Player p) playErrorSound(p);
-                }
-                break;
-
-            case "remove":
-                resp = econ.withdrawPlayer(target, amount);
-                if (resp.transactionSuccess()) {
-                    sender.sendMessage(colorize("&7Successfully removed &a" + formattedAmount + " &7from &f" + resolvedName));
-                    if (sender instanceof Player p) playSuccessSound(p);
-                } else {
-                    sender.sendMessage(ChatColor.RED + "Error: " + resp.errorMessage);
-                    if (sender instanceof Player p) playErrorSound(p);
-                }
-                break;
-
-            case "set":
-                double current = econ.getBalance(target);
-                econ.withdrawPlayer(target, current);
-                resp = econ.depositPlayer(target, amount);
-                
-                if (resp.transactionSuccess()) {
-                    sender.sendMessage(colorize("&7Successfully set &f" + resolvedName + "'s &7balance to &a" + formattedAmount));
-                    if (sender instanceof Player p) playSuccessSound(p);
-                } else {
-                    sender.sendMessage(ChatColor.RED + "Error: " + resp.errorMessage);
-                    if (sender instanceof Player p) playErrorSound(p);
-                }
-                break;
-
-            default:
-                sender.sendMessage(ChatColor.RED + "Invalid action. Use give, set, or remove.");
-                if (sender instanceof Player p) playErrorSound(p);
-                break;
+        if (success) {
+            // Send specific message for single target
+            switch (action) {
+                case "give" -> sender.sendMessage(colorize("&7Successfully added &a" + formattedAmount + " &7to &f" + resolvedName));
+                case "remove" -> sender.sendMessage(colorize("&7Successfully removed &a" + formattedAmount + " &7from &f" + resolvedName));
+                case "set" -> sender.sendMessage(colorize("&7Successfully set &f" + resolvedName + "'s &7balance to &a" + formattedAmount));
+            }
+            if (sender instanceof Player p) playSuccessSound(p);
+        } else {
+            sender.sendMessage(ChatColor.RED + "An error occurred while processing the transaction.");
+            if (sender instanceof Player p) playErrorSound(p);
         }
 
         return true;
+    }
+
+    /**
+     * Helper method to handle the specific economy logic.
+     * Returns true if successful, false if failed.
+     */
+    private boolean processTransaction(Economy econ, OfflinePlayer target, double amount, String action) {
+        EconomyResponse resp;
+        
+        switch (action) {
+            case "give":
+                resp = econ.depositPlayer(target, amount);
+                return resp.transactionSuccess();
+
+            case "remove":
+                resp = econ.withdrawPlayer(target, amount);
+                return resp.transactionSuccess();
+
+            case "set":
+                double current = econ.getBalance(target);
+                econ.withdrawPlayer(target, current); // Remove all
+                resp = econ.depositPlayer(target, amount); // Add new amount
+                return resp.transactionSuccess();
+
+            default:
+                return false;
+        }
     }
 
     // --- UTILITIES ---
@@ -217,9 +232,12 @@ public class economyCommand implements CommandExecutor, TabCompleter, Listener {
             return StringUtil.copyPartialMatches(args[0], Arrays.asList("give", "set", "remove"), new ArrayList<>());
         }
         
-        // FAST TAB COMPLETION: Uses cached list instead of Bukkit.getOfflinePlayers()
+        // FAST TAB COMPLETION
         if (args.length == 2) {
-            return StringUtil.copyPartialMatches(args[1], playerCache, new ArrayList<>());
+            // Copy cache to a new list to avoid modifying the original cache set
+            List<String> suggestions = new ArrayList<>(playerCache);
+            suggestions.add("*"); // Add the wildcard option
+            return StringUtil.copyPartialMatches(args[1], suggestions, new ArrayList<>());
         }
         
         if (args.length == 3) {

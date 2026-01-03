@@ -391,6 +391,19 @@ public class EmporiumSurvival extends JavaPlugin {
             try { getServer().getPluginManager().registerEvents(this.shopCommand, this); } catch (Throwable ignored) {}
         }
 
+        // Register /sell command and load sell prices (in-command loader)
+        try { saveResource("economy/sell/sell.yml", false); } catch (Throwable ignored) {}
+        com.emporium.survival.commands.survival.economy.SellCommand sellCommand = new com.emporium.survival.commands.survival.economy.SellCommand(this);
+        if (getCommand("sell") != null) {
+            getCommand("sell").setExecutor(sellCommand);
+        }
+
+        // Register /sellhistory command
+        try {
+            com.emporium.survival.commands.survival.economy.SellHistoryCommand shc = new com.emporium.survival.commands.survival.economy.SellHistoryCommand(this);
+            if (getCommand("sellhistory") != null) getCommand("sellhistory").setExecutor(shc);
+        } catch (Throwable ignored) {}
+
         if (getCommand("balance") != null) {
             com.emporium.survival.commands.survival.economy.BalanceCommand bc = new com.emporium.survival.commands.survival.economy.BalanceCommand(this);
             getCommand("balance").setExecutor(bc);

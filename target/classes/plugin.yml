@@ -66,6 +66,7 @@ commands:
   balance:
     description: Check a player's balance
     usage: /balance [player]
+    aliases: [bal]
   pay:
     description: Pay another player
     usage: /pay <player> <amount>
@@ -227,6 +228,12 @@ commands:
   shop:
     description: Open the server shop GUI
     usage: /shop
+  sell:
+    description: Open the sell GUI to sell items from an inventory
+    usage: /sell
+  sellhistory:
+    description: Open the sell history GUI
+    usage: /sellhistory
   orbital:
     description: Get an orbital strike rod
     usage: /orbital <nuke|stab|dogs>

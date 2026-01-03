@@ -1,0 +1,15 @@
+prices:
+  - item: DIAMOND
+    worth: 10.5
+  - item: GOLD_INGOT
+    worth: 5.0
+  - item: IRON_INGOT
+    worth: 2.5
+  - item: EMERALD
+    worth: 15.0
+  - item: COBBLESTONE
+    worth: 0.5
+  - item: WHEAT
+    worth: 1.25
+  - item: ROTTEN_FLESH
+    worth: 0.1
