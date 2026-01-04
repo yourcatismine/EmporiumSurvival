@@ -1,6 +1,8 @@
     package com.emporium.survival.commands.auction;
 
-import org.bukkit.Bukkit;
+    import com.emporium.survival.manager.AuctionManager;
+    import com.emporium.survival.manager.AuctionItem;
+    import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.command.Command;

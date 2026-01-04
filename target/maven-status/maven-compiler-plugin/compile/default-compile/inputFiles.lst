@@ -8,6 +8,8 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\antixray\GeyserFloo
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\antixray\MessageFormatter.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\antixray\PaperOptimizer.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\antixray\PlatformCompatibility.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\auction\AuctionItem.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\auction\utility\AuctionSerializer.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\chat\ChatFormatter.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\chat\ChatListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\chat\PrivateMessageListener.java
@@ -28,6 +30,7 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\SpectatorMode.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\SusCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\AdventCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\auction\AuctionCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\DiscordCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\LinkCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\DuelCommand.java
@@ -80,6 +83,8 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\l
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\TpaClickListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\UpdateBookListener.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\listener\WarpListener.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\AuctionItem.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\AuctionManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\CrateManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\DatabaseManager.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\manager\IgnoreManager.java

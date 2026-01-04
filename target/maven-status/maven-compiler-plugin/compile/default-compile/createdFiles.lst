@@ -13,9 +13,12 @@ com\emporium\survival\mathematics\MathematicsQuestions.class
 com\emporium\survival\commands\admin\RedstoneLogger$1.class
 com\emporium\survival\listener\TpaClickListener.class
 com\antixray\ChunkPacketListenerPE.class
+com\emporium\survival\manager\AuctionManager.class
 com\emporium\survival\listener\SeedAntiCracker.class
 com\antixray\EmporiumAntiXPlugin.class
+com\emporium\survival\commands\auction\AuctionCommand.class
 com\emporium\survival\commands\premium\milk_rank\ItemNameCommand.class
+com\emporium\survival\manager\AuctionItem.class
 com\emporium\survival\EmporiumSurvival$7.class
 com\lunarclient\apollo\module\richpresence\RichPresenceModule.class
 com\emporium\survival\commands\survival\economy\SellHistoryCommand.class
@@ -83,6 +86,7 @@ com\emporium\survival\EmporiumSurvival$5.class
 com\emporium\survival\commands\StoreCommand.class
 com\emporium\survival\listener\SpawnClickListener$TeleportContext.class
 com\emporium\survival\listener\WarpListener.class
+com\emporium\survival\auction\utility\AuctionSerializer.class
 com\emporium\survival\listener\UpdateBookListener$1.class
 com\emporium\survival\manager\PlayerDataManager.class
 com\emporium\survival\commands\premium\milk_plus_rank\RepairCommand.class
@@ -161,3 +165,4 @@ com\emporium\survival\manager\UserSettings.class
 com\emporium\survival\chat\ChatFormatter.class
 com\emporium\survival\manager\IgnoreManager.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand$EHolder.class
+com\emporium\survival\auction\AuctionItem.class

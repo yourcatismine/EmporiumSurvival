@@ -81,6 +81,7 @@ public class EmporiumSurvival extends JavaPlugin {
     private org.bukkit.scheduler.BukkitRunnable keyCountdownTask;
     private org.bukkit.scheduler.BukkitRunnable stackingTask;
     private com.emporium.survival.manager.CrateManager crateManager;
+    private com.emporium.survival.manager.AuctionManager auctionManager;
     private com.emporium.survival.listener.CombatListener combatListener;
     private com.emporium.survival.manager.RestoreManager restoreManager;
     private com.emporium.survival.commands.admin.OrbitalStrike orbitalStrike;
@@ -398,6 +399,15 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("sell").setExecutor(sellCommand);
         }
 
+        // Initialize Auction manager and register /auction command
+        try {
+            auctionManager = new com.emporium.survival.manager.AuctionManager(this);
+            com.emporium.survival.commands.auction.AuctionCommand aucCmd = new com.emporium.survival.commands.auction.AuctionCommand(auctionManager);
+            if (getCommand("auction") != null) {
+                getCommand("auction").setExecutor(aucCmd);
+            }
+        } catch (Throwable ignored) {}
+
         // Register /sellhistory command
         try {
             com.emporium.survival.commands.survival.economy.SellHistoryCommand shc = new com.emporium.survival.commands.survival.economy.SellHistoryCommand(this);
@@ -505,6 +515,7 @@ public class EmporiumSurvival extends JavaPlugin {
         try { if (orbitalStrike != null) orbitalStrike.disable(); } catch (Throwable ignored) {}
         try { if (antiX != null) antiX.onDisable(); } catch (Throwable ignored) {}
         try { com.emporium.survival.events.AmethystItem.shutdown(); } catch (Throwable ignored) {}
+        try { if (auctionManager != null) auctionManager.close(); } catch (Throwable ignored) {}
         getLogger().info("EmporiumSurvival has been disabled.");
     }
 

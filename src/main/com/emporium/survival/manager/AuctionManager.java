@@ -1,6 +1,7 @@
 package com.emporium.survival.manager;
 
 import com.emporium.survival.EmporiumSurvival;
+import com.emporium.survival.auction.utility.AuctionSerializer;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.ItemStack;
 
@@ -21,7 +22,7 @@ public class AuctionManager {
 
     public AuctionManager(EmporiumSurvival plugin) {
         this.plugin = plugin;
-        this.dbPath = plugin.getDataFolder().getAbsolutePath() + "/auctions.db";
+        this.dbPath = "src/main/resources/economy/auction/auctions.db";
         
         initDatabase();
         loadAuctions();
