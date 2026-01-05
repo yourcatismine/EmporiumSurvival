@@ -57,7 +57,30 @@ public class AuctionCommand implements CommandExecutor, Listener {
                             for (int i = 0; i < items.size(); i++) {
                                 try {
                                     AuctionItem ai = items.get(i);
-                                    inv.setItem(i, createDisplayItem(ai));
+                                    ItemStack disp = createDisplayItem(ai);
+                                    try {
+                                        boolean isYourItemsInv = false;
+                                        for (org.bukkit.entity.HumanEntity he : inv.getViewers()) {
+                                            try {
+                                                if (!(he instanceof Player)) continue;
+                                                String openTitle = null;
+                                                try { openTitle = he.getOpenInventory().getTitle(); } catch (Exception ignored) {}
+                                                if (openTitle != null && openTitle.equals(color("&8ᴀᴜᴄᴛɪᴏɴ -> ʏᴏᴜʀ ɪᴛᴇᴍѕ"))) { isYourItemsInv = true; break; }
+                                            } catch (Exception ignored) {}
+                                        }
+                                        if (isYourItemsInv) {
+                                            ItemMeta dm = disp.getItemMeta();
+                                            java.util.List<String> lore = (dm != null && dm.hasLore()) ? new ArrayList<>(dm.getLore()) : new ArrayList<>();
+                                            if (lore == null) lore = new ArrayList<>();
+                                            // Ensure we don't add duplicate hint lines
+                                            String hint = color("&7(click to cancel)");
+                                            if (lore.isEmpty() || !lore.get(lore.size()-1).equals(hint)) {
+                                                lore.add(hint);
+                                                if (dm != null) { dm.setLore(lore); disp.setItemMeta(dm); }
+                                            }
+                                        }
+                                    } catch (Exception ignored) {}
+                                    inv.setItem(i, disp);
                                 } catch (Exception ignored) {}
                             }
                         }
