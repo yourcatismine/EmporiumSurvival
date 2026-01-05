@@ -126,10 +126,10 @@ public class AuctionCommand implements CommandExecutor, Listener {
         }
         double price;
         try {
-            price = Double.parseDouble(priceStr);
+            price = parsePrice(priceStr);
             if (price <= 0) throw new NumberFormatException();
         } catch (NumberFormatException e) {
-            player.sendMessage(ChatColor.RED + "Invalid price. Usage: /auction sell <price>");
+            player.sendMessage(ChatColor.RED + "Invalid price. Usage: /auction sell <price> (e.g. 1k, 1m)");
             return;
         }
 
@@ -227,15 +227,11 @@ public class AuctionCommand implements CommandExecutor, Listener {
             gui.setItem(53, createArrow("&aɴᴇхᴛ", "&fClick to go to the next page"));
         }
 
-        // Sort button (Slot 47)
+        // Bottom controls (sort/filter/refresh/search/your items)
         gui.setItem(47, createSortItem(player));
-        // Filter button (Slot 48)
         gui.setItem(48, createFilterItem(player));
-        // Refresh / Auction button (Slot 49)
         gui.setItem(49, createRefreshItem(player));
-        // Search button (Slot 50)
         gui.setItem(50, createSearchItem(player));
-        // Your Items button (Slot 51)
         gui.setItem(51, createYourItemsItem(player));
 
         player.openInventory(gui);
@@ -430,17 +426,11 @@ public class AuctionCommand implements CommandExecutor, Listener {
     public void openYourItemsGUI(Player player, int page) {
         java.util.List<AuctionItem> all = auctionManager.getPlayerAuctions(player.getUniqueId());
 
-        // Apply per-player filter preference
+        // Apply per-player filter preference (still honored)
         FilterType filter = filterPreferences.getOrDefault(player.getUniqueId(), FilterType.ALL);
         if (filter != FilterType.ALL) {
             all.removeIf(a -> !matchesFilter(a, filter));
         }
-
-        int totalPages = Math.max(1, (int) Math.ceil(all.size() / 45.0));
-        if (page < 1) page = 1;
-        if (page > totalPages) page = totalPages;
-
-        Inventory gui = Bukkit.createInventory(null, 54, ChatColor.DARK_GRAY + "ᴀᴜᴄᴛɪᴏɴ - Your Items (Page " + page + ")");
 
         // Apply per-player sorting preference
         SortType sort = sortPreferences.getOrDefault(player.getUniqueId(), SortType.HIGHEST_PRICE);
@@ -451,27 +441,24 @@ public class AuctionCommand implements CommandExecutor, Listener {
             case RECENTLY_LISTED -> all.sort((a, b) -> Long.compare(b.getPostedAt(), a.getPostedAt()));
         }
 
-        int startIndex = (page - 1) * 45;
-        int endIndex = Math.min(startIndex + 45, all.size());
-        int slotIndex = 0;
-        for (int i = startIndex; i < endIndex; i++) {
-            gui.setItem(slotIndex++, createDisplayItem(all.get(i)));
+        // Use a single chest GUI (27 slots) and do NOT paginate — show up to 27 items
+        Inventory gui = Bukkit.createInventory(null, 27, color("&8ᴀᴜᴄᴛɪᴏɴ -> ʏᴏᴜʀ ɪᴛᴇᴍѕ"));
+
+        int max = Math.min(27, all.size());
+        for (int i = 0; i < max; i++) {
+            ItemStack disp = createDisplayItem(all.get(i));
+            ItemMeta dm = disp.getItemMeta();
+            java.util.List<String> lore = (dm != null && dm.hasLore()) ? new ArrayList<>(dm.getLore()) : new ArrayList<>();
+            if (lore == null) lore = new ArrayList<>();
+            lore.add(color("&7(click to cancel)"));
+            if (dm != null) { dm.setLore(lore); disp.setItemMeta(dm); }
+            gui.setItem(i, disp);
         }
 
         // Track this inventory for live countdown updates
         List<AuctionItem> shown = new ArrayList<>();
-        for (int i = startIndex; i < endIndex; i++) shown.add(all.get(i));
+        for (int i = 0; i < max; i++) shown.add(all.get(i));
         trackedInventories.put(gui, shown);
-
-        if (page > 1) gui.setItem(45, createArrow("&aʙᴀᴄᴋ", "&fClick to go to the previous page"));
-        if (endIndex < all.size() || page < totalPages) gui.setItem(53, createArrow("&aɴᴇхᴛ", "&fClick to go to the next page"));
-
-        // replicate bottom controls
-        gui.setItem(47, createSortItem(player));
-        gui.setItem(48, createFilterItem(player));
-        gui.setItem(49, createRefreshItem(player));
-        gui.setItem(50, createSearchItem(player));
-        gui.setItem(51, createYourItemsItem(player));
 
         player.openInventory(gui);
     }
@@ -502,8 +489,8 @@ public class AuctionCommand implements CommandExecutor, Listener {
         ItemMeta dm = display.getItemMeta();
         java.util.List<String> lore = (dm != null && dm.hasLore()) ? new ArrayList<>(dm.getLore()) : new ArrayList<>();
         if (lore == null) lore = new ArrayList<>();
-        lore.add(" ");
-        lore.add(color("&fYou're going to sell this item for &a$" + abbreviatePrice(price)));
+        lore.add(color("&fYou're going to sell"));
+        lore.add(color("&fthis item for &a$" + abbreviatePrice(price)));
         if (dm != null) { dm.setLore(lore); display.setItemMeta(dm); }
 
         gui.setItem(11, cancel);
@@ -634,8 +621,8 @@ public class AuctionCommand implements CommandExecutor, Listener {
         } catch (Exception ignored) {}
 
         // Handle clicks in the "Your Items" GUI: cancel (return) listing to owner
-        String strippedTitle = ChatColor.stripColor(title).toLowerCase();
-        boolean isYourItems = strippedTitle.contains("your items");
+        String strippedTitle = ChatColor.stripColor(title);
+        boolean isYourItems = strippedTitle.toLowerCase().contains("your items") || title.equals(color("&8ᴀᴜᴄᴛɪᴏɴ -> ʏᴏᴜʀ ɪᴛᴇᴍѕ"));
         if (isYourItems) {
             event.setCancelled(true);
             if (event.getClickedInventory() == null) return;
@@ -684,6 +671,9 @@ public class AuctionCommand implements CommandExecutor, Listener {
                 auctionManager.removeAuction(ai);
                 // Remove from player's per-player DB as well
                 auctionManager.removeAuctionFromPlayerDB(ai);
+
+                // Refresh any open auction GUIs that may still display this item
+                try { refreshTrackedInventoriesForAuction(ai); } catch (Exception ignored) {}
 
                 // Update tracked list and inventory display
                 list.remove(slot);
@@ -770,6 +760,25 @@ public class AuctionCommand implements CommandExecutor, Listener {
             } catch (Exception ignored) {}
             return;
         }
+        // If closing the 'Your Items' chest GUI, reopen the main auction GUI
+        String yourItemsTitle = color("&8ᴀᴜᴄᴛɪᴏɴ -> ʏᴏᴜʀ ɪᴛᴇᴍѕ");
+        if (title.equals(yourItemsTitle)) {
+            try {
+                Inventory top = event.getView().getTopInventory();
+                trackedInventories.remove(top);
+            } catch (Exception ignored) {}
+
+            Player p = (Player) event.getPlayer();
+            org.bukkit.plugin.Plugin pl = Bukkit.getPluginManager().getPlugin("EmporiumSurvival");
+            if (pl != null) {
+                Bukkit.getScheduler().runTaskLater(pl, () -> {
+                    try { openAuctionGUI(p, 1); } catch (Exception ignored) {}
+                }, 1L);
+            } else {
+                try { openAuctionGUI(p, 1); } catch (Exception ignored) {}
+            }
+            return;
+        }
         if (!title.startsWith(ChatColor.DARK_GRAY + "ᴀᴜᴄᴛɪᴏɴ")) return;
 
         // Unregister tracked inventory so updater stops updating it
@@ -804,5 +813,64 @@ public class AuctionCommand implements CommandExecutor, Listener {
 
     private void playSound(Player p, Sound s) {
         try { p.playSound(p.getLocation(), s, 1f, 1f); } catch (Exception ignored) {}
+    }
+
+    private double parsePrice(String s) throws NumberFormatException {
+        if (s == null) throw new NumberFormatException();
+        String in = s.trim().toLowerCase();
+        if (in.isEmpty()) throw new NumberFormatException();
+        // Remove common decorations
+        in = in.replace("$", "").replace(",", "");
+
+        double multiplier = 1.0;
+        char last = in.charAt(in.length() - 1);
+        if (last == 'k' || last == 'm' || last == 'b' || last == 't') {
+            in = in.substring(0, in.length() - 1);
+            switch (last) {
+                case 'k' -> multiplier = 1_000D;
+                case 'm' -> multiplier = 1_000_000D;
+                case 'b' -> multiplier = 1_000_000_000D;
+                case 't' -> multiplier = 1_000_000_000_000D;
+            }
+        }
+
+        double base = Double.parseDouble(in);
+        return base * multiplier;
+    }
+
+    private void refreshTrackedInventoriesForAuction(AuctionItem ai) {
+        if (ai == null) return;
+        try {
+            for (java.util.Map.Entry<Inventory, List<AuctionItem>> e : trackedInventories.entrySet()) {
+                Inventory inv = e.getKey();
+                List<AuctionItem> items = e.getValue();
+                if (inv == null || items == null) continue;
+                boolean contains = false;
+                for (AuctionItem a : items) {
+                    if (a != null && a.getId() == ai.getId()) { contains = true; break; }
+                }
+                if (!contains) continue;
+
+                // Refresh the GUI for each viewer of this inventory so the removed
+                // auction no longer appears (reopens inventory and rebuilds content).
+                for (org.bukkit.entity.HumanEntity he : inv.getViewers()) {
+                    try {
+                        if (!(he instanceof Player)) continue;
+                        Player viewer = (Player) he;
+                        String title = null;
+                        try { title = viewer.getOpenInventory().getTitle(); } catch (Exception ignored) {}
+                        int page = 1;
+                        if (title != null) {
+                            try {
+                                String stripped = ChatColor.stripColor(title);
+                                java.util.regex.Matcher m = java.util.regex.Pattern.compile("Page (\\d+)").matcher(stripped);
+                                if (m.find()) page = Integer.parseInt(m.group(1));
+                            } catch (Exception ignored) {}
+                        }
+                        openAuctionGUI(viewer, page);
+                    } catch (Exception ignored) {}
+                }
+            }
+        } catch (Exception ignored) {}
     }
 }

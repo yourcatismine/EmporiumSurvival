@@ -196,8 +196,11 @@ public class AuctionManager {
             e.printStackTrace();
         }
         
-        // 2. Remove from Cache
-        auctions.remove(item);
+        // 2. Remove from in-memory cache by matching ID (avoid object identity issues)
+        try {
+            int id = item.getId();
+            auctions.removeIf(a -> a != null && a.getId() == id);
+        } catch (Exception ignored) {}
     }
 
     public List<AuctionItem> getAllAuctions() {
