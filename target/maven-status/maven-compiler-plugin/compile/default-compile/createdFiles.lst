@@ -66,6 +66,7 @@ com\emporium\survival\commands\admin\server\UpdateCommand.class
 com\emporium\survival\commands\admin\ReloadCommand.class
 com\emporium\survival\manager\DatabaseManager.class
 com\emporium\survival\listener\CombatListener$1.class
+com\emporium\survival\commands\auction\AuctionCommand$PendingSale.class
 com\emporium\survival\chat\ChatListener.class
 com\emporium\survival\commands\admin\CrateCommand.class
 com\emporium\survival\commands\DuelCommand.class

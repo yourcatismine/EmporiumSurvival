@@ -1,0 +1,12 @@
+# Auction configuration
+ignore-blocks:
+  - BARRIER
+  - BEDROCK
+  - TEST_BLOCK
+  - COMMAND_BLOCK
+  - STRUCTURE_BLOCK
+  - JIGSAW
+  - DEBUG_STICK
+  - REINFORCED_DEEPSLATE
+
+expiration-days: 7 #7 Days until auction expires
