@@ -56,9 +56,6 @@ permissions:
   emporium.admin.sus:
     description: Allow admin to use /sus
     default: op
-  emporium.auction:
-    description: Allow player to use the auction system
-    default: true
   emporium.admin.billford:
     description: Allow admin to edit Billford trades
     default: op
@@ -239,9 +236,8 @@ commands:
     usage: /sellhistory
   auction:
     description: Open auction GUI or list an item for sale
-    usage: /auction [sell <price>]
-    permission: emporium.auction
-    permission-message: "You do not have permission"
+    usage: /auction
+    aliases: [ah]
   orbital:
     description: Get an orbital strike rod
     usage: /orbital <nuke|stab|dogs>
