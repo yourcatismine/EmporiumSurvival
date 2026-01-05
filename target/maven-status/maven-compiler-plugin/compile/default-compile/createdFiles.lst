@@ -78,6 +78,7 @@ com\emporium\survival\commands\survival\economy\BillfordCommand.class
 com\emporium\survival\commands\survival\economy\ShopCommand.class
 com\emporium\survival\commands\premium\milk_plus_rank\flyCommand$1.class
 com\emporium\survival\commands\DuelCommand$3.class
+com\emporium\survival\commands\auction\AuctionCommand$FilterType.class
 com\emporium\survival\manager\DatabaseManager$BanInfo.class
 com\emporium\survival\mathematics\MathematicsQuestions$2.class
 com\emporium\survival\mathematics\MathematicsAdminCommand$RewardsHolder.class
@@ -146,6 +147,7 @@ com\emporium\survival\EmporiumSurvival$6.class
 com\emporium\survival\commands\DuelCommand$4.class
 com\emporium\survival\manager\RestoreManager$1.class
 com\emporium\survival\EmporiumSurvival$3.class
+com\emporium\survival\commands\auction\AuctionCommand$SortType.class
 com\emporium\survival\commands\premium\milk_plus_rank\HideNameCommand.class
 com\emporium\survival\commands\survival\economy\admin\economyCommand.class
 com\emporium\survival\commands\DuelCommand$1.class

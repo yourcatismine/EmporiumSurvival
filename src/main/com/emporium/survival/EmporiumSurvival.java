@@ -406,6 +406,8 @@ public class EmporiumSurvival extends JavaPlugin {
             if (getCommand("auction") != null) {
                 getCommand("auction").setExecutor(aucCmd);
             }
+            try { getServer().getPluginManager().registerEvents(aucCmd, this); } catch (Throwable ignored) {}
+            Bukkit.getLogger().info("[EmporiumSurvival] auction command registered: " + (getCommand("auction") != null));
         } catch (Throwable ignored) {}
 
         // Register /sellhistory command

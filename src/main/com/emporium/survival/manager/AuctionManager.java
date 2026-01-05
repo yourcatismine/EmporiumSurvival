@@ -22,7 +22,11 @@ public class AuctionManager {
 
     public AuctionManager(EmporiumSurvival plugin) {
         this.plugin = plugin;
-        this.dbPath = "src/main/resources/economy/auction/auctions.db";
+        // Store the database inside the plugin data folder so it exists at runtime
+        File dataDir = plugin.getDataFolder();
+        if (!dataDir.exists()) dataDir.mkdirs();
+        File dbFile = new File(dataDir, "economy/auction/auctions.db");
+        this.dbPath = dbFile.getAbsolutePath();
         
         initDatabase();
         loadAuctions();
@@ -31,6 +35,11 @@ public class AuctionManager {
     private void initDatabase() {
         try {
             Class.forName("org.sqlite.JDBC");
+            // Ensure parent directories exist
+            File db = new File(dbPath);
+            File parent = db.getParentFile();
+            if (parent != null && !parent.exists()) parent.mkdirs();
+
             connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath);
             
             try (Statement statement = connection.createStatement()) {
