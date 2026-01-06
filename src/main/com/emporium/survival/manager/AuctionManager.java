@@ -61,10 +61,16 @@ public class AuctionManager {
                     plugin.getLogger().warning("Unknown material in auction config ignore-blocks: " + s);
                 }
             }
-            // expiration setting
-            long days = cfg.getLong("expiration-days", 7L);
-            expirationMillis = days * 24L * 60L * 60L * 1000L;
-            plugin.getLogger().info("Auction ignore-blocks loaded: " + ignoredMaterials + ", expiration-days=" + days);
+            // expiration setting: prefer minutes (for testing) if provided, otherwise use days
+            long minutes = cfg.getLong("expiration-minutes", -1L);
+            if (minutes > 0) {
+                expirationMillis = minutes * 60L * 1000L;
+                plugin.getLogger().info("Auction ignore-blocks loaded: " + ignoredMaterials + ", expiration-minutes=" + minutes);
+            } else {
+                long days = cfg.getLong("expiration-days", 7L);
+                expirationMillis = days * 24L * 60L * 60L * 1000L;
+                plugin.getLogger().info("Auction ignore-blocks loaded: " + ignoredMaterials + ", expiration-days=" + days);
+            }
             // schedule periodic purge
             schedulePurgeTask();
         } catch (Exception e) {
