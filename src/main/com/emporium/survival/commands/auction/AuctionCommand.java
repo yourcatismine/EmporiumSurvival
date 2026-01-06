@@ -31,6 +31,7 @@ public class AuctionCommand implements CommandExecutor, Listener {
     private final java.util.Map<java.util.UUID, SortType> sortPreferences = new java.util.HashMap<>();
     private final java.util.Map<java.util.UUID, FilterType> filterPreferences = new java.util.HashMap<>();
     private final java.util.Map<java.util.UUID, PendingSale> pendingSales = new java.util.HashMap<>();
+    private final java.util.Map<java.util.UUID, PendingPurchase> pendingPurchases = new java.util.HashMap<>();
     private final ConcurrentHashMap<Inventory, List<AuctionItem>> trackedInventories = new ConcurrentHashMap<>();
 
     private static class PendingSale {
@@ -39,6 +40,15 @@ public class AuctionCommand implements CommandExecutor, Listener {
         public PendingSale(ItemStack item, double price) {
             this.item = item;
             this.price = price;
+        }
+    }
+
+    private static class PendingPurchase {
+        public final AuctionItem item;
+        public final Inventory sourceInventory;
+        public final int slot;
+        public PendingPurchase(AuctionItem item, Inventory sourceInventory, int slot) {
+            this.item = item; this.sourceInventory = sourceInventory; this.slot = slot;
         }
     }
 
@@ -523,6 +533,51 @@ public class AuctionCommand implements CommandExecutor, Listener {
         player.openInventory(gui);
     }
 
+    public void openConfirmPurchaseGUI(Player player, AuctionItem ai) {
+        Inventory gui = Bukkit.createInventory(null, 27, color("&8ᴄᴏɴꜰɪʀᴍ ᴘᴜʀᴄʜᴀѕᴇ"));
+
+        ItemStack cancel = new ItemStack(Material.RED_STAINED_GLASS_PANE);
+        ItemMeta cm = cancel.getItemMeta();
+        if (cm != null) {
+            cm.setDisplayName(color("&4ᴄᴀɴᴄᴇʟ"));
+            cm.setLore(List.of(color("&fClick to cancel")));
+            cancel.setItemMeta(cm);
+        }
+
+        ItemStack confirm = new ItemStack(Material.GREEN_STAINED_GLASS_PANE);
+        ItemMeta cfm = confirm.getItemMeta();
+        if (cfm != null) {
+            cfm.setDisplayName(color("&aᴄᴏɴꜰɪʀᴍ"));
+            cfm.setLore(List.of(color("&fClick to buy")));
+            confirm.setItemMeta(cfm);
+        }
+
+        ItemStack display = ai.getItem().clone();
+        ItemMeta dm = display.getItemMeta();
+        java.util.List<String> lore = (dm != null && dm.hasLore()) ? new ArrayList<>(dm.getLore()) : new ArrayList<>();
+        if (lore == null) lore = new ArrayList<>();
+        lore.add(" ");
+        lore.add(color("&fPrice: &a$" + abbreviatePrice(ai.getPrice())));
+        lore.add(color("&fSeller: &a" + ai.getOwnerName()));
+        // Time left
+        long exp = auctionManager.getExpirationMillis();
+        if (exp > 0) {
+            long now = System.currentTimeMillis();
+            long end = ai.getPostedAt() + exp;
+            long remaining = Math.max(0L, end - now);
+            lore.add(color("&fTime Left: &a" + formatDuration(remaining)));
+        } else {
+            lore.add(color("&fTime Left: &aNever"));
+        }
+        if (dm != null) { dm.setLore(lore); display.setItemMeta(dm); }
+
+        gui.setItem(11, cancel);
+        gui.setItem(13, display);
+        gui.setItem(15, confirm);
+
+        player.openInventory(gui);
+    }
+
     private void openAnvilSearch(Player player) {
         Inventory anvil = Bukkit.createInventory(null, InventoryType.ANVIL, ChatColor.DARK_GRAY + "Search");
         ItemStack paper = new ItemStack(Material.PAPER);
@@ -588,6 +643,57 @@ public class AuctionCommand implements CommandExecutor, Listener {
             }
         }
 
+        // Confirm purchase GUI handling
+        if (title.equals(color("&8ᴄᴏɴꜰɪʀᴍ ᴘᴜʀᴄʜᴀѕᴇ"))) {
+            event.setCancelled(true);
+            if (event.getClickedInventory() == null) return;
+            if (!event.getClickedInventory().equals(event.getView().getTopInventory())) return;
+            if (event.getCurrentItem() == null || event.getCurrentItem().getType() == Material.AIR) return;
+
+            Player p = (Player) event.getWhoClicked();
+            java.util.UUID uid = p.getUniqueId();
+            int slot = event.getSlot();
+
+            // Cancel
+            if (slot == 11) {
+                playSound(p, Sound.BLOCK_TRIPWIRE_CLICK_ON);
+                pendingPurchases.remove(uid);
+                p.closeInventory();
+                return;
+            }
+
+            // Confirm
+            if (slot == 15) {
+                playSound(p, Sound.BLOCK_TRIPWIRE_CLICK_ON);
+                PendingPurchase pp = pendingPurchases.remove(uid);
+                if (pp == null) {
+                    p.sendMessage(ChatColor.RED + "No pending purchase found.");
+                    p.closeInventory();
+                    return;
+                }
+
+                // Verify the auction still exists by ID
+                boolean exists = false;
+                try {
+                    for (AuctionItem a : auctionManager.getAllAuctions()) {
+                        if (a.getId() == pp.item.getId()) { exists = true; break; }
+                    }
+                } catch (Exception ignored) {}
+                if (!exists) {
+                    try { p.sendMessage(ChatColor.RED + "This item was already bought."); } catch (Exception ignored) {}
+                    try { p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(ChatColor.RED + "This item was already bought.")); } catch (Throwable ignored) {}
+                    try { p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f); } catch (Exception ignored) {}
+                    p.closeInventory();
+                    return;
+                }
+
+                // Proceed with purchase
+                try { processAuctionPurchase(p, pp.item, pp.slot, pp.sourceInventory); } catch (Exception ignored) {}
+                p.closeInventory();
+                return;
+            }
+        }
+
         if (!title.startsWith(ChatColor.DARK_GRAY + "ᴀᴜᴄᴛɪᴏɴ")) return;
 
         event.setCancelled(true);
@@ -643,6 +749,44 @@ public class AuctionCommand implements CommandExecutor, Listener {
             }
         } catch (Exception ignored) {}
 
+        // If this was a click on a listed item in the main auction GUI, handle purchase
+        try {
+            Inventory top = event.getView().getTopInventory();
+            List<AuctionItem> list = trackedInventories.get(top);
+            if (list != null && slot >= 0 && slot < list.size()) {
+                AuctionItem clicked = list.get(slot);
+                if (clicked != null) {
+                    Player buyer = (Player) event.getWhoClicked();
+                    // Do not allow buying your own item
+                    try {
+                        if (clicked.getOwnerUUID() != null && clicked.getOwnerUUID().equals(buyer.getUniqueId())) {
+                            try { buyer.sendMessage(ChatColor.YELLOW + "You cannot buy your own listing."); } catch (Exception ignored) {}
+                            return;
+                        }
+                    } catch (Exception ignored) {}
+
+                    // Verify still exists in central DB by ID
+                    boolean exists = false;
+                    for (AuctionItem a : auctionManager.getAllAuctions()) {
+                        if (a.getId() == clicked.getId()) { exists = true; break; }
+                    }
+                    if (!exists) {
+                        try { buyer.sendMessage(ChatColor.RED + "This item was already bought."); } catch (Exception ignored) {}
+                        try { buyer.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(ChatColor.RED + "This item was already bought.")); } catch (Throwable ignored) {}
+                        try { buyer.playSound(buyer.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f); } catch (Exception ignored) {}
+                        return;
+                    }
+
+                    // Open confirm purchase GUI (store pending purchase)
+                    try {
+                        pendingPurchases.put(buyer.getUniqueId(), new PendingPurchase(clicked, top, slot));
+                        openConfirmPurchaseGUI(buyer, clicked);
+                    } catch (Exception ignored) {}
+                    return;
+                }
+            }
+        } catch (Exception ignored) {}
+
         // Handle clicks in the "Your Items" GUI: cancel (return) listing to owner
         String strippedTitle = ChatColor.stripColor(title);
         boolean isYourItems = strippedTitle.toLowerCase().contains("your items") || title.equals(color("&8ᴀᴜᴄᴛɪᴏɴ -> ʏᴏᴜʀ ɪᴛᴇᴍѕ"));
@@ -665,7 +809,14 @@ public class AuctionCommand implements CommandExecutor, Listener {
                 boolean existsInCentral = false;
                 try {
                     for (AuctionItem central : auctionManager.getAllAuctions()) {
-                        if (central.getId() == ai.getId()) { existsInCentral = true; break; }
+                        try {
+                            if (central.getOwnerUUID() != null && ai.getOwnerUUID() != null
+                                    && central.getOwnerUUID().equals(ai.getOwnerUUID())
+                                    && central.getPostedAt() == ai.getPostedAt()
+                                    && Double.compare(central.getPrice(), ai.getPrice()) == 0) {
+                                existsInCentral = true; break;
+                            }
+                        } catch (Exception ignored) {}
                     }
                 } catch (Exception ignored) {}
                 if (!existsInCentral) {
@@ -783,6 +934,15 @@ public class AuctionCommand implements CommandExecutor, Listener {
             } catch (Exception ignored) {}
             return;
         }
+
+        // If closing the confirm-purchase GUI, cancel the pending purchase
+        if (title.equals(color("&8ᴄᴏɴꜰɪʀᴍ ᴘᴜʀᴄʜᴀѕᴇ"))) {
+            try {
+                Player p = (Player) event.getPlayer();
+                pendingPurchases.remove(p.getUniqueId());
+            } catch (Exception ignored) {}
+            return;
+        }
         // If closing the 'Your Items' chest GUI, reopen the main auction GUI
         String yourItemsTitle = color("&8ᴀᴜᴄᴛɪᴏɴ -> ʏᴏᴜʀ ɪᴛᴇᴍѕ");
         if (title.equals(yourItemsTitle)) {
@@ -836,6 +996,82 @@ public class AuctionCommand implements CommandExecutor, Listener {
 
     private void playSound(Player p, Sound s) {
         try { p.playSound(p.getLocation(), s, 1f, 1f); } catch (Exception ignored) {}
+    }
+
+    private void processAuctionPurchase(Player buyer, AuctionItem ai, int slot, Inventory topInventory) {
+        if (buyer == null || ai == null) return;
+
+        // Get economy provider via Vault
+        net.milkbowl.vault.economy.Economy econ = null;
+        try {
+            var reg = Bukkit.getServer().getServicesManager().getRegistration(net.milkbowl.vault.economy.Economy.class);
+            if (reg != null) econ = reg.getProvider();
+        } catch (Throwable ignored) {}
+
+        double price = ai.getPrice();
+        if (econ == null) {
+            buyer.sendMessage(ChatColor.RED + "Economy unavailable. Cannot purchase.");
+            playSound(buyer, Sound.ENTITY_VILLAGER_NO);
+            return;
+        }
+
+        if (!econ.has(buyer, price)) {
+            try { buyer.sendMessage(ChatColor.RED + "You do not have enough money to buy this item."); } catch (Exception ignored) {}
+            try { buyer.playSound(buyer.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f); } catch (Exception ignored) {}
+            return;
+        }
+
+        // Check inventory space before performing transaction
+        ItemStack toGive = ai.getItem().clone();
+        int spaceAvailable = getSpaceFor(buyer.getInventory(), toGive);
+        if (spaceAvailable <= 0) {
+            sendInventoryFull(buyer);
+            return;
+        }
+
+        // Proceed with transaction: withdraw then deposit then give item
+        try {
+            econ.withdrawPlayer(buyer, price);
+        } catch (Exception ignored) {}
+
+        try {
+            org.bukkit.OfflinePlayer seller = Bukkit.getOfflinePlayer(ai.getOwnerUUID());
+            econ.depositPlayer(seller, price);
+        } catch (Exception ignored) {}
+
+        // Give item
+        try { buyer.getInventory().addItem(toGive); } catch (Exception ignored) {}
+
+        // Remove auction from central DB and player DB
+        auctionManager.removeAuction(ai);
+        auctionManager.removeAuctionFromPlayerDB(ai);
+
+        // Refresh tracked inventories and remove item from this inventory
+        try { refreshTrackedInventoriesForAuction(ai); } catch (Exception ignored) {}
+        try { List<AuctionItem> list = trackedInventories.get(topInventory); if (list != null) { list.remove(slot); topInventory.setItem(slot, null); } } catch (Exception ignored) {}
+
+        // Do not send success chat (per request). Play success sound only.
+        try { buyer.playSound(buyer.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f); } catch (Exception ignored) {}
+    }
+
+    private int getSpaceFor(Inventory inv, ItemStack item) {
+        int space = 0;
+        int maxStack = item.getMaxStackSize();
+        for (ItemStack i : inv.getStorageContents()) {
+            if (i == null || i.getType() == Material.AIR) {
+                space += maxStack;
+            } else if (i.isSimilar(item)) {
+                space += (maxStack - i.getAmount());
+            }
+        }
+        return space;
+    }
+
+    private void sendInventoryFull(Player p) {
+        String msg = color("&cYour inventory is full.");
+        try { p.sendMessage(msg); } catch (Exception ignored) {}
+        try { p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(msg)); } catch (Throwable ignored) {}
+        try { p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f); } catch (Exception ignored) {}
     }
 
     private double parsePrice(String s) throws NumberFormatException {

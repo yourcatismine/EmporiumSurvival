@@ -77,6 +77,7 @@ com\emporium\survival\placeholder\PAPIHook.class
 com\emporium\survival\listener\ReturnOnDeathListener$1.class
 com\emporium\survival\commands\survival\economy\BillfordCommand.class
 com\emporium\survival\commands\survival\economy\ShopCommand.class
+com\emporium\survival\commands\auction\AuctionCommand$PendingPurchase.class
 com\emporium\survival\commands\premium\milk_plus_rank\flyCommand$1.class
 com\emporium\survival\commands\DuelCommand$3.class
 com\emporium\survival\commands\auction\AuctionCommand$FilterType.class
