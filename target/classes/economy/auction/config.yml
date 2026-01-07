@@ -10,3 +10,4 @@ ignore-blocks:
   - REINFORCED_DEEPSLATE
 
 expiration-days: 7 #7 Days until auction expires
+transaction-expiration-days: 20 # Days until transaction entries expire (removed from player transactions after this)

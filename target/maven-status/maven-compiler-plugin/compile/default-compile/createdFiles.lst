@@ -8,6 +8,7 @@ com\emporium\survival\listener\RestoreClickListener.class
 com\lunarclient\apollo\Apollo$PlayerManager.class
 com\emporium\survival\commands\admin\SusCommand$SuspectData.class
 com\emporium\survival\commands\admin\AnnounceCommand$2.class
+com\emporium\survival\commands\auction\StatsDB.class
 com\emporium\survival\manager\CrateManager.class
 com\emporium\survival\mathematics\MathematicsQuestions.class
 com\emporium\survival\commands\admin\RedstoneLogger$1.class
@@ -111,6 +112,7 @@ com\emporium\survival\commands\discord\DiscordCommand.class
 com\lunarclient\apollo\Apollo$ModuleManager.class
 com\antixray\EntityHider.class
 com\antixray\FoliaOptimizer.class
+com\emporium\survival\commands\auction\TransactionsDB.class
 com\emporium\survival\listener\CommandHideListener.class
 com\emporium\survival\commands\survival\economy\SellCommand.class
 com\emporium\survival\manager\TeleportManager.class

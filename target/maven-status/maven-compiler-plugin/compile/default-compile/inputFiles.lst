@@ -31,6 +31,8 @@ C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\c
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\admin\SusCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\AdventCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\auction\AuctionCommand.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\auction\StatsDB.java
+C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\auction\TransactionsDB.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\DiscordCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\discord\LinkCommand.java
 C:\Users\User\system\Documents\EmporiumSurvival\src\main\com\emporium\survival\commands\DuelCommand.java
