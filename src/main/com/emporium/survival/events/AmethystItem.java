@@ -11,6 +11,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import java.io.File;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -77,6 +78,21 @@ public final class AmethystItem {
         UUID_KEY = new NamespacedKey(plugin, "amethyst_uuid"); // Initialize UUID Key
         OWNER_KEY = new NamespacedKey(plugin, "amethyst_owner"); // Initialize Owner Key
         REMAINING_KEY = new NamespacedKey(plugin, "amethyst_remaining"); // Initialize Remaining Time Key
+
+        // Save default config files to data folder if they don't exist
+        try {
+            plugin.saveResource("amethyst/pickaxe.yml", false);
+        } catch (Exception ignored) {
+        }
+        try {
+            plugin.saveResource("amethyst/axe.yml", false);
+        } catch (Exception ignored) {
+        }
+        try {
+            plugin.saveResource("amethyst/shovel.yml", false);
+        } catch (Exception ignored) {
+        }
+
         reloadConfig();
         // start periodic lore updater
         startLoreUpdater();
@@ -94,13 +110,22 @@ public final class AmethystItem {
         if (plugin == null)
             return;
         FileConfiguration cfg = null;
-        try {
-            InputStream is = plugin.getResource("amethyst/pickaxe.yml");
-            if (is != null) {
-                cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(is, StandardCharsets.UTF_8));
+
+        // Try to load from data folder first
+        File pickaxeFile = new File(plugin.getDataFolder(), "amethyst/pickaxe.yml");
+        if (pickaxeFile.exists()) {
+            cfg = YamlConfiguration.loadConfiguration(pickaxeFile);
+        } else {
+            // Fall back to JAR resource
+            try {
+                InputStream is = plugin.getResource("amethyst/pickaxe.yml");
+                if (is != null) {
+                    cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(is, StandardCharsets.UTF_8));
+                }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
+
         if (cfg == null)
             cfg = plugin.getConfig();
         material = Material.matchMaterial(cfg.getString("amethyst_pickaxe.material", "NETHERITE_PICKAXE"));
