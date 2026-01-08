@@ -1,4 +1,4 @@
-package com.emporium.survival.commands.admin;
+package com.emporium.survival.commands.admin.player;
 
 import com.emporium.survival.EmporiumSurvival;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -28,21 +28,20 @@ public class RedstoneLogger implements Listener, CommandExecutor {
 
     public RedstoneLogger(EmporiumSurvival plugin) {
         this.plugin = plugin;
-        
+
         this.redstoneItems = EnumSet.of(
-            Material.REDSTONE_WIRE,
-            Material.REDSTONE_TORCH, Material.REDSTONE_WALL_TORCH,
-            Material.REPEATER, Material.COMPARATOR,
-            Material.PISTON, Material.STICKY_PISTON,
-            Material.OBSERVER,
-            Material.HOPPER, Material.DROPPER, Material.DISPENSER,
-            Material.REDSTONE_BLOCK, Material.REDSTONE_LAMP,
-            Material.DAYLIGHT_DETECTOR,
-            Material.LEVER, Material.TRIPWIRE_HOOK,
-            Material.TNT, Material.TRAPPED_CHEST,
-            Material.TARGET, Material.LECTERN
-        );
-        
+                Material.REDSTONE_WIRE,
+                Material.REDSTONE_TORCH, Material.REDSTONE_WALL_TORCH,
+                Material.REPEATER, Material.COMPARATOR,
+                Material.PISTON, Material.STICKY_PISTON,
+                Material.OBSERVER,
+                Material.HOPPER, Material.DROPPER, Material.DISPENSER,
+                Material.REDSTONE_BLOCK, Material.REDSTONE_LAMP,
+                Material.DAYLIGHT_DETECTOR,
+                Material.LEVER, Material.TRIPWIRE_HOOK,
+                Material.TNT, Material.TRAPPED_CHEST,
+                Material.TARGET, Material.LECTERN);
+
         for (Material mat : Material.values()) {
             if (mat.name().contains("_BUTTON") || mat.name().contains("_PRESSURE_PLATE")) {
                 redstoneItems.add(mat);
@@ -69,12 +68,12 @@ public class RedstoneLogger implements Listener, CommandExecutor {
 
         if (enabledAdmins.contains(player.getUniqueId())) {
             enabledAdmins.remove(player.getUniqueId());
-            player.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                "&8[&cRedstone&8] &7Alerts &cdisabled&7."));
+            player.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                    "&8[&cRedstone&8] &7Alerts &cdisabled&7."));
         } else {
             enabledAdmins.add(player.getUniqueId());
-            player.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                "&8[&cRedstone&8] &7Alerts &aenabled&7."));
+            player.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                    "&8[&cRedstone&8] &7Alerts &aenabled&7."));
         }
         return true;
     }
@@ -85,7 +84,8 @@ public class RedstoneLogger implements Listener, CommandExecutor {
             return;
         }
 
-        if (enabledAdmins.isEmpty()) return;
+        if (enabledAdmins.isEmpty())
+            return;
 
         Player placer = event.getPlayer();
         // Insert a color code in the middle of the name to break "Mentions"
@@ -102,13 +102,17 @@ public class RedstoneLogger implements Listener, CommandExecutor {
         String worldName = placer.getWorld().getName();
         String dimColor = getWorldColor(placer.getWorld().getEnvironment());
 
-        TextComponent prefix = new TextComponent(ChatColor.translateAlternateColorCodes('&', "&8[&cRS&8] &f" + safeName + " &7placed &c" + blockName + " &7at "));
-        
-        TextComponent coords = new TextComponent(ChatColor.translateAlternateColorCodes('&', "&8[&a" + x + ", " + y + ", " + z + "&8]"));
-        coords.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tp " + x + " " + y + " " + z));
-        coords.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("§eClick to teleport").create()));
+        TextComponent prefix = new TextComponent(ChatColor.translateAlternateColorCodes('&',
+                "&8[&cRS&8] &f" + safeName + " &7placed &c" + blockName + " &7at "));
 
-        TextComponent suffix = new TextComponent(ChatColor.translateAlternateColorCodes('&', " &7in " + dimColor + worldName));
+        TextComponent coords = new TextComponent(
+                ChatColor.translateAlternateColorCodes('&', "&8[&a" + x + ", " + y + ", " + z + "&8]"));
+        coords.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tp " + x + " " + y + " " + z));
+        coords.setHoverEvent(
+                new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("§eClick to teleport").create()));
+
+        TextComponent suffix = new TextComponent(
+                ChatColor.translateAlternateColorCodes('&', " &7in " + dimColor + worldName));
 
         prefix.addExtra(coords);
         prefix.addExtra(suffix);
@@ -132,9 +136,12 @@ public class RedstoneLogger implements Listener, CommandExecutor {
 
     private String getWorldColor(org.bukkit.World.Environment env) {
         switch (env) {
-            case NETHER: return "&c";
-            case THE_END: return "&d";
-            default: return "&a";
+            case NETHER:
+                return "&c";
+            case THE_END:
+                return "&d";
+            default:
+                return "&a";
         }
     }
 }

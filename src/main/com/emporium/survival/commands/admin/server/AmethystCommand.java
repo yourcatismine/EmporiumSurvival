@@ -34,7 +34,8 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
         if (!(sender instanceof Player)) {
             // allow console to give to players when specifying player and item
             if (args.length < 2) {
-                sender.sendMessage(ChatColor.RED + "Only players can use this command without specifying a target player.");
+                sender.sendMessage(
+                        ChatColor.RED + "Only players can use this command without specifying a target player.");
                 return true;
             }
         }
@@ -53,8 +54,11 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
 
         if (args.length == 0) {
             String avail = String.join(", ", getAvailableItemNames());
-            if (p != null) p.sendMessage(ChatColor.YELLOW + "Usage: /amethyst <player> <amethystitem> or /amethyst <amethystitem>\nAvailable: " + avail);
-            else sender.sendMessage("Usage: /amethyst <player> <amethystitem>\nAvailable: " + avail);
+            if (p != null)
+                p.sendMessage(ChatColor.YELLOW
+                        + "Usage: /amethyst <player> <amethystitem> or /amethyst <amethystitem>\nAvailable: " + avail);
+            else
+                sender.sendMessage("Usage: /amethyst <player> <amethystitem>\nAvailable: " + avail);
             return true;
         } else if (args.length == 1) {
             // /amethyst <item> (give to self)
@@ -99,35 +103,60 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
         ItemStack item = createAmethystItemByName(itemName);
         if (item == null) {
             String avail = String.join(", ", getAvailableItemNames());
-            if (p != null) p.sendMessage(ChatColor.RED + "Unknown amethyst item: " + itemName + "\nAvailable: " + avail);
-            else sender.sendMessage(ChatColor.RED + "Unknown amethyst item: " + itemName + "\nAvailable: " + avail);
+            if (p != null)
+                p.sendMessage(ChatColor.RED + "Unknown amethyst item: " + itemName + "\nAvailable: " + avail);
+            else
+                sender.sendMessage(ChatColor.RED + "Unknown amethyst item: " + itemName + "\nAvailable: " + avail);
             return true;
         }
         if (giveToAll) {
             java.util.Collection<? extends Player> online = Bukkit.getOnlinePlayers();
             if (online.isEmpty()) {
-                if (p != null) p.sendMessage(ChatColor.RED + "No online players to give to."); else sender.sendMessage("No online players to give to.");
+                if (p != null)
+                    p.sendMessage(ChatColor.RED + "No online players to give to.");
+                else
+                    sender.sendMessage("No online players to give to.");
                 return true;
             }
             for (Player op : online) {
-                op.getInventory().addItem(item.clone());
-                String cfgMsg = plugin.getConfig().getString("amethyst_pickaxe.give-message", "&aGave Amethyst Pickaxe to {player}");
+                ItemStack playerItem = item.clone();
+                // Set owner for online-time countdown
+                ItemMeta meta = playerItem.getItemMeta();
+                if (meta != null) {
+                    AmethystItem.writeOwner(meta, op.getUniqueId());
+                    playerItem.setItemMeta(meta);
+                }
+                op.getInventory().addItem(playerItem);
+                String cfgMsg = plugin.getConfig().getString("amethyst_pickaxe.give-message",
+                        "&aGave Amethyst Pickaxe to {player}");
                 String msg = cfgMsg.replace("{player}", op.getName());
                 op.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', msg));
             }
-            String summary = org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aGiven " + itemName + " to " + online.size() + " players.");
-            if (p != null) p.sendMessage(summary); else sender.sendMessage(summary);
+            String summary = org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                    "&aGiven " + itemName + " to " + online.size() + " players.");
+            if (p != null)
+                p.sendMessage(summary);
+            else
+                sender.sendMessage(summary);
             return true;
         }
 
         // If we have an online target, give immediately
         if (target != null && target.isOnline()) {
+            // Set owner for online-time countdown
+            ItemMeta meta = item.getItemMeta();
+            if (meta != null) {
+                AmethystItem.writeOwner(meta, target.getUniqueId());
+                item.setItemMeta(meta);
+            }
             target.getInventory().addItem(item);
-            String cfgMsg = plugin.getConfig().getString("amethyst_pickaxe.give-message", "&aGave Amethyst Pickaxe to {player}");
+            String cfgMsg = plugin.getConfig().getString("amethyst_pickaxe.give-message",
+                    "&aGave Amethyst Pickaxe to {player}");
             String msg = cfgMsg.replace("{player}", target.getName());
             target.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', msg));
             if (p != null && !target.equals(p)) {
-                p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aGiven " + itemName + " to " + target.getName()));
+                p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                        "&aGiven " + itemName + " to " + target.getName()));
             }
             return true;
         }
@@ -140,8 +169,10 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
         plugin.getConfig().set(key, queue);
         plugin.saveConfig();
         String queuedMsg = "&aQueued " + itemName + " for " + args[0] + " (will be delivered on next join).";
-        if (p != null) p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', queuedMsg));
-        else sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', queuedMsg));
+        if (p != null)
+            p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', queuedMsg));
+        else
+            sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', queuedMsg));
         return true;
     }
 
@@ -150,7 +181,8 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
     }
 
     private ItemStack createAmethystItemByName(String name) {
-        if (name == null) return null;
+        if (name == null)
+            return null;
         switch (name.toLowerCase()) {
             case "pickaxe":
                 return AmethystItem.createPickaxe();
@@ -163,17 +195,21 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    // Using AmethystItem.createPickaxe() which applies config-driven enchants, lore, and persistent data.
+    // Using AmethystItem.createPickaxe() which applies config-driven enchants,
+    // lore, and persistent data.
 
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (args == null) return Collections.emptyList();
+        if (args == null)
+            return Collections.emptyList();
         // Suggest item names for second argument: /amethyst <player> <item>
         if (args.length == 2) {
             String partial = args[1] == null ? "" : args[1].toLowerCase();
             List<String> out = new ArrayList<>();
-            String[] suggestions = new String[]{"Pickaxe","Shovel","Axe"};
-            for (String sug : suggestions) if (sug.toLowerCase().startsWith(partial)) out.add(sug);
+            String[] suggestions = new String[] { "Pickaxe", "Shovel", "Axe" };
+            for (String sug : suggestions)
+                if (sug.toLowerCase().startsWith(partial))
+                    out.add(sug);
             return out;
         }
         // For first arg (player) suggest online player names
@@ -183,7 +219,8 @@ public class AmethystCommand implements CommandExecutor, TabCompleter {
             names.add("*");
             for (Player p : Bukkit.getOnlinePlayers()) {
                 String n = p.getName();
-                if (n.toLowerCase().startsWith(partial)) names.add(n);
+                if (n.toLowerCase().startsWith(partial))
+                    names.add(n);
             }
             return names;
         }

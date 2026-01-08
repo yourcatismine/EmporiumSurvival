@@ -11,7 +11,6 @@ com\emporium\survival\commands\admin\AnnounceCommand$2.class
 com\emporium\survival\commands\auction\StatsDB.class
 com\emporium\survival\manager\CrateManager.class
 com\emporium\survival\mathematics\MathematicsQuestions.class
-com\emporium\survival\commands\admin\RedstoneLogger$1.class
 com\emporium\survival\listener\TpaClickListener.class
 com\antixray\ChunkPacketListenerPE.class
 com\emporium\survival\manager\AuctionManager.class
@@ -45,10 +44,10 @@ com\emporium\survival\EmporiumSurvival$1.class
 com\emporium\survival\commands\admin\player\InventoryLookUp.class
 com\emporium\survival\commands\WarpCommand$1.class
 com\emporium\survival\commands\WarpCommand$TeleportContext.class
-com\emporium\survival\commands\admin\RedstoneLogger.class
 com\emporium\survival\commands\AdventCommand.class
 com\antixray\PlatformCompatibility.class
 com\emporium\survival\events\AmethystItem.class
+com\emporium\survival\commands\admin\player\RedstoneLogger.class
 com\emporium\survival\commands\premium\milk_rank\CraftCommand.class
 com\emporium\survival\commands\admin\SusCommand.class
 com\antixray\FoliaOptimizer$ChunkRefreshTask.class
@@ -128,6 +127,7 @@ com\antixray\EntityPacketListener.class
 com\antixray\PaperOptimizer.class
 com\emporium\survival\commands\premium\milk_rank\AnvilCommand.class
 com\emporium\survival\manager\KitManager.class
+com\emporium\survival\commands\admin\player\RedstoneLogger$1.class
 com\emporium\survival\commands\admin\server\AmethystCommand.class
 com\lunarclient\apollo\module\richpresence\RichPresence.class
 com\emporium\survival\commands\EmporiumCommand.class
