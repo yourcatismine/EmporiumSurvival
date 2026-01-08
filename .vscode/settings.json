@@ -1,3 +1,4 @@
 {
-    "terminal.integrated.suggest.windowsExecutableExtensions": {}
+    "terminal.integrated.suggest.windowsExecutableExtensions": {},
+    "java.compile.nullAnalysis.mode": "disabled"
 }
