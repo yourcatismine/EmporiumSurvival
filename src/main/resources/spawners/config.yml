@@ -1,3 +1,9 @@
+# Silk Touch Requirement for breaking spawners
+silk-touch-required:
+  enabled: true  # Set to false to allow breaking spawners without silk touch
+  message: "&cYou cannot break spawners without a silk touch!"
+  sound: ENTITY_VILLAGER_NO  # Sound to play when denied
+
 messages:
   # {amount} = Count, {type} = Mob Name, {target} = Player Name
   command-give: "&fɢᴀᴠᴇ &a{amount} &a{type} &fѕᴘᴀᴡɴᴇʀ(ѕ) ᴛᴏ &f{target}."

@@ -53,13 +53,24 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     public static class SmartSpawnerHolder implements InventoryHolder {
         private final String locationKey;
         private final int page;
-        public SmartSpawnerHolder(String locationKey, int page) { 
-            this.locationKey = locationKey; 
+
+        public SmartSpawnerHolder(String locationKey, int page) {
+            this.locationKey = locationKey;
             this.page = page;
         }
-        @Override public Inventory getInventory() { return null; }
-        public String getLocationKey() { return locationKey; }
-        public int getPage() { return page; }
+
+        @Override
+        public Inventory getInventory() {
+            return null;
+        }
+
+        public String getLocationKey() {
+            return locationKey;
+        }
+
+        public int getPage() {
+            return page;
+        }
     }
 
     private final Map<String, Long> spawnerData = new HashMap<>();
@@ -70,9 +81,9 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     private final NamespacedKey timerKey;
     private YamlConfiguration guiConfig;
     private final Map<EntityType, YamlConfiguration> entityConfigCache = new EnumMap<>(EntityType.class);
-    
+
     // 28800 = 10 pages worth of items
-    private static final int MAX_CAPACITY = 28800; 
+    private static final int MAX_CAPACITY = 28800;
     private static final int SLOTS_PER_PAGE = 45;
 
     public SmartSpawnerPlugin(JavaPlugin plugin) {
@@ -81,7 +92,7 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         this.spawnerTypeKey = new NamespacedKey(plugin, "smart_spawner_type");
         this.stackKey = new NamespacedKey(plugin, "smart_spawner_stack");
         this.timerKey = new NamespacedKey(plugin, "smart_spawner_timer");
-        
+
         loadMainConfig();
 
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
@@ -99,23 +110,30 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             YamlConfiguration tmp = new YamlConfiguration();
             try {
                 InputStream in = plugin.getResource("spawners/config.yml");
-                if (in != null) tmp = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-            } catch (Throwable ignored) {}
+                if (in != null)
+                    tmp = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+            } catch (Throwable ignored) {
+            }
             this.guiConfig = tmp;
         }
     }
-    
+
     private String getMessage(String key) {
         String msg = guiConfig.getString("messages." + key);
-        if (msg == null) return "";
+        if (msg == null)
+            return "";
         return ChatColor.translateAlternateColorCodes('&', msg);
     }
 
     // --- [COMMANDS] ---
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!command.getName().equalsIgnoreCase("spawner")) return false;
-        if (args.length == 0) { sender.sendMessage(ChatColor.YELLOW + "Usage: /spawner give <player> <spawner> <amount>"); return true; }
+        if (!command.getName().equalsIgnoreCase("spawner"))
+            return false;
+        if (args.length == 0) {
+            sender.sendMessage(ChatColor.YELLOW + "Usage: /spawner give <player> <spawner> <amount>");
+            return true;
+        }
 
         if (args[0].equalsIgnoreCase("give")) {
             if (args.length < 4) {
@@ -146,20 +164,20 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             }
 
             target.getInventory().addItem(createSpawnerItem(type, amount));
-            
+
             String prettyName = formatName(type);
             String msg = getMessage("command-give")
                     .replace("{amount}", String.valueOf(amount))
                     .replace("{type}", prettyName)
                     .replace("{target}", target.getName());
-            
+
             sender.sendMessage(msg);
-            
+
             if (sender instanceof Player) {
                 ((Player) sender).spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(msg));
                 ((Player) sender).playSound(((Player) sender).getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1f);
             }
-            
+
             return true;
         }
         return true;
@@ -168,17 +186,21 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> suggestions = new ArrayList<>();
-        if (!command.getName().equalsIgnoreCase("spawner")) return suggestions;
+        if (!command.getName().equalsIgnoreCase("spawner"))
+            return suggestions;
 
         if (args.length == 1) {
             suggestions.add("give");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
-            for (Player p : Bukkit.getOnlinePlayers()) suggestions.add(p.getName());
+            for (Player p : Bukkit.getOnlinePlayers())
+                suggestions.add(p.getName());
         } else if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
             // REMOVED ENDER_DRAGON
-            String[] types = {"ZOMBIE", "SKELETON", "BLAZE", "IRON_GOLEM", "ZOMBIFIED_PIGLIN", "PIG", "COW", "CREEPER", "SPIDER"};
+            String[] types = { "ZOMBIE", "SKELETON", "BLAZE", "IRON_GOLEM", "ZOMBIFIED_PIGLIN", "PIG", "COW", "CREEPER",
+                    "SPIDER" };
             for (String t : types) {
-                if (t.toLowerCase().startsWith(args[2].toLowerCase())) suggestions.add(t);
+                if (t.toLowerCase().startsWith(args[2].toLowerCase()))
+                    suggestions.add(t);
             }
         } else if (args.length == 4 && args[0].equalsIgnoreCase("give")) {
             suggestions.add("1");
@@ -190,7 +212,8 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     // --- [PREVENT PHYSICAL SPAWNS] ---
     @EventHandler
     public void onSpawnerSpawn(SpawnerSpawnEvent event) {
-        if (event.getSpawner() == null) return;
+        if (event.getSpawner() == null)
+            return;
         if (event.getSpawner().getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE)) {
             event.setCancelled(true);
         }
@@ -199,31 +222,36 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     // --- [BLOCK PLACE] ---
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockPlace(BlockPlaceEvent event) {
-        if (event.getBlockPlaced().getType() != Material.SPAWNER) return;
+        if (event.getBlockPlaced().getType() != Material.SPAWNER)
+            return;
         ItemStack item = event.getItemInHand();
-        if (item == null || !item.hasItemMeta()) return;
+        if (item == null || !item.hasItemMeta())
+            return;
         ItemMeta meta = item.getItemMeta();
-        
-        if (!meta.getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE)) return;
+
+        if (!meta.getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE))
+            return;
 
         Block placed = event.getBlockPlaced();
         if (placed.getState() instanceof CreatureSpawner) {
             CreatureSpawner cs = (CreatureSpawner) placed.getState();
-            cs.getPersistentDataContainer().set(spawnerKey, PersistentDataType.BYTE, (byte)1);
+            cs.getPersistentDataContainer().set(spawnerKey, PersistentDataType.BYTE, (byte) 1);
             if (meta.getPersistentDataContainer().has(spawnerTypeKey, PersistentDataType.STRING)) {
                 String typeName = meta.getPersistentDataContainer().get(spawnerTypeKey, PersistentDataType.STRING);
                 try {
                     EntityType type = EntityType.valueOf(typeName);
                     cs.setSpawnedType(type);
-                } catch (IllegalArgumentException ignored) {}
+                } catch (IllegalArgumentException ignored) {
+                }
             }
             cs.getPersistentDataContainer().set(stackKey, PersistentDataType.INTEGER, 1);
             cs.getPersistentDataContainer().set(timerKey, PersistentDataType.LONG, System.currentTimeMillis());
-            
+
             cs.update();
-            
+
             placed.getWorld().playSound(placed.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_PLACE, 1.0f, 1.0f);
-            placed.getWorld().spawnParticle(Particle.DRAGON_BREATH, placed.getLocation().add(0.5, 0.5, 0.5), 30, 0.4, 0.4, 0.4, 0.05);
+            placed.getWorld().spawnParticle(Particle.DRAGON_BREATH, placed.getLocation().add(0.5, 0.5, 0.5), 30, 0.4,
+                    0.4, 0.4);
         }
     }
 
@@ -231,27 +259,69 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onBlockBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
-        if (block.getType() != Material.SPAWNER) return;
-        if (!(block.getState() instanceof CreatureSpawner)) return;
+        if (block.getType() != Material.SPAWNER)
+            return;
+        if (!(block.getState() instanceof CreatureSpawner))
+            return;
 
         CreatureSpawner cs = (CreatureSpawner) block.getState();
-        if (!cs.getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE)) return;
+        if (!cs.getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE))
+            return;
 
         Player player = event.getPlayer();
+
+        // Check silk touch requirement
+        if (guiConfig.getBoolean("silk-touch-required.enabled", true)) {
+            ItemStack tool = player.getInventory().getItemInMainHand();
+            boolean hasSilkTouch = false;
+
+            if (tool != null && tool.hasItemMeta()) {
+                ItemMeta meta = tool.getItemMeta();
+                if (meta != null && meta.hasEnchant(org.bukkit.enchantments.Enchantment.SILK_TOUCH)) {
+                    hasSilkTouch = true;
+                }
+            }
+
+            if (!hasSilkTouch) {
+                event.setCancelled(true);
+                String message = guiConfig.getString("silk-touch-required.message",
+                        "&cYou cannot break spawners without a silk touch!");
+                message = ChatColor.translateAlternateColorCodes('&', message);
+
+                // Send to chat
+                player.sendMessage(message);
+
+                // Send to actionbar
+                player.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(message));
+
+                // Play sound
+                try {
+                    String soundName = guiConfig.getString("silk-touch-required.sound", "ENTITY_VILLAGER_NO");
+                    Sound sound = Sound.valueOf(soundName);
+                    player.playSound(player.getLocation(), sound, 1.0f, 1.0f);
+                } catch (IllegalArgumentException e) {
+                    // Fallback to villager no if sound name is invalid
+                    player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                }
+
+                return;
+            }
+        }
+
         EntityType type = cs.getSpawnedType();
         int currentStack = cs.getPersistentDataContainer().getOrDefault(stackKey, PersistentDataType.INTEGER, 1);
 
         event.setDropItems(false);
-        event.setExpToDrop(0); 
+        event.setExpToDrop(0);
 
         ItemStack itemToGive;
         boolean breakingAll = player.isSneaking();
         int amountToGive = breakingAll ? currentStack : 1;
-        
+
         itemToGive = createSpawnerItem(type, amountToGive);
 
         if (!hasSpace(player, itemToGive)) {
-            event.setCancelled(true); 
+            event.setCancelled(true);
             player.sendMessage(getMessage("inventory-full"));
             return;
         }
@@ -267,17 +337,18 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
                 event.setCancelled(true);
                 cs.getPersistentDataContainer().set(stackKey, PersistentDataType.INTEGER, newStack);
                 cs.update();
-                
+
                 player.getInventory().addItem(itemToGive);
                 player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1f);
-                block.getWorld().spawnParticle(Particle.BLOCK, block.getLocation().add(0.5, 0.5, 0.5), 20, 0.2, 0.2, 0.2, block.getBlockData());
+                block.getWorld().spawnParticle(Particle.BLOCK, block.getLocation().add(0.5, 0.5, 0.5), 20, 0.2, 0.2,
+                        0.2, block.getBlockData());
             } else {
                 player.getInventory().addItem(itemToGive);
                 player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1f);
             }
         }
     }
-    
+
     private boolean hasSpace(Player player, ItemStack item) {
         int freeSpace = 0;
         for (ItemStack i : player.getInventory().getStorageContents()) {
@@ -293,16 +364,20 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     // --- [INTERACT] ---
     @EventHandler
     public void onSpawnerClick(PlayerInteractEvent event) {
-        if (event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
-        if (event.getHand() != EquipmentSlot.HAND) return; 
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK)
+            return;
+        if (event.getHand() != EquipmentSlot.HAND)
+            return;
 
         Block block = event.getClickedBlock();
-        if (block == null || block.getType() != Material.SPAWNER) return;
+        if (block == null || block.getType() != Material.SPAWNER)
+            return;
 
         if (block.getState() instanceof CreatureSpawner) {
             CreatureSpawner cs = (CreatureSpawner) block.getState();
-            if (!cs.getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE)) return;
-            
+            if (!cs.getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE))
+                return;
+
             event.setCancelled(true);
 
             ItemStack hand = event.getPlayer().getInventory().getItemInMainHand();
@@ -311,13 +386,13 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
                 EntityType blockType = cs.getSpawnedType();
 
                 if (handType != null && handType == blockType) {
-                    handleStacking(event.getPlayer(), cs, hand); 
+                    handleStacking(event.getPlayer(), cs, hand);
                     return;
                 }
             }
 
             openSmartSpawnerMenu(event.getPlayer(), block, 0);
-        } 
+        }
     }
 
     private void handleStacking(Player player, CreatureSpawner cs, ItemStack hand) {
@@ -334,7 +409,7 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
 
         int newStack = currentStack + amountToAdd;
         cs.getPersistentDataContainer().set(stackKey, PersistentDataType.INTEGER, newStack);
-        
+
         cs.update();
 
         player.playSound(cs.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.5f);
@@ -346,65 +421,74 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         CreatureSpawner cs = (CreatureSpawner) block.getState();
         EntityType spawned = cs.getSpawnedType();
         int stackCount = cs.getPersistentDataContainer().getOrDefault(stackKey, PersistentDataType.INTEGER, 1);
-        
+
         YamlConfiguration entCfg = loadEntityConfig(spawned);
-        
-        int secondsPerGen = 5; 
-        double avgItemsPerGen = 1.0; 
+
+        int secondsPerGen = 5;
+        double avgItemsPerGen = 1.0;
         String guiTitle = ChatColor.DARK_GRAY + "" + stackCount + " " + (spawned != null ? spawned.name() : "SPAWNER");
         List<Material> lootMaterials = new ArrayList<>();
 
         if (entCfg != null) {
             String customTitle = entCfg.getString("GUI-TITLE");
-            if (customTitle != null) guiTitle = ChatColor.translateAlternateColorCodes('&', customTitle.replace("{total}", String.valueOf(stackCount)));
-            
+            if (customTitle != null)
+                guiTitle = ChatColor.translateAlternateColorCodes('&',
+                        customTitle.replace("{total}", String.valueOf(stackCount)));
+
             secondsPerGen = entCfg.getInt("LOOT-TIMER", 5);
             List<Integer> amounts = entCfg.getIntegerList("LOOT-AMOUNT");
             if (amounts != null && !amounts.isEmpty()) {
-                if (amounts.size() >= 2) avgItemsPerGen = (amounts.get(0) + amounts.get(1)) / 2.0;
-                else avgItemsPerGen = amounts.get(0);
+                if (amounts.size() >= 2)
+                    avgItemsPerGen = (amounts.get(0) + amounts.get(1)) / 2.0;
+                else
+                    avgItemsPerGen = amounts.get(0);
             }
-            
+
             List<String> matNames = entCfg.getStringList("LOOT-ITEMS");
             if (matNames != null && !matNames.isEmpty()) {
                 for (String name : matNames) {
                     Material m = Material.matchMaterial(name);
-                    if (m != null) lootMaterials.add(m);
+                    if (m != null)
+                        lootMaterials.add(m);
                 }
             } else {
                 String single = entCfg.getString("LOOT-ITEM");
                 if (single != null) {
                     Material m = Material.matchMaterial(single);
-                    if (m != null) lootMaterials.add(m);
+                    if (m != null)
+                        lootMaterials.add(m);
                 }
             }
         }
 
-        if (lootMaterials.isEmpty()) lootMaterials.add(getLootMaterial(spawned));
+        if (lootMaterials.isEmpty())
+            lootMaterials.add(getLootMaterial(spawned));
 
-        long lastCheck = cs.getPersistentDataContainer().getOrDefault(timerKey, PersistentDataType.LONG, System.currentTimeMillis());
+        long lastCheck = cs.getPersistentDataContainer().getOrDefault(timerKey, PersistentDataType.LONG,
+                System.currentTimeMillis());
         long now = System.currentTimeMillis();
         long diff = now - lastCheck;
         long millisPerGen = secondsPerGen * 1000L;
-        
+
         double intervals = (double) diff / (double) millisPerGen;
         int totalItemsGenerated = (int) (intervals * avgItemsPerGen * stackCount);
-        if (totalItemsGenerated > MAX_CAPACITY) totalItemsGenerated = MAX_CAPACITY;
+        if (totalItemsGenerated > MAX_CAPACITY)
+            totalItemsGenerated = MAX_CAPACITY;
 
         Inventory inv = Bukkit.createInventory(new SmartSpawnerHolder(locKey, page), 54, guiTitle);
-        
-        int maxItemsPerPage = SLOTS_PER_PAGE * 64; 
+
+        int maxItemsPerPage = SLOTS_PER_PAGE * 64;
         int itemsToSkip = page * maxItemsPerPage;
-        
+
         int itemsForThisPage = Math.max(0, Math.min(maxItemsPerPage, totalItemsGenerated - itemsToSkip));
-        
+
         if (itemsForThisPage > 0) {
             int typesCount = lootMaterials.size();
             int amountPerType = itemsForThisPage / typesCount;
             int remainder = itemsForThisPage % typesCount;
-            
+
             Deque<ItemStack> itemsToFill = new ArrayDeque<>();
-            
+
             for (int i = 0; i < typesCount; i++) {
                 int amountForThisType = amountPerType + (i < remainder ? 1 : 0);
                 if (amountForThisType > 0) {
@@ -419,7 +503,8 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
                 }
             }
             for (int i = 0; i < 45; i++) {
-                if (itemsToFill.isEmpty()) break;
+                if (itemsToFill.isEmpty())
+                    break;
                 inv.setItem(i, itemsToFill.poll());
             }
         }
@@ -429,39 +514,46 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             for (String slotKey : slots.getKeys(false)) {
                 try {
                     int slotIndex = Integer.parseInt(slotKey);
-                    
-                    if (slotIndex == 45 && page == 0) continue; 
+
+                    if (slotIndex == 45 && page == 0)
+                        continue;
                     if (slotIndex == 53) {
-                        if (totalItemsGenerated <= (itemsToSkip + maxItemsPerPage)) continue; 
+                        if (totalItemsGenerated <= (itemsToSkip + maxItemsPerPage))
+                            continue;
                     }
-                    
+
                     String matName = slots.getString(slotKey + ".material", "STONE");
                     Material mat = Material.matchMaterial(matName);
-                    if (mat == null) mat = Material.STONE;
-                    
+                    if (mat == null)
+                        mat = Material.STONE;
+
                     String name = slots.getString(slotKey + ".name", "Button");
                     List<String> lore = slots.getStringList(slotKey + ".lore");
 
                     name = name.replace("{total}", String.valueOf(stackCount));
                     if (entCfg != null) {
-                         String t = entCfg.getString("GUI-TITLE");
-                         if (t != null) name = name.replace("{entity-config-GUI-TITLE}", t.replace("{total}","").trim());
+                        String t = entCfg.getString("GUI-TITLE");
+                        if (t != null)
+                            name = name.replace("{entity-config-GUI-TITLE}", t.replace("{total}", "").trim());
                     }
 
                     int percent = (int) (((double) totalItemsGenerated / (double) MAX_CAPACITY) * 100);
-                    if (percent > 100) percent = 100;
+                    if (percent > 100)
+                        percent = 100;
 
-                    String joinedDropNames = lootMaterials.stream().map(this::toReadable).collect(Collectors.joining(", "));
+                    String joinedDropNames = lootMaterials.stream().map(this::toReadable)
+                            .collect(Collectors.joining(", "));
 
                     List<String> finalLore = new ArrayList<>();
                     for (String line : lore) {
                         line = line.replace("{total-drops}", String.valueOf(totalItemsGenerated))
-                                   .replace("{drop-name}", joinedDropNames)
-                                   .replace("{percent}", percent + "%");
+                                .replace("{drop-name}", joinedDropNames)
+                                .replace("{percent}", percent + "%");
                         finalLore.add(line);
                     }
                     inv.setItem(slotIndex, createGuiItem(mat, name, finalLore.toArray(new String[0])));
-                } catch (NumberFormatException ignored) {}
+                } catch (NumberFormatException ignored) {
+                }
             }
         }
         player.openInventory(inv);
@@ -470,61 +562,63 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     // --- [PROTECTION + NAVIGATION] ---
     @EventHandler
     public void onMenuClick(InventoryClickEvent event) {
-        if (!(event.getView().getTopInventory().getHolder() instanceof SmartSpawnerHolder)) return;
-        event.setCancelled(true); 
+        if (!(event.getView().getTopInventory().getHolder() instanceof SmartSpawnerHolder))
+            return;
+        event.setCancelled(true);
 
-        if (!(event.getWhoClicked() instanceof Player)) return;
+        if (!(event.getWhoClicked() instanceof Player))
+            return;
         Player player = (Player) event.getWhoClicked();
         Inventory clickedInv = event.getClickedInventory();
         Inventory topInv = event.getView().getTopInventory();
         int rawSlot = event.getRawSlot();
-        
+
         SmartSpawnerHolder holder = (SmartSpawnerHolder) topInv.getHolder();
         String locKey = holder.getLocationKey();
         int currentPage = holder.getPage();
 
         if (clickedInv == topInv && rawSlot >= 45) {
-             ConfigurationSection slots = guiConfig.getConfigurationSection("slots");
-             if (slots != null && slots.contains(String.valueOf(rawSlot))) {
-                 ItemStack clicked = event.getCurrentItem();
-                 if (clicked != null) {
-                     // PREV
-                     if (rawSlot == 45 && currentPage > 0) {
-                         player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
-                         saveSpawnerState(topInv, locKey, currentPage);
-                         openSmartSpawnerMenu(player, getBlockFromKey(locKey), currentPage - 1);
-                         return;
-                     }
-                     // NEXT
-                     if (rawSlot == 53) {
-                         player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
-                         saveSpawnerState(topInv, locKey, currentPage);
-                         openSmartSpawnerMenu(player, getBlockFromKey(locKey), currentPage + 1);
-                         return;
-                     }
-                     
-                     if (clicked.getType() != Material.DISPENSER && clicked.getType() != Material.PAPER) {
-                         player.playSound(player.getLocation(), Sound.BLOCK_TRIPWIRE_CLICK_ON, 1f, 1f);
-                     }
-                     
-                     if (clicked.getType() == Material.DISPENSER) {
-                         handleDropLoot(player, topInv, locKey, currentPage);
-                     } else if (clicked.getType() == Material.GOLD_INGOT) {
-                          player.sendMessage(getMessage("feature-locked"));
-                     }
-                 }
-             }
-             return;
+            ConfigurationSection slots = guiConfig.getConfigurationSection("slots");
+            if (slots != null && slots.contains(String.valueOf(rawSlot))) {
+                ItemStack clicked = event.getCurrentItem();
+                if (clicked != null) {
+                    // PREV
+                    if (rawSlot == 45 && currentPage > 0) {
+                        player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
+                        saveSpawnerState(topInv, locKey, currentPage);
+                        openSmartSpawnerMenu(player, getBlockFromKey(locKey), currentPage - 1);
+                        return;
+                    }
+                    // NEXT
+                    if (rawSlot == 53) {
+                        player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
+                        saveSpawnerState(topInv, locKey, currentPage);
+                        openSmartSpawnerMenu(player, getBlockFromKey(locKey), currentPage + 1);
+                        return;
+                    }
+
+                    if (clicked.getType() != Material.DISPENSER && clicked.getType() != Material.PAPER) {
+                        player.playSound(player.getLocation(), Sound.BLOCK_TRIPWIRE_CLICK_ON, 1f, 1f);
+                    }
+
+                    if (clicked.getType() == Material.DISPENSER) {
+                        handleDropLoot(player, topInv, locKey, currentPage);
+                    } else if (clicked.getType() == Material.GOLD_INGOT) {
+                        player.sendMessage(getMessage("feature-locked"));
+                    }
+                }
+            }
+            return;
         }
 
         if (clickedInv == topInv && rawSlot < 45) {
-            if (event.getAction() == InventoryAction.PICKUP_ALL || 
-                event.getAction() == InventoryAction.PICKUP_HALF || 
-                event.getAction() == InventoryAction.PICKUP_ONE || 
-                event.getAction() == InventoryAction.PICKUP_SOME ||
-                event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+            if (event.getAction() == InventoryAction.PICKUP_ALL ||
+                    event.getAction() == InventoryAction.PICKUP_HALF ||
+                    event.getAction() == InventoryAction.PICKUP_ONE ||
+                    event.getAction() == InventoryAction.PICKUP_SOME ||
+                    event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
                 if (event.getCursor() == null || event.getCursor().getType() == Material.AIR) {
-                    event.setCancelled(false); 
+                    event.setCancelled(false);
                 }
             }
             return;
@@ -532,7 +626,7 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
 
         if (clickedInv != topInv) {
             if (event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
-                event.setCancelled(true); 
+                event.setCancelled(true);
             } else {
                 event.setCancelled(false);
             }
@@ -547,23 +641,26 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             saveSpawnerState(event.getInventory(), locKey, holder.getPage());
         }
     }
-    
+
     // --- [SAVE LOGIC] ---
     private void saveSpawnerState(Inventory inv, String locKey, int page) {
-        if (locKey == null) return;
-        
+        if (locKey == null)
+            return;
+
         Block b = getBlockFromKey(locKey);
-        if (b == null) return;
+        if (b == null)
+            return;
         CreatureSpawner cs = (CreatureSpawner) b.getState();
-        
+
         double avgItems = 1.0;
         int seconds = 5;
         int stackCount = cs.getPersistentDataContainer().getOrDefault(stackKey, PersistentDataType.INTEGER, 1);
         YamlConfiguration cfg = loadEntityConfig(cs.getSpawnedType());
         if (cfg != null) {
-             seconds = cfg.getInt("LOOT-TIMER", 5);
-             List<Integer> am = cfg.getIntegerList("LOOT-AMOUNT");
-             if (am != null && !am.isEmpty()) avgItems = (am.size() >= 2) ? (am.get(0)+am.get(1))/2.0 : am.get(0);
+            seconds = cfg.getInt("LOOT-TIMER", 5);
+            List<Integer> am = cfg.getIntegerList("LOOT-AMOUNT");
+            if (am != null && !am.isEmpty())
+                avgItems = (am.size() >= 2) ? (am.get(0) + am.get(1)) / 2.0 : am.get(0);
         }
 
         long now = System.currentTimeMillis();
@@ -572,24 +669,28 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         long totalElapsed = now - oldTime;
         double intervals = (double) totalElapsed / (double) millisPerCycle;
         int totalExpectedItems = (int) (intervals * avgItems * stackCount);
-        if (totalExpectedItems > MAX_CAPACITY) totalExpectedItems = MAX_CAPACITY;
+        if (totalExpectedItems > MAX_CAPACITY)
+            totalExpectedItems = MAX_CAPACITY;
 
         int actualItemsOnPage = 0;
         for (int i = 0; i < 45; i++) {
             ItemStack item = inv.getItem(i);
-            if (item != null && item.getType() != Material.AIR) actualItemsOnPage += item.getAmount();
+            if (item != null && item.getType() != Material.AIR)
+                actualItemsOnPage += item.getAmount();
         }
 
         int maxItemsPerPage = SLOTS_PER_PAGE * 64;
         int itemsSkipped = page * maxItemsPerPage;
         int expectedOnPage = Math.max(0, Math.min(maxItemsPerPage, totalExpectedItems - itemsSkipped));
-        
+
         int itemsTaken = expectedOnPage - actualItemsOnPage;
-        if (itemsTaken <= 0) return; 
+        if (itemsTaken <= 0)
+            return;
 
         double itemsPerCycle = avgItems * stackCount;
-        if (itemsPerCycle <= 0) itemsPerCycle = 1;
-        
+        if (itemsPerCycle <= 0)
+            itemsPerCycle = 1;
+
         long timeConsumed = (long) ((itemsTaken / itemsPerCycle) * millisPerCycle);
         long newTime = oldTime + timeConsumed;
         cs.getPersistentDataContainer().set(timerKey, PersistentDataType.LONG, newTime);
@@ -600,9 +701,11 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         try {
             String[] parts = locKey.split(",");
             if (parts.length == 4) {
-                return Bukkit.getWorld(parts[0]).getBlockAt(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]));
+                return Bukkit.getWorld(parts[0]).getBlockAt(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]),
+                        Integer.parseInt(parts[3]));
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
         return null;
     }
 
@@ -614,58 +717,66 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             ItemStack item = inv.getItem(i);
             if (item != null && item.getType() != Material.AIR) {
                 int amount = item.getAmount();
-                
+
                 org.bukkit.entity.Item dropped = player.getWorld().dropItem(player.getEyeLocation(), item);
                 dropped.setVelocity(player.getLocation().getDirection().multiply(0.5));
-                
+
                 inv.setItem(i, null);
                 collected = true;
                 totalItemsCollected += amount;
             }
         }
-        
+
         if (collected) {
             player.playSound(player.getLocation(), Sound.ENTITY_EGG_THROW, 1f, 1f);
-            
-            int xpPerItem = 1; 
+
+            int xpPerItem = 1;
             try {
                 Block b = getBlockFromKey(locKey);
                 if (b != null && b.getType() == Material.SPAWNER) {
-                     CreatureSpawner cs = (CreatureSpawner) b.getState();
-                     YamlConfiguration cfg = loadEntityConfig(cs.getSpawnedType());
-                     if (cfg != null) xpPerItem = cfg.getInt("XP-PER-ITEM", 1);
-                     
-                     saveSpawnerState(inv, locKey, page);
+                    CreatureSpawner cs = (CreatureSpawner) b.getState();
+                    YamlConfiguration cfg = loadEntityConfig(cs.getSpawnedType());
+                    if (cfg != null)
+                        xpPerItem = cfg.getInt("XP-PER-ITEM", 1);
+
+                    saveSpawnerState(inv, locKey, page);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
 
             int finalXp = totalItemsCollected * xpPerItem;
-            if (finalXp > 0) player.giveExp(finalXp);
+            if (finalXp > 0)
+                player.giveExp(finalXp);
         }
     }
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
-        if (event.getInventory().getHolder() instanceof SmartSpawnerHolder || 
-           (event.getView().getTopInventory().getSize() == 54 && event.getView().getTitle().toLowerCase().contains("spawner"))) {
-             for (int slot : event.getRawSlots()) {
-                 if (slot < 54) { event.setCancelled(true); return; }
-             }
+        if (event.getInventory().getHolder() instanceof SmartSpawnerHolder ||
+                (event.getView().getTopInventory().getSize() == 54
+                        && event.getView().getTitle().toLowerCase().contains("spawner"))) {
+            for (int slot : event.getRawSlots()) {
+                if (slot < 54) {
+                    event.setCancelled(true);
+                    return;
+                }
+            }
         }
     }
 
     private ItemStack createSpawnerItem(EntityType type, int amount) {
         ItemStack spawnerItem = new ItemStack(Material.SPAWNER, amount);
         ItemMeta im = spawnerItem.getItemMeta();
-        
+
         String displayName = ChatColor.GREEN + formatName(type) + " Spawner";
         List<String> lore = new ArrayList<>();
 
         YamlConfiguration entCfg = loadEntityConfig(type);
         if (entCfg != null) {
             String cfgName = entCfg.getString("ITEM-NAME");
-            if (cfgName != null) displayName = ChatColor.translateAlternateColorCodes('&', cfgName);
-            
+            if (cfgName != null)
+                displayName = ChatColor.translateAlternateColorCodes('&', cfgName);
+
             List<String> cfgLore = entCfg.getStringList("ITEM-LORE");
             if (cfgLore != null) {
                 for (String line : cfgLore) {
@@ -677,38 +788,62 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         im.setDisplayName(displayName);
         im.setLore(lore);
         im.addEnchant(Enchantment.UNBREAKING, 1, true);
-        
+
         im.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_UNBREAKABLE);
-        try { im.addItemFlags(ItemFlag.valueOf("HIDE_DESTROYS")); } catch (Exception ignored) {}
-        try { im.addItemFlags(ItemFlag.valueOf("HIDE_PLACED_ON")); } catch (Exception ignored) {}
-        try { im.addItemFlags(ItemFlag.valueOf("HIDE_ADDITIONAL_TOOLTIP")); } catch (Exception ignored) {}
-        try { im.addItemFlags(ItemFlag.valueOf("HIDE_DYE")); } catch (Exception ignored) {}
-        
-        im.getPersistentDataContainer().set(spawnerKey, PersistentDataType.BYTE, (byte)1);
+        try {
+            im.addItemFlags(ItemFlag.valueOf("HIDE_DESTROYS"));
+        } catch (Exception ignored) {
+        }
+        try {
+            im.addItemFlags(ItemFlag.valueOf("HIDE_PLACED_ON"));
+        } catch (Exception ignored) {
+        }
+        try {
+            im.addItemFlags(ItemFlag.valueOf("HIDE_ADDITIONAL_TOOLTIP"));
+        } catch (Exception ignored) {
+        }
+        try {
+            im.addItemFlags(ItemFlag.valueOf("HIDE_DYE"));
+        } catch (Exception ignored) {
+        }
+
+        im.getPersistentDataContainer().set(spawnerKey, PersistentDataType.BYTE, (byte) 1);
         im.getPersistentDataContainer().set(spawnerTypeKey, PersistentDataType.STRING, type.name());
-        
+
         spawnerItem.setItemMeta(im);
         return spawnerItem;
     }
 
     private boolean isSmartSpawnerItem(ItemStack item) {
-        if (item == null || item.getType() != Material.SPAWNER) return false;
-        if (!item.hasItemMeta()) return false;
+        if (item == null || item.getType() != Material.SPAWNER)
+            return false;
+        if (!item.hasItemMeta())
+            return false;
         return item.getItemMeta().getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE);
     }
 
     private EntityType getSpawnerType(ItemStack item) {
-        if (!item.hasItemMeta()) return null;
-        String typeName = item.getItemMeta().getPersistentDataContainer().get(spawnerTypeKey, PersistentDataType.STRING);
-        if (typeName == null) return null;
-        try { return EntityType.valueOf(typeName); } catch (Exception e) { return null; }
+        if (!item.hasItemMeta())
+            return null;
+        String typeName = item.getItemMeta().getPersistentDataContainer().get(spawnerTypeKey,
+                PersistentDataType.STRING);
+        if (typeName == null)
+            return null;
+        try {
+            return EntityType.valueOf(typeName);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     private YamlConfiguration loadEntityConfig(EntityType type) {
-        if (type == null) return null;
-        // Return cached copy if available to avoid repeated file IO and parsing on the main thread
+        if (type == null)
+            return null;
+        // Return cached copy if available to avoid repeated file IO and parsing on the
+        // main thread
         YamlConfiguration cached = entityConfigCache.get(type);
-        if (cached != null) return cached;
+        if (cached != null)
+            return cached;
 
         String typeKey = type.name().toLowerCase();
         String path = "spawners/spawner/" + typeKey + ".yml";
@@ -717,11 +852,14 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         if (file.exists()) {
             try {
                 cfg = YamlConfiguration.loadConfiguration(file);
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
         } else {
             try (InputStream in = plugin.getResource(path)) {
-                if (in != null) cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
-            } catch (Throwable ignored) {}
+                if (in != null)
+                    cfg = YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+            } catch (Throwable ignored) {
+            }
         }
 
         // Cache the result (may be null) to avoid repeated attempts
@@ -737,12 +875,14 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     }
 
     private String replaceEntityPlaceholders(String text, EntityType type) {
-        if (!text.contains("{entity-config-GUI-TITLE}")) return text;
+        if (!text.contains("{entity-config-GUI-TITLE}"))
+            return text;
         String replacement = (type != null) ? type.name() : "UNKNOWN";
         YamlConfiguration entCfg = loadEntityConfig(type);
         if (entCfg != null) {
             String customTitle = entCfg.getString("GUI-TITLE");
-            if (customTitle != null) replacement = customTitle.replace("{total}", "").trim();
+            if (customTitle != null)
+                replacement = customTitle.replace("{total}", "").trim();
         }
         return text.replace("{entity-config-GUI-TITLE}", replacement);
     }
@@ -752,25 +892,33 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
         List<String> l = new ArrayList<>();
-        for (String s : lore) l.add(ChatColor.translateAlternateColorCodes('&', s));
+        for (String s : lore)
+            l.add(ChatColor.translateAlternateColorCodes('&', s));
         meta.setLore(l);
         meta.addItemFlags(ItemFlag.HIDE_ENCHANTS, ItemFlag.HIDE_ATTRIBUTES);
-        try { meta.addItemFlags(ItemFlag.valueOf("HIDE_ADDITIONAL_TOOLTIP")); } catch (Exception ignored) {}
-        
+        try {
+            meta.addItemFlags(ItemFlag.valueOf("HIDE_ADDITIONAL_TOOLTIP"));
+        } catch (Exception ignored) {
+        }
+
         item.setItemMeta(meta);
         return item;
     }
 
-    private String serializeLoc(Block b) { return b.getWorld().getName() + "," + b.getX() + "," + b.getY() + "," + b.getZ(); }
-    
+    private String serializeLoc(Block b) {
+        return b.getWorld().getName() + "," + b.getX() + "," + b.getY() + "," + b.getZ();
+    }
+
     private String toReadable(Material m) {
-        if (m == null) return "Drops";
+        if (m == null)
+            return "Drops";
         String s = m.name().toLowerCase().replace("_", " ");
         return s.substring(0, 1).toUpperCase() + s.substring(1);
     }
-    
+
     private String formatName(EntityType type) {
-        if (type == null) return "Unknown";
+        if (type == null)
+            return "Unknown";
         String name = type.name().toLowerCase().replace("_", " ");
         String[] words = name.split(" ");
         StringBuilder sb = new StringBuilder();
@@ -781,36 +929,58 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         }
         return sb.toString().trim();
     }
-    
+
     private Material getLootMaterial(EntityType type) {
-        if (type == null) return Material.ROTTEN_FLESH;
+        if (type == null)
+            return Material.ROTTEN_FLESH;
         switch (type) {
-            case BLAZE: return Material.BLAZE_ROD;
-            case SKELETON: return Material.BONE;
-            case IRON_GOLEM: return Material.IRON_INGOT;
-            case ZOMBIFIED_PIGLIN: return Material.GOLD_NUGGET;
-            case PIG: return Material.PORKCHOP;
-            case COW: return Material.BEEF;
-            case ZOMBIE: return Material.ROTTEN_FLESH;
-            case SPIDER: return Material.STRING;
-            case CREEPER: return Material.GUNPOWDER;
-            default: return Material.ROTTEN_FLESH;
+            case BLAZE:
+                return Material.BLAZE_ROD;
+            case SKELETON:
+                return Material.BONE;
+            case IRON_GOLEM:
+                return Material.IRON_INGOT;
+            case ZOMBIFIED_PIGLIN:
+                return Material.GOLD_NUGGET;
+            case PIG:
+                return Material.PORKCHOP;
+            case COW:
+                return Material.BEEF;
+            case ZOMBIE:
+                return Material.ROTTEN_FLESH;
+            case SPIDER:
+                return Material.STRING;
+            case CREEPER:
+                return Material.GUNPOWDER;
+            default:
+                return Material.ROTTEN_FLESH;
         }
     }
 
     private String guessDropName(EntityType type) {
-        if (type == null) return "Drops";
+        if (type == null)
+            return "Drops";
         switch (type) {
-            case BLAZE: return "Blaze Rods";
-            case SKELETON: return "Bones";
-            case IRON_GOLEM: return "Iron Ingots";
-            case ZOMBIFIED_PIGLIN: return "Gold Nuggets";
-            case PIG: return "Porkchop";
-            case COW: return "Beef";
-            case ZOMBIE: return "Rotten Flesh";
-            case SPIDER: return "String";
-            case CREEPER: return "Gunpowder";
-            default: return "Drops";
+            case BLAZE:
+                return "Blaze Rods";
+            case SKELETON:
+                return "Bones";
+            case IRON_GOLEM:
+                return "Iron Ingots";
+            case ZOMBIFIED_PIGLIN:
+                return "Gold Nuggets";
+            case PIG:
+                return "Porkchop";
+            case COW:
+                return "Beef";
+            case ZOMBIE:
+                return "Rotten Flesh";
+            case SPIDER:
+                return "String";
+            case CREEPER:
+                return "Gunpowder";
+            default:
+                return "Drops";
         }
     }
 }
