@@ -70,4 +70,31 @@ public class StatsDB {
         } catch (Exception ignored) {}
         return 0.0;
     }
+
+    public static void addPendingEarnings(Plugin plugin, UUID uuid, double amount) {
+        try (Connection conn = getConnection(plugin, uuid)) {
+            String sql = "INSERT INTO stats(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value";
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, "pending_earnings");
+                ps.setDouble(2, amount);
+                ps.executeUpdate();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    public static double takePendingEarnings(Plugin plugin, UUID uuid) {
+        try (Connection conn = getConnection(plugin, uuid)) {
+            String sql = "SELECT value FROM stats WHERE key = 'pending_earnings' LIMIT 1";
+            try (PreparedStatement ps = conn.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    double v = rs.getDouble("value");
+                    try (PreparedStatement del = conn.prepareStatement("DELETE FROM stats WHERE key = 'pending_earnings'")) {
+                        del.executeUpdate();
+                    } catch (Exception ignored) {}
+                    return v;
+                }
+            }
+        } catch (Exception ignored) {}
+        return 0.0;
+    }
 }

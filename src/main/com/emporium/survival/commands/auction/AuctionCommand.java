@@ -16,6 +16,7 @@ import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -26,7 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
-public class AuctionCommand implements CommandExecutor, Listener {
+public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
 
     private final AuctionManager auctionManager;
     private final java.util.Map<java.util.UUID, SortType> sortPreferences = new java.util.HashMap<>();
@@ -184,6 +185,20 @@ public class AuctionCommand implements CommandExecutor, Listener {
             }
         } catch (Exception ignored) {}
     }
+
+    
+    @Override
+    public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        try {
+            if (args == null) return java.util.Collections.emptyList();
+            if (args.length == 1) {
+                String a = args[0] == null ? "" : args[0];
+                if (a.isBlank()) return java.util.Arrays.asList("<search>");
+            }
+        } catch (Exception ignored) {}
+        return java.util.Collections.emptyList();
+    }
+
     // Track transactions inventories: store epoch times for each displayed slot
     private final ConcurrentHashMap<Inventory, List<Long>> trackedTransactionTimes = new ConcurrentHashMap<>();
 
@@ -211,6 +226,23 @@ public class AuctionCommand implements CommandExecutor, Listener {
             if (args.length >= 2 && args[0].equalsIgnoreCase("sell")) {
                 handleSell(player, args[1]);
                 return true;
+            }
+
+            // Support: /auction <search>
+            if (args.length >= 1) {
+                // join all args as the search term
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < args.length; i++) {
+                    if (i > 0) sb.append(' ');
+                    sb.append(args[i]);
+                }
+                String searchTerm = sb.toString().trim();
+                if (!searchTerm.isEmpty()) {
+                    try { activeSearches.put(player.getUniqueId(), searchTerm); } catch (Exception ignored) {}
+                    try { activeSearchContexts.put(player.getUniqueId(), "auctions"); } catch (Exception ignored) {}
+                    openAuctionGUI(player, 1, searchTerm);
+                    return true;
+                }
             }
 
             openAuctionGUI(player, 1);
@@ -1306,6 +1338,33 @@ public class AuctionCommand implements CommandExecutor, Listener {
         try { p.playSound(p.getLocation(), s, 1f, 1f); } catch (Exception ignored) {}
     }
 
+    // Safely determine whether a Vault EconomyResponse indicates success. Uses reflection
+    // because different Vault/Economy implementations expose different members.
+    private boolean econResponseSuccess(Object resp) {
+        if (resp == null) return false;
+        try {
+            java.lang.reflect.Method m = resp.getClass().getMethod("transactionSuccess");
+            Object out = m.invoke(resp);
+            if (out instanceof Boolean) return (Boolean) out;
+        } catch (Throwable ignored) {}
+        try {
+            java.lang.reflect.Method m2 = resp.getClass().getMethod("success");
+            Object out = m2.invoke(resp);
+            if (out instanceof Boolean) return (Boolean) out;
+        } catch (Throwable ignored) {}
+        try {
+            java.lang.reflect.Field f = resp.getClass().getField("type");
+            Object t = f.get(resp);
+            if (t != null && t.toString().toUpperCase().contains("SUCCESS")) return true;
+        } catch (Throwable ignored) {}
+        try {
+            java.lang.reflect.Method m3 = resp.getClass().getMethod("getType");
+            Object t = m3.invoke(resp);
+            if (t != null && t.toString().toUpperCase().contains("SUCCESS")) return true;
+        } catch (Throwable ignored) {}
+        return false;
+    }
+
     private void processAuctionPurchase(Player buyer, AuctionItem ai) {
         if (buyer == null || ai == null) return;
 
@@ -1336,13 +1395,29 @@ public class AuctionCommand implements CommandExecutor, Listener {
             return;
         }
 
+        // Perform withdrawal then deposit. If deposit fails, attempt to refund the buyer.
         try {
-            econ.withdrawPlayer(buyer, price);
-        } catch (Exception ignored) {}
+            try { econ.withdrawPlayer(buyer, price); } catch (Throwable ignored) {}
 
-        try {
-            org.bukkit.OfflinePlayer seller = Bukkit.getOfflinePlayer(ai.getOwnerUUID());
-            econ.depositPlayer(seller, price);
+            java.util.UUID sellerUuid = ai.getOwnerUUID();
+            org.bukkit.OfflinePlayer seller = Bukkit.getOfflinePlayer(sellerUuid);
+            Object dresp = null;
+            try { dresp = econ.depositPlayer(seller, price); } catch (Throwable ignored) {}
+            boolean deposited = econResponseSuccess(dresp);
+            if (!deposited) {
+                try { econ.depositPlayer(buyer, price); } catch (Throwable ignored) {}
+            }
+
+            // If seller is offline, record pending earnings for notification on join
+            try {
+                org.bukkit.entity.Player sellerOnline = (sellerUuid == null ? null : Bukkit.getPlayer(sellerUuid));
+                if (sellerOnline == null || !sellerOnline.isOnline()) {
+                    org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
+                    if (pl != null && sellerUuid != null) {
+                        try { StatsDB.addPendingEarnings(pl, sellerUuid, price); } catch (Exception ignored) {}
+                    }
+                }
+            } catch (Exception ignored) {}
         } catch (Exception ignored) {}
 
         try { buyer.getInventory().addItem(toGive); } catch (Exception ignored) {}
@@ -1358,6 +1433,30 @@ public class AuctionCommand implements CommandExecutor, Listener {
                 // Update stats
                 StatsDB.addSpent(pl, buyerUUID, price);
                 if (sellerUUID != null) StatsDB.addMade(pl, sellerUUID, price);
+            }
+        } catch (Exception ignored) {}
+
+        // Notify seller if they are online: chat, actionbar, and XP sound
+        try {
+            java.util.UUID sellerUUID = ai.getOwnerUUID();
+            if (sellerUUID != null) {
+                org.bukkit.entity.Player seller = Bukkit.getPlayer(sellerUUID);
+                if (seller != null && seller.isOnline()) {
+                    String itemName = "item";
+                    try {
+                        ItemStack it = ai.getItem();
+                        if (it != null) {
+                            ItemMeta im = it.getItemMeta();
+                            if (im != null && im.hasDisplayName()) itemName = im.getDisplayName();
+                            else itemName = prettifyMaterialName(it.getType().name());
+                        }
+                    } catch (Exception ignored) {}
+
+                    String msg = color("&a" + buyer.getName() + " &7bought your " + itemName + " &7for &a$" + abbreviatePrice(price));
+                    try { seller.sendMessage(msg); } catch (Exception ignored) {}
+                    try { seller.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(msg)); } catch (Throwable ignored) {}
+                    try { seller.playSound(seller.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f); } catch (Exception ignored) {}
+                }
             }
         } catch (Exception ignored) {}
 

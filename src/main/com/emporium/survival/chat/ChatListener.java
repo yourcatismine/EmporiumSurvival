@@ -4,6 +4,11 @@ import com.emporium.survival.EmporiumSurvival;
 import com.emporium.survival.manager.UserSettings;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.Sound;
+import org.bukkit.ChatColor;
+import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.ChatMessageType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
@@ -78,5 +83,36 @@ public class ChatListener implements Listener {
                 Bukkit.getConsoleSender().sendMessage(finalFormatter.format(sender, finalMessage));
             }
         });
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onPlayerJoin(PlayerJoinEvent evt) {
+        Player p = evt.getPlayer();
+        try {
+            double pending = com.emporium.survival.commands.auction.StatsDB.takePendingEarnings(plugin, p.getUniqueId());
+            if (pending > 0.0) {
+                String msg = ChatColor.GRAY + "You earned " + ChatColor.GREEN + "$" + abbreviatePrice(pending) + ChatColor.GRAY + " from auction while you were away";
+                try { p.sendMessage(msg); } catch (Exception ignored) {}
+                try { p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(msg)); } catch (Throwable ignored) {}
+                try { p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f); } catch (Exception ignored) {}
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private String abbreviatePrice(double price) {
+        if (price < 1000) {
+            if (price == (long) price) return String.format("%d", (long) price);
+            return String.format("%.2f", price);
+        }
+        final String[] suffix = new String[]{"k", "M", "B", "T"};
+        double value = price;
+        int idx = -1;
+        while (value >= 1000 && idx < suffix.length - 1) {
+            value /= 1000.0;
+            idx++;
+        }
+        if (idx == -1) return String.format("%.2f", price);
+        if (value == (long) value) return String.format("%d%s", (long) value, suffix[idx]);
+        return String.format("%.1f%s", value, suffix[idx]);
     }
 }
