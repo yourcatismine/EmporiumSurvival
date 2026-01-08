@@ -19,7 +19,7 @@ public class AuctionManager {
     private final EmporiumSurvival plugin;
     private final String dbPath;
     private Connection connection;
-    
+
     // In-memory cache so we don't query the DB every time we open the GUI
     private final List<AuctionItem> auctions = new ArrayList<>();
     private final java.util.Set<Material> ignoredMaterials = new java.util.HashSet<>();
@@ -30,10 +30,11 @@ public class AuctionManager {
         this.plugin = plugin;
         // Store the database inside the plugin data folder so it exists at runtime
         File dataDir = plugin.getDataFolder();
-        if (!dataDir.exists()) dataDir.mkdirs();
+        if (!dataDir.exists())
+            dataDir.mkdirs();
         File dbFile = new File(dataDir, "economy/auction/auctions.db");
         this.dbPath = dbFile.getAbsolutePath();
-        
+
         initDatabase();
         loadAuctions();
         loadConfig();
@@ -46,14 +47,16 @@ public class AuctionManager {
             if (!cfgFile.exists()) {
                 try {
                     plugin.saveResource("economy/auction/config.yml", false);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
             }
 
             FileConfiguration cfg = YamlConfiguration.loadConfiguration(cfgFile);
             java.util.List<String> list = cfg.getStringList("ignore-blocks");
             ignoredMaterials.clear();
             for (String s : list) {
-                if (s == null || s.isBlank()) continue;
+                if (s == null || s.isBlank())
+                    continue;
                 try {
                     Material m = Material.valueOf(s.trim().toUpperCase());
                     ignoredMaterials.add(m);
@@ -61,15 +64,18 @@ public class AuctionManager {
                     plugin.getLogger().warning("Unknown material in auction config ignore-blocks: " + s);
                 }
             }
-            // expiration setting: prefer minutes (for testing) if provided, otherwise use days
+            // expiration setting: prefer minutes (for testing) if provided, otherwise use
+            // days
             long minutes = cfg.getLong("expiration-minutes", -1L);
             if (minutes > 0) {
                 expirationMillis = minutes * 60L * 1000L;
-                plugin.getLogger().info("Auction ignore-blocks loaded: " + ignoredMaterials + ", expiration-minutes=" + minutes);
+                plugin.getLogger()
+                        .info("Auction ignore-blocks loaded: " + ignoredMaterials + ", expiration-minutes=" + minutes);
             } else {
                 long days = cfg.getLong("expiration-days", 7L);
                 expirationMillis = days * 24L * 60L * 60L * 1000L;
-                plugin.getLogger().info("Auction ignore-blocks loaded: " + ignoredMaterials + ", expiration-days=" + days);
+                plugin.getLogger()
+                        .info("Auction ignore-blocks loaded: " + ignoredMaterials + ", expiration-days=" + days);
             }
             // schedule periodic purge
             schedulePurgeTask();
@@ -82,8 +88,10 @@ public class AuctionManager {
     private void schedulePurgeTask() {
         // cancel existing
         try {
-            if (purgeTaskId != -1) Bukkit.getScheduler().cancelTask(purgeTaskId);
-        } catch (Exception ignored) {}
+            if (purgeTaskId != -1)
+                Bukkit.getScheduler().cancelTask(purgeTaskId);
+        } catch (Exception ignored) {
+        }
 
         // Run every hour (72000 ticks)
         purgeTaskId = Bukkit.getScheduler().runTaskTimer(plugin, this::purgeExpiredAuctions, 20L, 72000L).getTaskId();
@@ -96,10 +104,11 @@ public class AuctionManager {
             // Ensure parent directories exist
             File db = new File(dbPath);
             File parent = db.getParentFile();
-            if (parent != null && !parent.exists()) parent.mkdirs();
+            if (parent != null && !parent.exists())
+                parent.mkdirs();
 
             connection = DriverManager.getConnection("jdbc:sqlite:" + dbPath);
-            
+
             try (Statement statement = connection.createStatement()) {
                 // Create table if it doesn't exist
                 statement.execute("CREATE TABLE IF NOT EXISTS auctions (" +
@@ -119,10 +128,10 @@ public class AuctionManager {
     public void addAuction(UUID ownerUUID, String ownerName, ItemStack item, double price) {
         String base64Item = AuctionSerializer.itemStackToBase64(item);
         long postedAt = System.currentTimeMillis();
-        
+
         // 1. Insert into Database
         String sql = "INSERT INTO auctions (owner_uuid, owner_name, item_base64, price, posted_at) VALUES (?, ?, ?, ?, ?)";
-        
+
         try (PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, ownerUUID.toString());
             ps.setString(2, ownerName);
@@ -130,7 +139,7 @@ public class AuctionManager {
             ps.setDouble(4, price);
             ps.setLong(5, postedAt);
             ps.executeUpdate();
-            
+
             // 2. Get the new ID generated by the DB
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
@@ -158,10 +167,13 @@ public class AuctionManager {
         return m != null && ignoredMaterials.contains(m);
     }
 
-    private void saveToPlayerDatabase(UUID ownerUUID, String ownerName, String itemBase64, double price, long postedAt) {
-        File playerDbFile = new File(plugin.getDataFolder(), "resources/economy/auction/players/" + ownerUUID.toString() + "-auction.db");
+    private void saveToPlayerDatabase(UUID ownerUUID, String ownerName, String itemBase64, double price,
+            long postedAt) {
+        File playerDbFile = new File(plugin.getDataFolder(),
+                "resources/economy/auction/players/" + ownerUUID.toString() + "-auction.db");
         File parent = playerDbFile.getParentFile();
-        if (parent != null && !parent.exists()) parent.mkdirs();
+        if (parent != null && !parent.exists())
+            parent.mkdirs();
 
         String url = "jdbc:sqlite:" + playerDbFile.getAbsolutePath();
 
@@ -193,7 +205,7 @@ public class AuctionManager {
     public void removeAuction(AuctionItem item) {
         // 1. Remove from Database using ID
         String sql = "DELETE FROM auctions WHERE id = ?";
-        
+
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
             ps.setInt(1, item.getId());
             ps.executeUpdate();
@@ -201,12 +213,13 @@ public class AuctionManager {
             plugin.getLogger().severe("Could not remove auction from DB!");
             e.printStackTrace();
         }
-        
+
         // 2. Remove from in-memory cache by matching ID (avoid object identity issues)
         try {
             int id = item.getId();
             auctions.removeIf(a -> a != null && a.getId() == id);
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
     }
 
     public List<AuctionItem> getAllAuctions() {
@@ -220,10 +233,10 @@ public class AuctionManager {
     private void loadAuctions() {
         auctions.clear();
         String sql = "SELECT * FROM auctions ORDER BY posted_at DESC"; // Newest first
-        
+
         try (Statement s = connection.createStatement();
-             ResultSet rs = s.executeQuery(sql)) {
-            
+                ResultSet rs = s.executeQuery(sql)) {
+
             while (rs.next()) {
                 int id = rs.getInt("id");
                 UUID ownerUUID = UUID.fromString(rs.getString("owner_uuid"));
@@ -251,7 +264,7 @@ public class AuctionManager {
                 }
             }
             plugin.getLogger().info("Loaded " + auctions.size() + " auctions from database.");
-            
+
         } catch (SQLException e) {
             plugin.getLogger().severe("Failed to load auctions from DB!");
             e.printStackTrace();
@@ -263,7 +276,8 @@ public class AuctionManager {
             long now = System.currentTimeMillis();
             List<AuctionItem> toRemove = new ArrayList<>();
             for (AuctionItem a : new ArrayList<>(auctions)) {
-                if (expirationMillis > 0 && a.getPostedAt() + expirationMillis < now) toRemove.add(a);
+                if (expirationMillis > 0 && a.getPostedAt() + expirationMillis < now)
+                    toRemove.add(a);
             }
 
             for (AuctionItem a : toRemove) {
@@ -281,14 +295,16 @@ public class AuctionManager {
 
     public java.util.List<AuctionItem> getPlayerAuctions(UUID ownerUUID) {
         java.util.List<AuctionItem> list = new ArrayList<>();
-        File playerDbFile = new File(plugin.getDataFolder(), "resources/economy/auction/players/" + ownerUUID.toString() + "-auction.db");
-        if (!playerDbFile.exists()) return list;
+        File playerDbFile = new File(plugin.getDataFolder(),
+                "resources/economy/auction/players/" + ownerUUID.toString() + "-auction.db");
+        if (!playerDbFile.exists())
+            return list;
 
         String url = "jdbc:sqlite:" + playerDbFile.getAbsolutePath();
         String sql = "SELECT * FROM auctions ORDER BY posted_at DESC";
         try (Connection conn = DriverManager.getConnection(url);
-             Statement s = conn.createStatement();
-             ResultSet rs = s.executeQuery(sql)) {
+                Statement s = conn.createStatement();
+                ResultSet rs = s.executeQuery(sql)) {
 
             while (rs.next()) {
                 int id = rs.getInt("id");
@@ -319,8 +335,10 @@ public class AuctionManager {
 
     public void removeAuctionFromPlayerDB(AuctionItem a) {
         try {
-            File playerDbFile = new File(plugin.getDataFolder(), "resources/economy/auction/players/" + a.getOwnerUUID().toString() + "-auction.db");
-            if (!playerDbFile.exists()) return;
+            File playerDbFile = new File(plugin.getDataFolder(),
+                    "resources/economy/auction/players/" + a.getOwnerUUID().toString() + "-auction.db");
+            if (!playerDbFile.exists())
+                return;
 
             String itemBase64 = AuctionSerializer.itemStackToBase64(a.getItem());
             String url = "jdbc:sqlite:" + playerDbFile.getAbsolutePath();
@@ -338,7 +356,13 @@ public class AuctionManager {
             plugin.getLogger().warning("Failed to remove auction from player DB: " + e.getMessage());
         }
     }
-    
+
+    // Reload auction configuration
+    public void reload() {
+        loadConfig();
+        plugin.getLogger().info("Auction config reloaded!");
+    }
+
     // Close connection on server stop
     public void close() {
         try {

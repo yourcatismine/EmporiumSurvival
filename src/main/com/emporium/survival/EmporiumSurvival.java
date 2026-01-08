@@ -768,12 +768,33 @@ public class EmporiumSurvival extends JavaPlugin {
             }
         } catch (Throwable ignored) {
         }
+
         // Reload shop configs if shop command is present
         try {
             if (shopCommand != null)
                 shopCommand.reload();
         } catch (Throwable ignored) {
         }
+
+        // Reload Amethyst item configs
+        try {
+            com.emporium.survival.events.AmethystItem.reloadConfig();
+            getLogger().info("Reloaded Amethyst item configs");
+        } catch (Throwable e) {
+            getLogger().warning("Failed to reload Amethyst configs: " + e.getMessage());
+        }
+
+        // Reload Auction configs
+        try {
+            if (auctionManager != null) {
+                auctionManager.reload();
+            }
+        } catch (Throwable e) {
+            getLogger().warning("Failed to reload Auction configs: " + e.getMessage());
+        }
+
+        getLogger().info("EmporiumSurvival configs reloaded successfully!");
+        getLogger().info("Note: Spawner configs require a full plugin reload to update.");
     }
 
     private void shutdownTimedEvents() {

@@ -125,6 +125,12 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         return ChatColor.translateAlternateColorCodes('&', msg);
     }
 
+    // Reload spawner configuration
+    public void reload() {
+        loadMainConfig();
+        plugin.getLogger().info("Spawner config reloaded!");
+    }
+
     // --- [COMMANDS] ---
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
