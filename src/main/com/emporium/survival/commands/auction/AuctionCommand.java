@@ -9,6 +9,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.Sound;
 import org.bukkit.Material;
 import org.bukkit.event.inventory.InventoryType;
@@ -35,6 +36,14 @@ public class AuctionCommand implements CommandExecutor, Listener {
     
     // FIX: Add navigation tracker to prevent auto-reopen logic when switching menus
     private final java.util.Set<java.util.UUID> isNavigating = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    // Track players who are in search mode
+    private final java.util.Set<java.util.UUID> searchMode = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    // Store active search terms per-player so GUI actions preserve the search
+    private final java.util.Map<java.util.UUID, String> activeSearches = java.util.Collections.synchronizedMap(new java.util.HashMap<>());
+    // Store which GUI the player searched from: "auctions" or "transactions"
+    private final java.util.Map<java.util.UUID, String> activeSearchContexts = java.util.Collections.synchronizedMap(new java.util.HashMap<>());
 
     // Track items by their UNIQUE ID, not by slot position
     private final ConcurrentHashMap<Inventory, List<Integer>> trackedInventoryIds = new ConcurrentHashMap<>();
@@ -646,7 +655,7 @@ public class AuctionCommand implements CommandExecutor, Listener {
         player.openInventory(gui);
     }
 
-    public void openTransactionsGUI(Player player, int page) {
+    public void openTransactionsGUI(Player player, int page, String searchTerm) {
         if (page < 1) page = 1;
         Inventory gui = Bukkit.createInventory(null, 54, ChatColor.DARK_GRAY + "ᴛʀᴀɴѕᴀᴄᴛɪᴏɴѕ (Page " + page + ")");
         // Load transactions (and prune expired)
@@ -657,6 +666,36 @@ public class AuctionCommand implements CommandExecutor, Listener {
         try {
             if (pl != null) transactions = TransactionsDB.loadAndPruneTransactions(pl, player.getUniqueId(), expiration);
         } catch (Exception ignored) {}
+
+        // If a searchTerm is provided, filter transactions by item name or other player name
+        if (searchTerm != null && !searchTerm.isBlank()) {
+            String q = searchTerm.toLowerCase();
+            java.util.List<org.bukkit.configuration.ConfigurationSection> filtered = new ArrayList<>();
+            for (org.bukkit.configuration.ConfigurationSection sec : transactions) {
+                try {
+                    String otherUuid = sec.getString("other_uuid", "");
+                    String otherName = "";
+                    if (otherUuid != null && !otherUuid.isBlank()) {
+                        try {
+                            java.util.UUID ou = java.util.UUID.fromString(otherUuid);
+                            org.bukkit.OfflinePlayer op = Bukkit.getOfflinePlayer(ou);
+                            if (op != null && op.getName() != null) otherName = op.getName();
+                        } catch (Exception ignored) {}
+                    }
+                    ItemStack is = sec.isSet("item") ? (ItemStack) sec.get("item") : null;
+                    String itemName = "";
+                    if (is != null) {
+                        ItemMeta im = is.getItemMeta();
+                        if (im != null && im.hasDisplayName()) itemName = im.getDisplayName().toLowerCase();
+                        else itemName = (is.getType() == null ? "" : is.getType().name().toLowerCase());
+                    }
+                    if ((otherName != null && otherName.toLowerCase().contains(q)) || (itemName != null && itemName.contains(q))) {
+                        filtered.add(sec);
+                    }
+                } catch (Exception ignored) {}
+            }
+            transactions = filtered;
+        }
 
         // Place transaction entries (paginated) into slots 0..44
         int pageSize = 45;
@@ -777,16 +816,73 @@ public class AuctionCommand implements CommandExecutor, Listener {
         player.openInventory(gui);
     }
 
-    private void openAnvilSearch(Player player) {
-        Inventory anvil = Bukkit.createInventory(null, InventoryType.ANVIL, ChatColor.DARK_GRAY + "Search");
-        ItemStack paper = new ItemStack(Material.PAPER);
-        ItemMeta m = paper.getItemMeta();
-        if (m != null) {
-            m.setDisplayName("Search");
-            paper.setItemMeta(m);
+    private void openSignSearch(Player player, String context) {
+        // remember which GUI initiated the search so we can reopen it correctly
+        try { activeSearchContexts.put(player.getUniqueId(), context); } catch (Exception ignored) {}
+        player.closeInventory();
+        searchMode.add(player.getUniqueId());
+        try {
+            org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
+            if (pl != null) player.setMetadata("emporium_search_mode", new org.bukkit.metadata.FixedMetadataValue(pl, true));
+        } catch (Exception ignored) {}
+        player.sendMessage(ChatColor.GRAY + "Type the " + ChatColor.GREEN + "item name" + ChatColor.GRAY + " or " + ChatColor.GREEN + "player name" + ChatColor.GRAY + " you want to search for.");
+        player.sendMessage(ChatColor.GRAY + "Type " + ChatColor.RED + "cancel" + ChatColor.GRAY + " to exit search mode.");
+        try {
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.5f);
+        } catch (Exception ignored) {}
+    }
+
+    @EventHandler
+    public void onPlayerChat(AsyncPlayerChatEvent event) {
+        Player player = event.getPlayer();
+        if (searchMode.contains(player.getUniqueId())) {
+            event.setCancelled(true);
+            try { event.getRecipients().clear(); } catch (Exception ignored) {}
+            
+            String message = event.getMessage();
+            searchMode.remove(player.getUniqueId());
+            try {
+                org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
+                if (pl != null) player.removeMetadata("emporium_search_mode", pl);
+            } catch (Exception ignored) {}
+            
+            if (message.equalsIgnoreCase("cancel")) {
+                player.sendMessage(ChatColor.RED + "Search cancelled.");
+                try {
+                    player.playSound(player.getLocation(), Sound.BLOCK_TRIPWIRE_CLICK_ON, 1f, 1f);
+                } catch (Exception ignored) {}
+                
+                org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
+                    // clear any stored active search and context
+                    try { activeSearches.remove(player.getUniqueId()); } catch (Exception ignored) {}
+                    try { activeSearchContexts.remove(player.getUniqueId()); } catch (Exception ignored) {}
+                    if (pl != null) {
+                        Bukkit.getScheduler().runTask(pl, () -> openAuctionGUI(player, 1));
+                    } else {
+                        openAuctionGUI(player, 1);
+                    }
+                return;
+            }
+            
+            String searchTerm = message.trim();
+                try { activeSearches.put(player.getUniqueId(), searchTerm); } catch (Exception ignored) {}
+            player.sendMessage(ChatColor.GRAY + "Searching for " + ChatColor.GREEN + searchTerm);
+          //  try {
+          //      player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1f);
+          //  } catch (Exception ignored) {}
+            
+            org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
+            // Reopen the GUI according to the stored context (transactions vs auctions)
+            String ctx = null;
+            try { ctx = activeSearchContexts.remove(player.getUniqueId()); } catch (Exception ignored) {}
+            if (ctx != null && ctx.equalsIgnoreCase("transactions")) {
+                if (pl != null) Bukkit.getScheduler().runTask(pl, () -> openTransactionsGUI(player, 1, searchTerm));
+                else openTransactionsGUI(player, 1, searchTerm);
+            } else {
+                if (pl != null) Bukkit.getScheduler().runTask(pl, () -> openAuctionGUI(player, 1, searchTerm));
+                else openAuctionGUI(player, 1, searchTerm);
+            }
         }
-        anvil.setItem(0, paper);
-        player.openInventory(anvil);
     }
 
     @EventHandler
@@ -848,7 +944,7 @@ public class AuctionCommand implements CommandExecutor, Listener {
                 try { playSound(p, Sound.UI_CARTOGRAPHY_TABLE_TAKE_RESULT); } catch (Exception ignored) {}
 
                 refreshGlobalInventories();
-                openAuctionGUI(p, 1);
+                try { String s = activeSearches.get(p.getUniqueId()); openAuctionGUI(p, 1, s); } catch (Exception ignored) {}
                 return;
             }
         }
@@ -867,7 +963,7 @@ public class AuctionCommand implements CommandExecutor, Listener {
             if (slot == 11) {
                 playSound(p, Sound.BLOCK_TRIPWIRE_CLICK_ON);
                 pendingPurchases.remove(uid);
-                try { openAuctionGUI(p, 1); } catch (Exception ignored) {}
+                try { String s = activeSearches.get(uid); openAuctionGUI(p, 1, s); } catch (Exception ignored) {}
                 return;
             }
 
@@ -888,7 +984,7 @@ public class AuctionCommand implements CommandExecutor, Listener {
                     try { p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f); } catch (Exception ignored) {}
                     
                     refreshGlobalInventories();
-                    openAuctionGUI(p, 1);
+                    try { String s = activeSearches.get(p.getUniqueId()); openAuctionGUI(p, 1, s); } catch (Exception ignored) {}
                     return;
                 }
 
@@ -915,15 +1011,29 @@ public class AuctionCommand implements CommandExecutor, Listener {
             } catch (Exception ignored) {}
 
             if (slot == 49) {
-                playSound(p, Sound.ITEM_BOOK_PAGE_TURN);
-                openTransactionsGUI(p, page);
+                // Mark navigation so the close handler won't return to Your Items when we're just refreshing
+                try { isNavigating.add(p.getUniqueId()); } catch (Exception ignored) {}
+                try {
+                    org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
+                    if (pl != null) Bukkit.getScheduler().runTaskLater(pl, () -> isNavigating.remove(p.getUniqueId()), 6L);
+                } catch (Exception ignored) {}
+                    playSound(p, Sound.ITEM_BOOK_PAGE_TURN);
+                    String s = activeSearches.get(p.getUniqueId());
+                    openTransactionsGUI(p, page, s);
                 return;
-            }
-
-            if (slot == 50) {
+            } else if (slot == 50) {
                 playSound(p, Sound.ITEM_BOOK_PAGE_TURN);
-                openAnvilSearch(p);
+                // mark navigating so close handler doesn't reopen Your Items
+                try { isNavigating.add(p.getUniqueId()); } catch (Exception ignored) {}
+                try {
+                    org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
+                    if (pl != null) Bukkit.getScheduler().runTaskLater(pl, () -> isNavigating.remove(p.getUniqueId()), 6L);
+                } catch (Exception ignored) {}
+                openSignSearch(p, "transactions");
                 return;
+            } else {
+                // Play tripwire sound for clicking transaction items (refresh/search already have a sound)
+                try { playSound(p, Sound.BLOCK_TRIPWIRE_CLICK_ON); } catch (Exception ignored) {}
             }
 
             return;
@@ -949,12 +1059,14 @@ public class AuctionCommand implements CommandExecutor, Listener {
 
         if (slot == 45) {
             playSound(player, Sound.ITEM_BOOK_PAGE_TURN);
-            openAuctionGUI(player, Math.max(1, page - 1));
+            String s = activeSearches.get(player.getUniqueId());
+            openAuctionGUI(player, Math.max(1, page - 1), s);
             return;
         }
         if (slot == 53) {
             playSound(player, Sound.ITEM_BOOK_PAGE_TURN);
-            openAuctionGUI(player, page + 1);
+            String s = activeSearches.get(player.getUniqueId());
+            openAuctionGUI(player, page + 1, s);
             return;
         }
 
@@ -971,7 +1083,8 @@ public class AuctionCommand implements CommandExecutor, Listener {
             // FIX: Mark player as navigating so onInventoryClose doesn't send them back
             isNavigating.add(event.getWhoClicked().getUniqueId());
             
-            openTransactionsGUI((Player) event.getWhoClicked(), 1);
+            String s = activeSearches.get(event.getWhoClicked().getUniqueId());
+            openTransactionsGUI((Player) event.getWhoClicked(), 1, s);
             return;
         }
         
@@ -985,7 +1098,10 @@ public class AuctionCommand implements CommandExecutor, Listener {
                 player.sendMessage(ChatColor.RED + "This item no longer exists.");
                 refreshGlobalInventories();
                 if (isYourItems) openYourItemsGUI(player, 1);
-                else openAuctionGUI(player, page);
+                else {
+                    String s = activeSearches.get(player.getUniqueId());
+                    openAuctionGUI(player, page, s);
+                }
                 return;
             }
 
@@ -1040,7 +1156,8 @@ public class AuctionCommand implements CommandExecutor, Listener {
                 default -> SortType.HIGHEST_PRICE;
             };
             sortPreferences.put(uid, next);
-            openAuctionGUI(player, page);
+            String s = activeSearches.get(uid);
+            openAuctionGUI(player, page, s);
             return;
         }
 
@@ -1053,13 +1170,15 @@ public class AuctionCommand implements CommandExecutor, Listener {
             int nextIdx = (idx + 1) % vals.length;
             FilterType next = vals[nextIdx];
             filterPreferences.put(uid, next);
-            openAuctionGUI(player, page);
+            String s = activeSearches.get(uid);
+            openAuctionGUI(player, page, s);
             return;
         }
 
         if (slot == 49) {
-            playSound(player, Sound.BLOCK_TRIPWIRE_CLICK_ON);
-            openAuctionGUI(player, page);
+            playSound(player, Sound.ITEM_BOOK_PAGE_TURN);
+            String s = activeSearches.get(player.getUniqueId());
+            openAuctionGUI(player, page, s);
             return;
         }
 
@@ -1071,20 +1190,7 @@ public class AuctionCommand implements CommandExecutor, Listener {
 
         if (slot == 50) {
             playSound(player, Sound.BLOCK_TRIPWIRE_CLICK_ON);
-            openAnvilSearch(player);
-            return;
-        }
-
-        if (title.equals(ChatColor.DARK_GRAY + "Search")) {
-            event.setCancelled(true);
-            if (event.getAction() == InventoryAction.PICKUP_ALL && slot == 2) {
-                ItemStack current = event.getCurrentItem();
-                if (current != null && current.hasItemMeta() && current.getItemMeta().hasDisplayName()) {
-                    String term = current.getItemMeta().getDisplayName();
-                    player.closeInventory();
-                    openAuctionGUI(player, 1, term);
-                }
-            }
+            openSignSearch(player, "auctions");
             return;
         }
     }
@@ -1115,6 +1221,27 @@ public class AuctionCommand implements CommandExecutor, Listener {
                 Inventory top = event.getView().getTopInventory();
                 trackedTransactionTimes.remove(top);
             } catch (Exception ignored) {}
+            // After closing transactions, return the player to Your Items GUI unless we are navigating (e.g. refresh)
+            try {
+                Player p = (Player) event.getPlayer();
+                if (p != null) {
+                    if (isNavigating.remove(p.getUniqueId())) {
+                        return;
+                    }
+                    // Player closed the transactions GUI manually — clear their active search
+                    try { activeSearches.remove(p.getUniqueId()); } catch (Exception ignored) {}
+                    try { activeSearchContexts.remove(p.getUniqueId()); } catch (Exception ignored) {}
+                    org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
+                    if (pl != null) {
+                        Bukkit.getScheduler().runTaskLater(pl, () -> {
+                            try { openYourItemsGUI(p, 1); } catch (Exception ignored) {}
+                        }, 1L);
+                    } else {
+                        try { openYourItemsGUI(p, 1); } catch (Exception ignored) {}
+                    }
+                }
+            } catch (Exception ignored) {}
+
             return;
         }
         
@@ -1130,6 +1257,10 @@ public class AuctionCommand implements CommandExecutor, Listener {
             if (isNavigating.remove(p.getUniqueId())) {
                 return;
             }
+
+            // Player closed the Your Items GUI manually — clear their active search
+            try { activeSearches.remove(p.getUniqueId()); } catch (Exception ignored) {}
+            try { activeSearchContexts.remove(p.getUniqueId()); } catch (Exception ignored) {}
 
             org.bukkit.plugin.Plugin pl = Bukkit.getPluginManager().getPlugin("EmporiumSurvival");
             if (pl != null) {
@@ -1163,6 +1294,9 @@ public class AuctionCommand implements CommandExecutor, Listener {
                 if (openTitle == null || (!openTitle.startsWith(ChatColor.DARK_GRAY + "ᴀᴜᴄᴛɪᴏɴ") && !openTitle.contains("ᴀᴜᴄᴛɪᴏɴ"))) {
                     sortPreferences.remove(p.getUniqueId());
                     filterPreferences.remove(p.getUniqueId());
+                    // If the player closed the auction GUI completely, clear any stored search state
+                    try { activeSearches.remove(p.getUniqueId()); } catch (Exception ignored) {}
+                    try { activeSearchContexts.remove(p.getUniqueId()); } catch (Exception ignored) {}
                 }
             } catch (Exception ignored) {}
         }, 1L);

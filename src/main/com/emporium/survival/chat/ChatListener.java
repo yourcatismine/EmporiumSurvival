@@ -26,6 +26,11 @@ public class ChatListener implements Listener {
         String message = evt.getMessage();
         Player player = evt.getPlayer();
 
+        // If player is in search mode, ignore broadcasting their chat here
+        try {
+            if (player.hasMetadata("emporium_search_mode")) return;
+        } catch (Exception ignored) {}
+
         // cancel original event and send formatted message on the main thread
         evt.setCancelled(true);
         final Object[] compHolder = new Object[1];
