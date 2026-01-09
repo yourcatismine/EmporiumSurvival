@@ -315,3 +315,8 @@ commands:
     usage: /gsmp
     permission: emporium.admin.gsmp
     permission-message: "You do not have permission"
+  rdst:
+    description: Open redstone manager GUI
+    usage: /rdst
+    permission: emporium.admin.redstone
+    permission-message: "You do not have permission"

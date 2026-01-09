@@ -118,6 +118,15 @@ public class EmporiumSurvival extends JavaPlugin {
         } catch (Throwable ignored) {
         }
 
+        // Initialize RedstoneManager
+        try {
+            com.emporium.survival.manager.RedstoneManager redstoneManager = new com.emporium.survival.manager.RedstoneManager(
+                    this);
+            getCommand("unbanredstone").setExecutor(redstoneManager);
+            getCommand("redstone").setExecutor(redstoneManager);
+        } catch (Throwable ignored) {
+        }
+
         // Register MessageHider to hide join/quit messages and disable advancements
         try {
             com.emporium.system.MessageHider mh = new com.emporium.system.MessageHider(this);

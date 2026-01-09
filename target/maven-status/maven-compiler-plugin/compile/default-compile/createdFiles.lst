@@ -9,6 +9,7 @@ com\lunarclient\apollo\Apollo$PlayerManager.class
 com\emporium\survival\commands\admin\SusCommand$SuspectData.class
 com\emporium\survival\commands\admin\AnnounceCommand$2.class
 com\emporium\survival\commands\auction\StatsDB.class
+com\emporium\survival\manager\RedstoneManager.class
 com\emporium\survival\manager\CrateManager.class
 com\emporium\survival\mathematics\MathematicsQuestions.class
 com\emporium\survival\listener\TpaClickListener.class
@@ -138,6 +139,7 @@ com\emporium\survival\commands\admin\SusCommand$2.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupHolder.class
 com\emporium\survival\commands\admin\player\OffendPlugin.class
 com\emporium\survival\commands\survival\TpaCommand$TpaRequest.class
+com\emporium\survival\manager\RedstoneManager$AlertType.class
 com\emporium\survival\listener\AdventClickListener.class
 com\emporium\survival\commands\admin\SetSpawnCommand.class
 com\emporium\survival\listener\CombatListener.class
@@ -172,3 +174,4 @@ com\emporium\survival\chat\ChatFormatter.class
 com\emporium\survival\manager\IgnoreManager.class
 com\emporium\survival\commands\premium\milk_plus_rank\EChestCommand$EHolder.class
 com\emporium\survival\auction\AuctionItem.class
+com\emporium\survival\manager\RedstoneManager$AlertEvent.class
