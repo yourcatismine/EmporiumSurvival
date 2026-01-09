@@ -29,7 +29,8 @@ public final class PAPIHook {
 		// Register our placeholders via PlaceholderAPI expansion
 		try {
 			new com.emporium.survival.placeholder.EmporiumPlaceholders(plugin).register();
-			plugin.getLogger().info("Registered Emporium placeholders with PlaceholderAPI.");
+			// plugin.getLogger().info("Registered Emporium placeholders with
+			// PlaceholderAPI.");
 		} catch (Throwable t) {
 			plugin.getLogger().warning("Failed to register Emporium placeholders: " + t.getMessage());
 		}

@@ -88,18 +88,25 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         return instance;
     }
 
-    /* Delegation helpers so this manager can operate without extending JavaPlugin */
+    /*
+     * Delegation helpers so this manager can operate without extending JavaPlugin
+     */
     private java.io.File antixrayConfigFile;
     private FileConfiguration antixrayConfig;
 
     // Return the antixray-specific configuration (antixray/config.yml)
-    public FileConfiguration getConfig() { return getAntiXConfig(); }
+    public FileConfiguration getConfig() {
+        return getAntiXConfig();
+    }
 
     private FileConfiguration getAntiXConfig() {
         if (antixrayConfig == null) {
             antixrayConfigFile = new File(getDataFolder(), "antixray/config.yml");
             if (!antixrayConfigFile.exists()) {
-                try { host.saveResource("antixray/config.yml", false); } catch (Exception ignored) {}
+                try {
+                    host.saveResource("antixray/config.yml", false);
+                } catch (Exception ignored) {
+                }
             }
             antixrayConfig = YamlConfiguration.loadConfiguration(antixrayConfigFile);
             InputStream def = getResource("antixray/config.yml");
@@ -107,14 +114,18 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
                 try {
                     YamlConfiguration defc = YamlConfiguration.loadConfiguration(new InputStreamReader(def));
                     antixrayConfig.setDefaults(defc);
-                } catch (Exception ignored) {}
+                } catch (Exception ignored) {
+                }
             }
         }
         return antixrayConfig;
     }
 
     public void saveDefaultConfig() {
-        try { host.saveResource("antixray/config.yml", false); } catch (Exception ignored) {}
+        try {
+            host.saveResource("antixray/config.yml", false);
+        } catch (Exception ignored) {
+        }
         // ensure loaded
         getAntiXConfig();
     }
@@ -124,21 +135,46 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         antixrayConfig = YamlConfiguration.loadConfiguration(antixrayConfigFile);
         InputStream def = getResource("antixray/config.yml");
         if (def != null) {
-            try { antixrayConfig.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(def))); } catch (Exception ignored) {}
+            try {
+                antixrayConfig.setDefaults(YamlConfiguration.loadConfiguration(new InputStreamReader(def)));
+            } catch (Exception ignored) {
+            }
         }
     }
 
     public void saveConfig() {
-        if (antixrayConfig == null || antixrayConfigFile == null) return;
-        try { antixrayConfig.save(antixrayConfigFile); } catch (java.io.IOException e) { getLogger().warning("Failed to save antixray config: " + e.getMessage()); }
+        if (antixrayConfig == null || antixrayConfigFile == null)
+            return;
+        try {
+            antixrayConfig.save(antixrayConfigFile);
+        } catch (java.io.IOException e) {
+            getLogger().warning("Failed to save antixray config: " + e.getMessage());
+        }
     }
 
-    public File getDataFolder() { return host.getDataFolder(); }
-    public java.util.logging.Logger getLogger() { return host.getLogger(); }
-    public org.bukkit.Server getServer() { return host.getServer(); }
-    public org.bukkit.command.PluginCommand getCommand(String name) { return host.getCommand(name); }
-    public void saveResource(String resourcePath, boolean replace) { host.saveResource(resourcePath, replace); }
-    public InputStream getResource(String path) { return host.getResource(path); }
+    public File getDataFolder() {
+        return host.getDataFolder();
+    }
+
+    public java.util.logging.Logger getLogger() {
+        return host.getLogger();
+    }
+
+    public org.bukkit.Server getServer() {
+        return host.getServer();
+    }
+
+    public org.bukkit.command.PluginCommand getCommand(String name) {
+        return host.getCommand(name);
+    }
+
+    public void saveResource(String resourcePath, boolean replace) {
+        host.saveResource(resourcePath, replace);
+    }
+
+    public InputStream getResource(String path) {
+        return host.getResource(path);
+    }
 
     private void debugLog(String message) {
         if (debugMode) {
@@ -172,38 +208,43 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
     private void loadLanguageConfig() {
         String language = getConfig().getString("settings.language", "en");
         this.currentLanguage = language;
-        
+
         File langFile = new File(getDataFolder(), "lang/" + language + ".yml");
-        
+
         // Create lang directory if it doesn't exist
         File langDir = new File(getDataFolder(), "lang");
         if (!langDir.exists()) {
             langDir.mkdirs();
         }
-        
-        // Copy default language files if they don't exist (from antixray resource folder)
+
+        // Copy default language files if they don't exist (from antixray resource
+        // folder)
         if (!langFile.exists()) {
             try {
                 saveResource("antixray/lang/" + language + ".yml", false);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
         }
-        
+
         // Load language config
         this.langConfig = YamlConfiguration.loadConfiguration(langFile);
-        
+
         // Load defaults from jar
         InputStream defConfigStream = getResource("antixray/lang/" + language + ".yml");
         if (defConfigStream != null) {
             YamlConfiguration defConfig = YamlConfiguration.loadConfiguration(new InputStreamReader(defConfigStream));
             langConfig.setDefaults(defConfig);
         }
-        
+
         debugLog("Loaded language: " + language);
     }
 
     private void loadConfigValues() {
         // Ensure antixray default config resource is present in plugin data folder
-        try { saveResource("antixray/config.yml", false); } catch (Exception ignored) {}
+        try {
+            saveResource("antixray/config.yml", false);
+        } catch (Exception ignored) {
+        }
         saveDefaultConfig();
         reloadConfig();
         FileConfiguration config = getConfig();
@@ -262,8 +303,10 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         this.forceImmediateRefresh = config.getBoolean("performance.instant-protection.force-immediate-refresh", true);
         this.undergroundProtectionEnabled = config.getBoolean("performance.underground-protection.enabled", true);
 
-        debugLog("Anti-XRay settings - Protection Y: " + protectionY + ", Hide below Y: " + hideBelow + ", Transition zone: " + transitionZone + ", Replacement block: " + this.replacementBlockType);
-        debugLog("Performance settings - Limited area: " + limitedAreaEnabled + ", Instant protection: " + instantProtectionEnabled + ", Underground protection: " + undergroundProtectionEnabled);
+        debugLog("Anti-XRay settings - Protection Y: " + protectionY + ", Hide below Y: " + hideBelow
+                + ", Transition zone: " + transitionZone + ", Replacement block: " + this.replacementBlockType);
+        debugLog("Performance settings - Limited area: " + limitedAreaEnabled + ", Instant protection: "
+                + instantProtectionEnabled + ", Underground protection: " + undergroundProtectionEnabled);
 
         // Reload entity hider settings
         if (entityHider != null) {
@@ -275,11 +318,13 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         boolean regionAware = config.getBoolean("performance.region-aware-processing", true);
         int maxChunksPerTick = config.getInt("performance.max-chunks-per-tick", 50);
 
-        debugLog("Performance settings - Folia optimizations: " + foliaOptimizations + ", Region aware: " + regionAware + ", Max chunks per tick: " + maxChunksPerTick);
+        debugLog("Performance settings - Folia optimizations: " + foliaOptimizations + ", Region aware: " + regionAware
+                + ", Max chunks per tick: " + maxChunksPerTick);
     }
 
     public boolean isWorldWhitelisted(String worldName) {
-        if (worldName == null) return false;
+        if (worldName == null)
+            return false;
         return whitelistedWorlds.contains(worldName);
     }
 
@@ -289,13 +334,13 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         // Initialize PacketEvents with comprehensive error handling
         try {
             PacketEventsAPI packetEventsAPI = PacketEvents.getAPI();
-                if (packetEventsAPI == null) {
-                    getLogger().severe("=== PACKETEVENTS ERROR ===");
-                    getLogger().severe("PacketEvents API is null!");
-                    getLogger().severe("Make sure PacketEvents plugin is installed and loaded BEFORE emporium Anti-XRay.");
-                    getLogger().severe("Download from: https://github.com/retrooper/packetevents/releases");
-                    getLogger().severe("========================");
-                    getServer().getPluginManager().disablePlugin(host);
+            if (packetEventsAPI == null) {
+                getLogger().severe("=== PACKETEVENTS ERROR ===");
+                getLogger().severe("PacketEvents API is null!");
+                getLogger().severe("Make sure PacketEvents plugin is installed and loaded BEFORE emporium Anti-XRay.");
+                getLogger().severe("Download from: https://github.com/retrooper/packetevents/releases");
+                getLogger().severe("========================");
+                getServer().getPluginManager().disablePlugin(host);
                 return;
             }
 
@@ -344,7 +389,7 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
     public void onEnable() {
         // Display beautiful startup banner with colors
         String[] banner = MessageFormatter.createStartupBanner("1.2.1",
-            PlatformCompatibility.isFolia() ? "Folia" : "Paper/Spigot");
+                PlatformCompatibility.isFolia() ? "Folia" : "Paper/Spigot");
         for (String line : banner) {
             if (line.trim().isEmpty()) {
                 getServer().getConsoleSender().sendMessage("");
@@ -379,15 +424,18 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         try {
             replacementBlockState = WrappedBlockState.getByString(replacementBlockType);
             if (replacementBlockState == null) {
-                throw new IllegalStateException("WrappedBlockState.getByString(\"" + replacementBlockType + "\") returned null.");
+                throw new IllegalStateException(
+                        "WrappedBlockState.getByString(\"" + replacementBlockType + "\") returned null.");
             }
             replacementBlockGlobalId = replacementBlockState.getGlobalId();
-            debugLog("Replacement block state initialized successfully. Type: " + replacementBlockType + ", Global ID: " + replacementBlockGlobalId);
+            debugLog("Replacement block state initialized successfully. Type: " + replacementBlockType + ", Global ID: "
+                    + replacementBlockGlobalId);
         } catch (Exception e) {
-            getLogger().warning("Failed to initialize replacement block state (" + replacementBlockType + "): " + e.getMessage());
+            getLogger().warning(
+                    "Failed to initialize replacement block state (" + replacementBlockType + "): " + e.getMessage());
 
             // Try common fallback blocks in order
-            String[] fallbackBlocks = {"minecraft:air", "minecraft:stone", "minecraft:dirt"};
+            String[] fallbackBlocks = { "minecraft:air", "minecraft:stone", "minecraft:dirt" };
             boolean fallbackSuccess = false;
 
             for (String fallbackBlock : fallbackBlocks) {
@@ -406,7 +454,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
             }
 
             if (!fallbackSuccess) {
-                getLogger().severe("Failed to initialize any fallback block state. This may indicate a PacketEvents compatibility issue.");
+                getLogger().severe(
+                        "Failed to initialize any fallback block state. This may indicate a PacketEvents compatibility issue.");
                 replacementBlockState = null;
             }
         }
@@ -420,7 +469,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         packetEventsAPI.getSettings().checkForUpdates(true);
         debugLog("PacketEvents settings configured.");
 
-        packetEventsAPI.getEventManager().registerListener(new ChunkPacketListenerPE(this), PacketListenerPriority.NORMAL);
+        packetEventsAPI.getEventManager().registerListener(new ChunkPacketListenerPE(this),
+                PacketListenerPriority.NORMAL);
         debugLog("ChunkPacketListenerPE registered.");
         Bukkit.getServer().getPluginManager().registerEvents(this, host);
         debugLog("Bukkit PlayerListeners (this class) registered.");
@@ -450,17 +500,18 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
             for (Player player : Bukkit.getOnlinePlayers()) {
                 debugLog("Processing online player in onEnable: " + player.getName());
                 if (isWorldWhitelisted(player.getWorld().getName())) {
-                    debugLog("Handling initial state for already online player in whitelisted world: " + player.getName());
+                    debugLog("Handling initial state for already online player in whitelisted world: "
+                            + player.getName());
                     handlePlayerInitialState(player, false);
                 } else {
-                    debugLog("Skipping initial state for " + player.getName() + " - world '" + player.getWorld().getName() + "' not whitelisted.");
+                    debugLog("Skipping initial state for " + player.getName() + " - world '"
+                            + player.getWorld().getName() + "' not whitelisted.");
                 }
             }
         } catch (Exception e) {
             getLogger().severe(getMessage("error.online-player-loop", e.getMessage()));
             e.printStackTrace();
         }
-
 
     }
 
@@ -552,7 +603,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         loadConfigValues();
         MessageFormatter.sendSuccess(sender, MessageFormatter.createReloadSuccess());
         MessageFormatter.sendInfo(sender, "Active worlds: §b" + whitelistedWorlds.toString());
-        getLogger().info("Configuration reloaded by " + sender.getName() + ". Active worlds: " + whitelistedWorlds.toString());
+        getLogger().info(
+                "Configuration reloaded by " + sender.getName() + ". Active worlds: " + whitelistedWorlds.toString());
 
         // Update all online players
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -599,7 +651,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         World targetWorld = Bukkit.getWorld(worldName);
 
         if (targetWorld == null && subCommand.equals("add")) {
-            MessageFormatter.sendError(sender, MessageFormatter.createPlayerNotFound(worldName).replace("Player", "World"));
+            MessageFormatter.sendError(sender,
+                    MessageFormatter.createPlayerNotFound(worldName).replace("Player", "World"));
             return true;
         }
 
@@ -631,7 +684,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
                     if (p.getWorld().getName().equals(worldName)) {
                         playerHiddenState.remove(p.getUniqueId());
                         refreshFullView(p);
-                        debugLog("Reset hidden state and refreshed chunks for " + p.getName() + " in now non-whitelisted world " + worldName);
+                        debugLog("Reset hidden state and refreshed chunks for " + p.getName()
+                                + " in now non-whitelisted world " + worldName);
                     }
                 }
             } else {
@@ -664,7 +718,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
 
         // Entity hiding stats
         if (entityHider != null) {
-            MessageFormatter.send(sender, "§eEntity Hiding: §a" + (entityHider.isEntityHidingEnabled() ? "ENABLED" : "DISABLED"));
+            MessageFormatter.send(sender,
+                    "§eEntity Hiding: §a" + (entityHider.isEntityHidingEnabled() ? "ENABLED" : "DISABLED"));
             MessageFormatter.send(sender, "§eEntity Stats: §a" + entityHider.getStatistics());
         }
 
@@ -712,8 +767,6 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         getLogger().info("Entity hiding " + (newState ? "ENABLED" : "DISABLED") + " by " + sender.getName());
         return true;
     }
-
-
 
     private boolean handleTestCommand(CommandSender sender, String[] args) {
         if (!sender.hasPermission("antixray.admin")) {
@@ -795,20 +848,25 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
 
     public void handlePlayerInitialState(Player player, boolean immediateRefresh) {
         if (!isWorldWhitelisted(player.getWorld().getName())) {
-            debugLog("handlePlayerInitialState for " + player.getName() + " skipped, world " + player.getWorld().getName() + " not whitelisted.");
+            debugLog("handlePlayerInitialState for " + player.getName() + " skipped, world "
+                    + player.getWorld().getName() + " not whitelisted.");
             boolean wasPresent = playerHiddenState.remove(player.getUniqueId()) != null;
             if (wasPresent && immediateRefresh) {
-                debugLog("Player " + player.getName() + " moved to non-whitelisted world, had state, refreshing immediately with full view.");
+                debugLog("Player " + player.getName()
+                        + " moved to non-whitelisted world, had state, refreshing immediately with full view.");
                 refreshFullView(player);
             }
             return;
         }
-        debugLog("handlePlayerInitialState for " + player.getName() + " in whitelisted world " + player.getWorld().getName() + (immediateRefresh ? " (immediate refresh)" : " (delayed refresh allowed)"));
+        debugLog("handlePlayerInitialState for " + player.getName() + " in whitelisted world "
+                + player.getWorld().getName()
+                + (immediateRefresh ? " (immediate refresh)" : " (delayed refresh allowed)"));
         double currentY = player.getLocation().getY();
         double protectionY = getConfig().getDouble("antixray.protection-y-level", 31.0);
         boolean initialStateIsHidden = undergroundProtectionEnabled && currentY >= protectionY;
         playerHiddenState.put(player.getUniqueId(), initialStateIsHidden);
-        debugLog("Player " + player.getName() + " at Y=" + String.format("%.2f", currentY) + ". Initial hidden state: " + initialStateIsHidden);
+        debugLog("Player " + player.getName() + " at Y=" + String.format("%.2f", currentY) + ". Initial hidden state: "
+                + initialStateIsHidden);
 
         // Update entity visibility
         if (entityHider != null) {
@@ -820,11 +878,13 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
                 debugLog("Initial state is hidden for " + player.getName() + ". Refreshing full view immediately.");
                 refreshFullView(player);
             } else {
-                debugLog("Initial state is hidden for " + player.getName() + ". Relying on packet listener for new/refreshed chunks.");
+                debugLog("Initial state is hidden for " + player.getName()
+                        + ". Relying on packet listener for new/refreshed chunks.");
             }
         } else {
             if (immediateRefresh) {
-                debugLog("Player " + player.getName() + " new state is NOT hidden. Refreshing full view immediately to ensure normal view.");
+                debugLog("Player " + player.getName()
+                        + " new state is NOT hidden. Refreshing full view immediately to ensure normal view.");
                 refreshFullView(player);
             }
         }
@@ -842,14 +902,16 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
             return;
         }
         if (!isWorldWhitelisted(player.getWorld().getName())) {
-            debugLog("performRefresh skipped for " + player.getName() + ", world " + player.getWorld().getName() + " not whitelisted.");
+            debugLog("performRefresh skipped for " + player.getName() + ", world " + player.getWorld().getName()
+                    + " not whitelisted.");
             return;
         }
 
         // For Folia, we need to ensure we're on the correct region thread
         if (!PlatformCompatibility.isOwnedByCurrentRegion(player.getLocation())) {
             final int finalRadius = radiusChunks;
-            debugLog("Not on correct region thread. Scheduling performRefresh for " + player.getName() + " with radius " + finalRadius);
+            debugLog("Not on correct region thread. Scheduling performRefresh for " + player.getName() + " with radius "
+                    + finalRadius);
             PlatformCompatibility.runTask(host, player.getLocation(), () -> performRefresh(player, finalRadius));
             return;
         }
@@ -884,14 +946,17 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
                         PlatformCompatibility.runTask(host, chunkLoc, () -> {
                             try {
                                 world.refreshChunk(finalCx, finalCz);
-                                debugLog("Cross-region chunk refresh at (" + finalCx + "," + finalCz + ") for " + player.getName());
+                                debugLog("Cross-region chunk refresh at (" + finalCx + "," + finalCz + ") for "
+                                        + player.getName());
                             } catch (Exception e) {
-                                debugLog("Failed to refresh cross-region chunk (" + finalCx + "," + finalCz + "): " + e.getMessage());
+                                debugLog("Failed to refresh cross-region chunk (" + finalCx + "," + finalCz + "): "
+                                        + e.getMessage());
                             }
                         });
                     }
                 } catch (Exception e) {
-                    debugLog("Error refreshing chunk (" + cx + "," + cz + ") for " + player.getName() + ": " + e.getMessage());
+                    debugLog("Error refreshing chunk (" + cx + "," + cz + ") for " + player.getName() + ": "
+                            + e.getMessage());
                 }
             }
         }
@@ -906,7 +971,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         int finalRadius = radiusChunks;
         if (limitedAreaEnabled) {
             finalRadius = Math.min(radiusChunks, limitedAreaChunkRadius);
-            debugLog("Limited area enabled. Reduced radius from " + radiusChunks + " to " + finalRadius + " for " + player.getName());
+            debugLog("Limited area enabled. Reduced radius from " + radiusChunks + " to " + finalRadius + " for "
+                    + player.getName());
         }
 
         // Optimize radius for Bedrock players
@@ -992,25 +1058,30 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         World fromWorld = event.getFrom();
         World toWorld = player.getWorld();
 
-        infoLog("PlayerChangedWorldEvent for " + player.getName() + " from " + fromWorld.getName() + " to " + toWorld.getName());
+        infoLog("PlayerChangedWorldEvent for " + player.getName() + " from " + fromWorld.getName() + " to "
+                + toWorld.getName());
 
         if (isWorldWhitelisted(toWorld.getName())) {
-            debugLog("Player " + player.getName() + " entered whitelisted world " + toWorld.getName() + ". Handling initial state with immediate (full) refresh.");
+            debugLog("Player " + player.getName() + " entered whitelisted world " + toWorld.getName()
+                    + ". Handling initial state with immediate (full) refresh.");
             handlePlayerInitialState(player, true);
         } else {
             boolean wasHidden = playerHiddenState.remove(player.getUniqueId()) != null;
             if (wasHidden) {
-                debugLog("Player " + player.getName() + " entered non-whitelisted world " + toWorld.getName() + ". State cleared, refreshing full view immediately.");
+                debugLog("Player " + player.getName() + " entered non-whitelisted world " + toWorld.getName()
+                        + ". State cleared, refreshing full view immediately.");
                 refreshFullView(player);
             } else {
-                debugLog("Player " + player.getName() + " entered non-whitelisted world " + toWorld.getName() + ". No prior hidden state to clear or already normal.");
+                debugLog("Player " + player.getName() + " entered non-whitelisted world " + toWorld.getName()
+                        + ". No prior hidden state to clear or already normal.");
             }
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onPlayerTeleport(PlayerTeleportEvent event) {
-        // Fix for recursion: If this teleport was initiated by our own plugin, ignore it.
+        // Fix for recursion: If this teleport was initiated by our own plugin, ignore
+        // it.
         if (internallyTeleporting.contains(event.getPlayer().getUniqueId())) {
             return;
         }
@@ -1018,7 +1089,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         Player player = event.getPlayer();
         Location to = event.getTo();
 
-        if (to == null) return;
+        if (to == null)
+            return;
 
         boolean toWorldIsWhitelisted = isWorldWhitelisted(to.getWorld().getName());
         boolean fromWorldIsWhitelisted = isWorldWhitelisted(event.getFrom().getWorld().getName());
@@ -1026,10 +1098,12 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         if (!toWorldIsWhitelisted) {
             // Handle teleporting OUT of a whitelisted world.
             if (fromWorldIsWhitelisted && playerHiddenState.remove(player.getUniqueId()) != null) {
-                // Schedule the refresh for after the teleport is complete using platform-compatible scheduler
+                // Schedule the refresh for after the teleport is complete using
+                // platform-compatible scheduler
                 PlatformCompatibility.runTask(host, to, () -> {
                     if (player.isOnline()) {
-                        debugLog("Player " + player.getName() + " teleported out of a whitelisted world. Refreshing view.");
+                        debugLog("Player " + player.getName()
+                                + " teleported out of a whitelisted world. Refreshing view.");
                         refreshFullView(player);
                     }
                 });
@@ -1047,14 +1121,17 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
             return; // No state change, so no special handling is needed.
         }
 
-        // This is the critical race condition: teleporting from a HIDING state to a NOT HIDING state where chunks may be unloaded.
+        // This is the critical race condition: teleporting from a HIDING state to a NOT
+        // HIDING state where chunks may be unloaded.
         if (!newStateIsHidden) { // Transitioning TO a non-hiding state (Hiding -> Visible)
-            debugLog("Intercepting teleport for " + player.getName() + " from HIDING to NOT HIDING state. Delaying by 1 tick to prevent void bug.");
+            debugLog("Intercepting teleport for " + player.getName()
+                    + " from HIDING to NOT HIDING state. Delaying by 1 tick to prevent void bug.");
             playerHiddenState.put(playerUUID, false); // Update state immediately
             event.setCancelled(true); // Cancel original event
             // Schedule a new teleport for the next tick using platform-compatible scheduler
             PlatformCompatibility.runTask(host, to, () -> {
-                if (!player.isOnline()) return;
+                if (!player.isOnline())
+                    return;
                 internallyTeleporting.add(playerUUID);
                 try {
                     player.teleport(to);
@@ -1065,7 +1142,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         } else { // Transitioning TO a hiding state (Visible -> Hiding)
             debugLog("Player " + player.getName() + " teleporting to a HIDING state. Updating state immediately.");
             playerHiddenState.put(playerUUID, true);
-            // Let the teleport proceed. The packet listener will now correctly hide the new chunks being sent.
+            // Let the teleport proceed. The packet listener will now correctly hide the new
+            // chunks being sent.
         }
     }
 
@@ -1078,7 +1156,8 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
             if (playerHiddenState.containsKey(player.getUniqueId())) {
                 boolean wasHidden = playerHiddenState.remove(player.getUniqueId()) != null;
                 if (wasHidden) {
-                    debugLog(player.getName() + " moved within/to non-whitelisted world " + player.getWorld().getName() + ". Resetting state and refreshing full view.");
+                    debugLog(player.getName() + " moved within/to non-whitelisted world " + player.getWorld().getName()
+                            + ". Resetting state and refreshing full view.");
                     refreshFullView(player);
                 }
             }
@@ -1107,11 +1186,14 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
         boolean oldStateIsHidden = this.playerHiddenState.getOrDefault(playerUUID, currentY >= protectionY);
         boolean newStateIsHidden = undergroundProtectionEnabled && currentY >= protectionY;
 
-        debugLog(String.format("PlayerMove Details: %s, FromY: %.2f (BlockY:%d), ToY: %.2f (BlockY:%d), OldStateHidden: %b, NewStateHidden: %b",
-                player.getName(), from.getY(), from.getBlockY(), to.getY(), to.getBlockY(), oldStateIsHidden, newStateIsHidden));
+        debugLog(String.format(
+                "PlayerMove Details: %s, FromY: %.2f (BlockY:%d), ToY: %.2f (BlockY:%d), OldStateHidden: %b, NewStateHidden: %b",
+                player.getName(), from.getY(), from.getBlockY(), to.getY(), to.getBlockY(), oldStateIsHidden,
+                newStateIsHidden));
 
         if (newStateIsHidden != oldStateIsHidden) {
-            // Always update the state immediately so the packet listener has the correct information.
+            // Always update the state immediately so the packet listener has the correct
+            // information.
             this.playerHiddenState.put(playerUUID, newStateIsHidden);
 
             // Update entity visibility
@@ -1120,20 +1202,25 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
             }
 
             if (!newStateIsHidden) {
-                // ALWAYS refresh when transitioning to a VISIBLE state. This is crucial to prevent players from getting stuck in a void view.
-                debugLog("State changed for " + player.getName() + " to VISIBLE. Refreshing full view at Y=" + String.format("%.2f", currentY));
+                // ALWAYS refresh when transitioning to a VISIBLE state. This is crucial to
+                // prevent players from getting stuck in a void view.
+                debugLog("State changed for " + player.getName() + " to VISIBLE. Refreshing full view at Y="
+                        + String.format("%.2f", currentY));
                 this.refreshFullView(player);
             } else {
-                // When transitioning to a HIDING state, we can apply a cooldown to prevent lag from rapid movement.
+                // When transitioning to a HIDING state, we can apply a cooldown to prevent lag
+                // from rapid movement.
                 long currentTime = System.currentTimeMillis();
                 long expirationTime = refreshCooldowns.getOrDefault(playerUUID, 0L);
 
                 if (currentTime < expirationTime) {
                     // Cooldown is active, skip the refresh.
-                    debugLog("State changed for " + player.getName() + " to HIDING. Refresh skipped due to active cooldown.");
+                    debugLog("State changed for " + player.getName()
+                            + " to HIDING. Refresh skipped due to active cooldown.");
                 } else {
                     // Cooldown has expired, perform the refresh and start a new cooldown.
-                    debugLog("State changed for " + player.getName() + " to HIDING. Refreshing full view at Y=" + String.format("%.2f", currentY) + " and starting cooldown.");
+                    debugLog("State changed for " + player.getName() + " to HIDING. Refreshing full view at Y="
+                            + String.format("%.2f", currentY) + " and starting cooldown.");
                     this.refreshFullView(player);
                     refreshCooldowns.put(playerUUID, currentTime + refreshCooldownMillis);
                 }
@@ -1162,8 +1249,6 @@ public class EmporiumAntiXPlugin implements org.bukkit.event.Listener, CommandEx
     public String getReplacementBlockType() {
         return replacementBlockType;
     }
-
-
 
     public GeyserFloodgateSupport getGeyserFloodgateSupport() {
         return geyserFloodgateSupport;

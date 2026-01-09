@@ -69,15 +69,13 @@ public class AuctionManager {
             long minutes = cfg.getLong("expiration-minutes", -1L);
             if (minutes > 0) {
                 expirationMillis = minutes * 60L * 1000L;
-                // plugin.getLogger()
-                // .info("Auction ignore-blocks loaded: " + ignoredMaterials + ",
-                // expiration-minutes=" + minutes);
+                plugin.getLogger()
+                        .info("Auction ignore-blocks loaded: " + ignoredMaterials + ", expiration-minutes=" + minutes);
             } else {
                 long days = cfg.getLong("expiration-days", 7L);
                 expirationMillis = days * 24L * 60L * 60L * 1000L;
-                // plugin.getLogger()
-                // .info("Auction ignore-blocks loaded: " + ignoredMaterials + ",
-                // expiration-days=" + days);
+                plugin.getLogger()
+                        .info("Auction ignore-blocks loaded: " + ignoredMaterials + ", expiration-days=" + days);
             }
             // schedule periodic purge
             schedulePurgeTask();
@@ -97,8 +95,7 @@ public class AuctionManager {
 
         // Run every hour (72000 ticks)
         purgeTaskId = Bukkit.getScheduler().runTaskTimer(plugin, this::purgeExpiredAuctions, 20L, 72000L).getTaskId();
-        // plugin.getLogger().info("Scheduled auction purge task (every hour). TaskId="
-        // + purgeTaskId);
+        plugin.getLogger().info("Scheduled auction purge task (every hour). TaskId=" + purgeTaskId);
     }
 
     private void initDatabase() {

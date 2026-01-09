@@ -98,7 +98,7 @@ public class RedstoneManager implements Listener, CommandExecutor {
         // Start live GUI update task (Runs every 1 second / 20 ticks)
         Bukkit.getScheduler().runTaskTimer(plugin, this::updateLiveGUI, 20L, 20L);
 
-        plugin.getLogger().info("RedstoneManager has been enabled!");
+        // plugin.getLogger().info("RedstoneManager has been enabled!");
     }
 
     /**

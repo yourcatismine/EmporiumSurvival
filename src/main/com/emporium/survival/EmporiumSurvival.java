@@ -207,7 +207,8 @@ public class EmporiumSurvival extends JavaPlugin {
                         this);
                 getServer().getServicesManager().register(net.milkbowl.vault.economy.Economy.class, simple, this,
                         org.bukkit.plugin.ServicePriority.Normal);
-                getLogger().info("Registered internal EmporiumVaultEconomy provider (no external provider found).");
+                // getLogger().info("Registered internal EmporiumVaultEconomy provider (no
+                // external provider found).");
             }
         } catch (Throwable t) {
             getLogger().warning("Failed to register internal economy provider: " + t.getMessage());
@@ -503,10 +504,7 @@ public class EmporiumSurvival extends JavaPlugin {
 
         // Register /sell command and load sell prices (in-command loader)
         try {
-            File sellFile = new File(getDataFolder(), "economy/sell/sell.yml");
-            if (!sellFile.exists()) {
-                saveResource("economy/sell/sell.yml", false);
-            }
+            saveResource("economy/sell/sell.yml", false);
         } catch (Throwable ignored) {
         }
         com.emporium.survival.commands.survival.economy.SellCommand sellCommand = new com.emporium.survival.commands.survival.economy.SellCommand(
@@ -531,9 +529,8 @@ public class EmporiumSurvival extends JavaPlugin {
                 getServer().getPluginManager().registerEvents(aucCmd, this);
             } catch (Throwable ignored) {
             }
-            // Bukkit.getLogger()
-            // .info("[EmporiumSurvival] auction command registered: " +
-            // (getCommand("auction") != null));
+            Bukkit.getLogger()
+                    .info("[EmporiumSurvival] auction command registered: " + (getCommand("auction") != null));
         } catch (Throwable ignored) {
         }
 
@@ -648,7 +645,7 @@ public class EmporiumSurvival extends JavaPlugin {
         }
 
         getLogger().info("EmporiumSurvival has been enabled!");
-        getLogger().info("Item Stacking Radius: " + mergeRadius);
+        // getLogger().info("Item Stacking Radius: " + mergeRadius);
 
         // Initialize player data persistence, crate manager and countdown task
         try {
@@ -847,12 +844,14 @@ public class EmporiumSurvival extends JavaPlugin {
         checkInterval = Math.max(1, baseCheckInterval);
         debugMode = config.getBoolean("settings.debug", false);
 
-        getLogger().info("Config loaded. MergeRadius: " + mergeRadius + ", CheckInterval: " + checkInterval);
+        // getLogger().info("Config loaded. MergeRadius: " + mergeRadius + ",
+        // CheckInterval: " + checkInterval);
         // Debug: log crate GUI titles to verify config values
         try {
             String guiTitle = config.getString("settings.crate.gui-title", "Crate");
             String confirmTitle = config.getString("settings.crate.confirm-title", "Crate Confirm");
-            getLogger().info("Loaded crate.gui-title='" + guiTitle + "', crate.confirm-title='" + confirmTitle + "'");
+            // getLogger().info("Loaded crate.gui-title='" + guiTitle + "',
+            // crate.confirm-title='" + confirmTitle + "'");
         } catch (Throwable ignored) {
         }
     }

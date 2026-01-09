@@ -33,12 +33,12 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
 
     public OffendPlugin(EmporiumSurvival plugin) {
         this.plugin = plugin;
-        
+
         try {
             loadOffendConfig();
             this.dbManager = new DatabaseManager(plugin);
 
-            String[] commands = {"offend", "unban", "checkban"};
+            String[] commands = { "offend", "unban", "checkban" };
             for (String cmd : commands) {
                 if (plugin.getCommand(cmd) != null) {
                     plugin.getCommand(cmd).setExecutor(this);
@@ -47,7 +47,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             }
 
             plugin.getServer().getPluginManager().registerEvents(new BanListener(this), plugin);
-            plugin.getLogger().info("Offend module loaded successfully!");
+            // plugin.getLogger().info("Offend module loaded successfully!");
 
         } catch (Exception e) {
             plugin.getLogger().severe("Error enabling Offend module: " + e.getMessage());
@@ -56,10 +56,12 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
     }
 
     public void loadOffendConfig() {
-        if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
+        if (!plugin.getDataFolder().exists())
+            plugin.getDataFolder().mkdirs();
 
         File offendDir = new File(plugin.getDataFolder(), "offend");
-        if (!offendDir.exists()) offendDir.mkdirs();
+        if (!offendDir.exists())
+            offendDir.mkdirs();
 
         File configFile = new File(offendDir, "config.yml");
         if (!configFile.exists()) {
@@ -67,8 +69,10 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                 plugin.saveResource("config.yml", true);
                 File rootConfig = new File(plugin.getDataFolder(), "config.yml");
                 File targetConfig = new File(offendDir, "config.yml");
-                if (rootConfig.exists() && !targetConfig.exists()) rootConfig.renameTo(targetConfig);
-            } catch (Exception ignored) {}
+                if (rootConfig.exists() && !targetConfig.exists())
+                    rootConfig.renameTo(targetConfig);
+            } catch (Exception ignored) {
+            }
         }
         offendConfig = YamlConfiguration.loadConfiguration(configFile);
     }
@@ -85,14 +89,16 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (command.getName().equalsIgnoreCase("unban") || command.getName().equalsIgnoreCase("checkban")) {
             if (args.length == 1) {
-                // Async fetch to prevent lag on tab complete? Ideally yes, but list is usually small.
+                // Async fetch to prevent lag on tab complete? Ideally yes, but list is usually
+                // small.
                 // For now, keeping main thread is okay unless you have 10k banned players.
                 List<String> bannedPlayers = dbManager.getBannedPlayerNames();
                 return StringUtil.copyPartialMatches(args[0], bannedPlayers, new ArrayList<>());
             }
         }
         if (command.getName().equalsIgnoreCase("offend")) {
-            if (args.length == 1) return null;
+            if (args.length == 1)
+                return null;
             if (args.length == 2) {
                 List<String> reasons = new ArrayList<>();
                 if (getOffendConfig().getConfigurationSection("reasons") != null) {
@@ -118,7 +124,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             }
 
             String input = args[0];
-            
+
             // ASYNC Processing for Checkban
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 DatabaseManager.BanInfo info = null;
@@ -133,14 +139,17 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
 
                 DatabaseManager.BanInfo finalInfo = info;
                 Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (finalInfo != null && (finalInfo.expire == -1 || finalInfo.expire > System.currentTimeMillis())) {
+                    if (finalInfo != null
+                            && (finalInfo.expire == -1 || finalInfo.expire > System.currentTimeMillis())) {
                         SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy HH:mm");
                         String bannedDate = sdf.format(new Date(finalInfo.date));
-                        String expiryDate = (finalInfo.expire == -1) ? "Never (Permanent)" : sdf.format(new Date(finalInfo.expire));
+                        String expiryDate = (finalInfo.expire == -1) ? "Never (Permanent)"
+                                : sdf.format(new Date(finalInfo.expire));
                         String bannedBy = (finalInfo.bannedBy != null) ? finalInfo.bannedBy : "Console";
                         String targetDisplay = (finalInfo.playerName != null) ? finalInfo.playerName : input;
 
-                        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&c&m---------------------------------"));
+                        sender.sendMessage(
+                                ChatColor.translateAlternateColorCodes('&', "&c&m---------------------------------"));
                         sender.sendMessage(ChatColor.RED + " Ban Details: " + ChatColor.WHITE + targetDisplay);
                         sender.sendMessage("");
                         sender.sendMessage(ChatColor.RED + " Status: " + ChatColor.GREEN + "Banned");
@@ -149,7 +158,8 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                         sender.sendMessage(ChatColor.RED + " Banned By: " + ChatColor.WHITE + bannedBy);
                         sender.sendMessage(ChatColor.RED + " Date: " + ChatColor.WHITE + bannedDate);
                         sender.sendMessage(ChatColor.RED + " Expires: " + ChatColor.WHITE + expiryDate);
-                        sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&c&m---------------------------------"));
+                        sender.sendMessage(
+                                ChatColor.translateAlternateColorCodes('&', "&c&m---------------------------------"));
                     } else {
                         sender.sendMessage(ChatColor.RED + "No active ban found for player or ID: " + input);
                     }
@@ -168,17 +178,17 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                 sender.sendMessage(ChatColor.RED + "Usage: /unban <player>");
                 return true;
             }
-            
+
             String targetName = args[0];
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
                 if (dbManager.isBanned(target.getUniqueId())) {
                     dbManager.removeBan(target.getUniqueId());
-                    Bukkit.getScheduler().runTask(plugin, () -> 
-                        sender.sendMessage(ChatColor.GREEN + "Successfully unbanned " + ChatColor.YELLOW + targetName));
+                    Bukkit.getScheduler().runTask(plugin, () -> sender
+                            .sendMessage(ChatColor.GREEN + "Successfully unbanned " + ChatColor.YELLOW + targetName));
                 } else {
-                    Bukkit.getScheduler().runTask(plugin, () -> 
-                        sender.sendMessage(ChatColor.RED + targetName + " is not banned."));
+                    Bukkit.getScheduler().runTask(plugin,
+                            () -> sender.sendMessage(ChatColor.RED + targetName + " is not banned."));
                 }
             });
             return true;
@@ -204,14 +214,14 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
 
         OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
         UUID targetUUID = target.getUniqueId();
-        
+
         // --- ASYNC OPTIMIZATION STARTS HERE ---
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            
+
             // 1. Read & Calculate (Background Thread)
             int currentCount = dbManager.getOffenseCount(targetUUID, reasonKey);
             int newCount = currentCount + 1;
-            
+
             // 2. Write New Count (Background Thread)
             dbManager.setOffenseCount(targetUUID, reasonKey, newCount);
 
@@ -224,38 +234,45 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                     for (String key : getOffendConfig().getConfigurationSection(path + ".offenses").getKeys(false)) {
                         try {
                             int num = Integer.parseInt(key);
-                            if (num > maxDefined) maxDefined = num;
-                        } catch (Exception ignored) {}
+                            if (num > maxDefined)
+                                maxDefined = num;
+                        } catch (Exception ignored) {
+                        }
                     }
                     rawDuration = getOffendConfig().getString(path + ".offenses." + maxDefined);
                 }
             }
-            if (rawDuration == null) rawDuration = "30d";
+            if (rawDuration == null)
+                rawDuration = "30d";
 
             String displayReason = getOffendConfig().getString(path + ".display_reason", "Banned");
             boolean wipeData = getOffendConfig().getBoolean(path + ".delete_data", false);
             long expiresAt = parseDuration(rawDuration);
             String banId = String.valueOf(new Random().nextInt(900) + 100);
-            
+
             // 4. Write Ban to DB (Background Thread - The heaviest part)
-            dbManager.addBan(targetUUID, targetName, banId, reasonKey, displayReason, newCount, System.currentTimeMillis(), expiresAt, sender.getName());
+            dbManager.addBan(targetUUID, targetName, banId, reasonKey, displayReason, newCount,
+                    System.currentTimeMillis(), expiresAt, sender.getName());
 
             // 5. Switch back to Main Thread for Kick & Effects
             String finalRawDuration = rawDuration; // For lambda
             Bukkit.getScheduler().runTask(plugin, () -> {
-                if (wipeData) wipePlayerData(target);
+                if (wipeData)
+                    wipePlayerData(target);
 
                 if (target.isOnline()) {
-                    String kickMsg = ChatColor.translateAlternateColorCodes('&', 
-                        "&cYou have been banned.\n&fReason: " + displayReason);
-                    ((Player)target).kickPlayer(kickMsg);
+                    String kickMsg = ChatColor.translateAlternateColorCodes('&',
+                            "&cYou have been banned.\n&fReason: " + displayReason);
+                    ((Player) target).kickPlayer(kickMsg);
                 }
 
-                String readableDuration = finalRawDuration.endsWith("d") ? finalRawDuration.replace("d", " Day") : finalRawDuration;
+                String readableDuration = finalRawDuration.endsWith("d") ? finalRawDuration.replace("d", " Day")
+                        : finalRawDuration;
                 String msg1 = getOffendConfig().getString("messages.admin_line_1", "&cPunished. Offense: %count%");
                 String msg2 = getOffendConfig().getString("messages.admin_line_2", "&cBanned %player% for %duration%");
 
-                sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg1.replace("%count%", String.valueOf(newCount))));
+                sender.sendMessage(
+                        ChatColor.translateAlternateColorCodes('&', msg1.replace("%count%", String.valueOf(newCount))));
                 sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg2
                         .replace("%player%", targetName)
                         .replace("%duration%", readableDuration)
@@ -267,10 +284,13 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
     }
 
     private long parseDuration(String str) {
-        if (str == null || str.equalsIgnoreCase("permanent")) return -1;
+        if (str == null || str.equalsIgnoreCase("permanent"))
+            return -1;
         Calendar cal = Calendar.getInstance();
-        if (str.endsWith("d")) cal.add(Calendar.DAY_OF_MONTH, Integer.parseInt(str.replace("d", "")));
-        else if (str.endsWith("m")) cal.add(Calendar.MINUTE, Integer.parseInt(str.replace("m", "")));
+        if (str.endsWith("d"))
+            cal.add(Calendar.DAY_OF_MONTH, Integer.parseInt(str.replace("d", "")));
+        else if (str.endsWith("m"))
+            cal.add(Calendar.MINUTE, Integer.parseInt(str.replace("m", "")));
         return cal.getTimeInMillis();
     }
 
@@ -286,8 +306,10 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             } else {
                 File worldFolder = Bukkit.getWorlds().get(0).getWorldFolder();
                 File playerData = new File(worldFolder, "playerdata/" + target.getUniqueId() + ".dat");
-                if (playerData.exists()) playerData.delete();
+                if (playerData.exists())
+                    playerData.delete();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+        }
     }
 }

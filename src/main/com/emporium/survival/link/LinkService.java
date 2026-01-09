@@ -40,8 +40,9 @@ public class LinkService {
 
     public void start() {
         boolean linkEnabled = plugin.getConfig().getBoolean("settings.link-api.enabled", true);
-        if (!linkEnabled) return;
-        
+        if (!linkEnabled)
+            return;
+
         int port = plugin.getConfig().getInt("settings.link-api.port", 8081);
         String host = plugin.getConfig().getString("settings.link-api.bind-address", "0.0.0.0");
         try {
@@ -51,27 +52,38 @@ public class LinkService {
             executor = Executors.newCachedThreadPool();
             server.setExecutor(executor);
             server.start();
-            plugin.getLogger().info("Link API started on " + host + ":" + port);
+            // plugin.getLogger().info("Link API started on " + host + ":" + port);
         } catch (IOException ex) {
             plugin.getLogger().warning("Failed to start Link API: " + ex.getMessage());
         }
     }
 
     public void stop() {
-        try { if (server != null) server.stop(0); } catch (Throwable ignored) {}
-        try { if (executor != null) executor.shutdownNow(); } catch (Throwable ignored) {}
+        try {
+            if (server != null)
+                server.stop(0);
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (executor != null)
+                executor.shutdownNow();
+        } catch (Throwable ignored) {
+        }
         codes.clear();
     }
 
     public boolean redeem(String rawCode, Player player) {
-        if (rawCode == null || player == null) return false;
+        if (rawCode == null || player == null)
+            return false;
         String code = normalizeCode(rawCode);
-        if (code == null) return false;
-        
+        if (code == null)
+            return false;
+
         cleanupExpired();
-        
+
         CodeEntry entry = codes.get(code);
-        if (entry == null) return false;
+        if (entry == null)
+            return false;
         if (entry.isExpired()) {
             codes.remove(code);
             return false;
@@ -86,12 +98,12 @@ public class LinkService {
             }
         } catch (Throwable t) {
             plugin.getLogger().warning("Error checking linked status: " + t.getMessage());
-            return false; 
+            return false;
         }
 
         entry.markRedeemed(player.getName(), player.getUniqueId());
         entry.setExpiresAt(System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(1));
-        
+
         persistLinkedPlayer(entry.code, player.getName(), player.getUniqueId());
         return true;
     }
@@ -106,7 +118,7 @@ public class LinkService {
                     return;
                 }
                 cleanupExpired();
-                
+
                 Map<String, String> query = parseQuery(exchange.getRequestURI());
                 boolean waitForRedeem = parseWaitFlag(query);
                 String requestedCode = normalizeCode(query.get("code"));
@@ -119,21 +131,28 @@ public class LinkService {
                     }
                     if (entry.isExpired()) {
                         codes.remove(requestedCode);
-                        send(exchange, 410, "application/json", "{\"code\":\"" + requestedCode + "\",\"status\":\"timeout\",\"expires_in\":0}");
+                        send(exchange, 410, "application/json",
+                                "{\"code\":\"" + requestedCode + "\",\"status\":\"timeout\",\"expires_in\":0}");
                         return;
                     }
                     if (!waitForRedeem) {
-                        send(exchange, 200, "application/json", "{\"code\":\"" + requestedCode + "\",\"status\":\"pending\",\"expires_in\":" + entry.expiresInSeconds() + "}");
+                        send(exchange, 200, "application/json", "{\"code\":\"" + requestedCode
+                                + "\",\"status\":\"pending\",\"expires_in\":" + entry.expiresInSeconds() + "}");
                         return;
                     }
-                    boolean redeemed = waitForEntry(entry, Math.min(TimeUnit.SECONDS.toMillis(60), entry.expiresInSeconds() * 1000L));
+                    boolean redeemed = waitForEntry(entry,
+                            Math.min(TimeUnit.SECONDS.toMillis(60), entry.expiresInSeconds() * 1000L));
                     if (redeemed && entry.playerName != null) {
                         String headUrl = "https://mc-heads.net/avatar/gamertag/" + entry.playerName;
-                        send(exchange, 200, "application/json", "{\"code\":\"" + requestedCode + "\",\"status\":\"linked\",\"name\":\"" + entry.playerName + "\",\"uuid\":\"" + entry.playerUuid + "\",\"skinhead\":\"" + headUrl + "\"}");
+                        send(exchange, 200, "application/json",
+                                "{\"code\":\"" + requestedCode + "\",\"status\":\"linked\",\"name\":\""
+                                        + entry.playerName + "\",\"uuid\":\"" + entry.playerUuid + "\",\"skinhead\":\""
+                                        + headUrl + "\"}");
                         codes.remove(requestedCode);
                     } else {
                         codes.remove(requestedCode);
-                        send(exchange, 408, "application/json", "{\"code\":\"" + requestedCode + "\",\"status\":\"timeout\",\"expires_in\":0}");
+                        send(exchange, 408, "application/json",
+                                "{\"code\":\"" + requestedCode + "\",\"status\":\"timeout\",\"expires_in\":0}");
                     }
                     return;
                 }
@@ -149,11 +168,14 @@ public class LinkService {
                 boolean redeemed = waitForEntry(entry, 60000L);
                 if (redeemed && entry.playerName != null) {
                     String headUrl = "https://mc-heads.net/avatar/gamertag/" + entry.playerName;
-                    send(exchange, 200, "application/json", "{\"code\":\"" + code + "\",\"status\":\"linked\",\"name\":\"" + entry.playerName + "\",\"uuid\":\"" + entry.playerUuid + "\",\"skinhead\":\"" + headUrl + "\"}");
+                    send(exchange, 200, "application/json",
+                            "{\"code\":\"" + code + "\",\"status\":\"linked\",\"name\":\"" + entry.playerName
+                                    + "\",\"uuid\":\"" + entry.playerUuid + "\",\"skinhead\":\"" + headUrl + "\"}");
                     codes.remove(code);
                 } else {
                     codes.remove(code);
-                    send(exchange, 408, "application/json", "{\"code\":\"" + code + "\",\"status\":\"timeout\",\"expires_in\":0}");
+                    send(exchange, 408, "application/json",
+                            "{\"code\":\"" + code + "\",\"status\":\"timeout\",\"expires_in\":0}");
                 }
             } catch (Throwable t) {
                 send(exchange, 500, "text/plain", "Internal Server Error");
@@ -164,33 +186,39 @@ public class LinkService {
     private void persistLinkedPlayer(String code, String name, java.util.UUID uuid) {
         try {
             Path dataDir = plugin.getDataFolder().toPath();
-            if (!Files.exists(dataDir)) Files.createDirectories(dataDir);
-            
+            if (!Files.exists(dataDir))
+                Files.createDirectories(dataDir);
+
             Path db = dataDir.resolve("players.db");
             String headUrl = "https://mc-heads.net/avatar/gamertag/" + name;
-            String json = "{\"code\":\"" + code + "\",\"name\":\"" + name + "\",\"uuid\":\"" + uuid + "\",\"skinhead\":\"" + headUrl + "\",\"linked_at\":\"" + Instant.now().toString() + "\"}\n";
+            String json = "{\"code\":\"" + code + "\",\"name\":\"" + name + "\",\"uuid\":\"" + uuid
+                    + "\",\"skinhead\":\"" + headUrl + "\",\"linked_at\":\"" + Instant.now().toString() + "\"}\n";
             Files.writeString(db, json, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
 
             Path linkedDir = dataDir.resolve("linked");
-            if (!Files.exists(linkedDir)) Files.createDirectories(linkedDir);
+            if (!Files.exists(linkedDir))
+                Files.createDirectories(linkedDir);
             Path linkedFile = linkedDir.resolve(uuid.toString() + ".yml");
-            String yaml = "name: \"" + name + "\"\nuuid: \"" + uuid + "\"\ncode: \"" + code + "\"\nlinked_at: \"" + Instant.now().toString() + "\"\n";
-            Files.writeString(linkedFile, yaml, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+            String yaml = "name: \"" + name + "\"\nuuid: \"" + uuid + "\"\ncode: \"" + code + "\"\nlinked_at: \""
+                    + Instant.now().toString() + "\"\n";
+            Files.writeString(linkedFile, yaml, StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+                    StandardOpenOption.TRUNCATE_EXISTING);
 
             // --- REWARD LOGIC WITH FALLBACK ---
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 try {
                     // Try to find physical files first
                     File spawnerDir = new File(plugin.getDataFolder(), "spawners/spawner");
-                    
+
                     // DEBUG LOG: Tell console exactly where we are looking
                     if (!spawnerDir.exists()) {
-                        plugin.getLogger().info("[LinkRewards] Spawner folder not found at: " + spawnerDir.getAbsolutePath());
+                        plugin.getLogger()
+                                .info("[LinkRewards] Spawner folder not found at: " + spawnerDir.getAbsolutePath());
                         plugin.getLogger().info("[LinkRewards] Using fallback rewards (Zombie/Skeleton/Creeper).");
                     }
 
                     List<String> availableSpawners = new ArrayList<>();
-                    
+
                     if (spawnerDir.exists() && spawnerDir.isDirectory()) {
                         File[] files = spawnerDir.listFiles((dir, f) -> f.toLowerCase().endsWith(".yml"));
                         if (files != null) {
@@ -216,7 +244,7 @@ public class LinkService {
                         String cmd = "spawner give " + name + " " + typeName + " 1";
                         plugin.getServer().dispatchCommand(plugin.getServer().getConsoleSender(), cmd);
                     }
-                    
+
                     Player player = Bukkit.getPlayer(uuid);
                     if (player != null && player.isOnline()) {
                         player.sendMessage(ChatColor.GREEN + "Account Linked! You received 3 random spawners!");
@@ -237,37 +265,53 @@ public class LinkService {
         long now = System.currentTimeMillis();
         codes.entrySet().removeIf(e -> now > e.getValue().expiresAt);
     }
+
     private Map<String, String> parseQuery(URI uri) {
         Map<String, String> map = new java.util.HashMap<>();
-        if (uri.getQuery() == null) return map;
+        if (uri.getQuery() == null)
+            return map;
         for (String p : uri.getQuery().split("&")) {
             String[] kv = p.split("=", 2);
-            if (kv.length > 0) map.put(kv[0], kv.length > 1 ? kv[1] : "");
+            if (kv.length > 0)
+                map.put(kv[0], kv.length > 1 ? kv[1] : "");
         }
         return map;
     }
+
     private boolean parseWaitFlag(Map<String, String> q) {
         String v = q.get("wait");
         return v != null && (v.isEmpty() || "true".equalsIgnoreCase(v) || "1".equals(v));
     }
-    private String normalizeCode(String r) { return r == null || r.trim().isEmpty() ? null : r.trim().toUpperCase(); }
+
+    private String normalizeCode(String r) {
+        return r == null || r.trim().isEmpty() ? null : r.trim().toUpperCase();
+    }
+
     private String generateCode(int len) {
         char[] chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".toCharArray();
         StringBuilder sb = new StringBuilder(len);
-        for(int i=0; i<len; i++) sb.append(chars[random.nextInt(chars.length)]);
+        for (int i = 0; i < len; i++)
+            sb.append(chars[random.nextInt(chars.length)]);
         return sb.toString();
     }
+
     private void send(HttpExchange ex, int status, String type, String body) throws IOException {
         byte[] d = body.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", type + "; charset=utf-8");
         ex.sendResponseHeaders(status, d.length);
-        try(OutputStream os = ex.getResponseBody()){ os.write(d); }
+        try (OutputStream os = ex.getResponseBody()) {
+            os.write(d);
+        }
     }
+
     private boolean waitForEntry(CodeEntry e, long ms) {
         long end = System.currentTimeMillis() + Math.max(1, ms);
-        synchronized(e) {
-            while(!e.redeemed && !e.isExpired() && System.currentTimeMillis() < end) {
-                try { e.wait(Math.max(1, end - System.currentTimeMillis())); } catch(InterruptedException x){}
+        synchronized (e) {
+            while (!e.redeemed && !e.isExpired() && System.currentTimeMillis() < end) {
+                try {
+                    e.wait(Math.max(1, end - System.currentTimeMillis()));
+                } catch (InterruptedException x) {
+                }
             }
             return e.redeemed;
         }
@@ -279,12 +323,31 @@ public class LinkService {
         boolean redeemed;
         String playerName;
         java.util.UUID playerUuid;
-        CodeEntry(String c, long e) { this.code = c; this.expiresAt = e; }
-        boolean isExpired() { return System.currentTimeMillis() > expiresAt; }
-        long expiresInSeconds() { return Math.max(0, (expiresAt - System.currentTimeMillis())/1000); }
-        void setExpiresAt(long e) { this.expiresAt = e; }
+
+        CodeEntry(String c, long e) {
+            this.code = c;
+            this.expiresAt = e;
+        }
+
+        boolean isExpired() {
+            return System.currentTimeMillis() > expiresAt;
+        }
+
+        long expiresInSeconds() {
+            return Math.max(0, (expiresAt - System.currentTimeMillis()) / 1000);
+        }
+
+        void setExpiresAt(long e) {
+            this.expiresAt = e;
+        }
+
         void markRedeemed(String n, java.util.UUID u) {
-            synchronized(this) { redeemed=true; playerName=n; playerUuid=u; notifyAll(); }
+            synchronized (this) {
+                redeemed = true;
+                playerName = n;
+                playerUuid = u;
+                notifyAll();
+            }
         }
     }
 }
