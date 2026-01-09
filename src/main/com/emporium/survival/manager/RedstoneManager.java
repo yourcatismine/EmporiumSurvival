@@ -13,6 +13,10 @@ import org.bukkit.event.block.BlockRedstoneEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.ComponentBuilder;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.ClickEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -126,8 +130,7 @@ public class RedstoneManager implements Listener, CommandExecutor {
                 alertHistory.add(new AlertEvent(chunk, count, AlertType.MASSIVE, nearestPlayer));
 
                 if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
-                    broadcastAdmin(ChatColor.RED + "Massive Lag Machine detected at "
-                            + formatLocation(chunk) + "! Redstone disabled for 60s.");
+                    broadcastAlert("Massive high threshold detected at", chunk, count, THRESHOLD_MASSIVE, 60);
                     lastBroadcastTime = System.currentTimeMillis();
                 }
 
@@ -140,8 +143,7 @@ public class RedstoneManager implements Listener, CommandExecutor {
                 alertHistory.add(new AlertEvent(chunk, count, AlertType.WARNING, nearestPlayer));
 
                 if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
-                    broadcastAdmin(ChatColor.RED + "[RedstoneManager] 2nd Lag Machine detected at "
-                            + formatLocation(chunk) + " (" + count + " events/sec). Temporarily disabled for 20s.");
+                    broadcastAlert("High threshold detected at", chunk, count, THRESHOLD_WARNING, 20);
                     lastBroadcastTime = System.currentTimeMillis();
                 }
             }
@@ -152,6 +154,9 @@ public class RedstoneManager implements Listener, CommandExecutor {
 
         // Cleanup old temp bans
         temporarilyDisabledChunks.entrySet().removeIf(entry -> System.currentTimeMillis() > entry.getValue());
+
+        // Cleanup old alerts (keep only for 1 hour)
+        alertHistory.removeIf(alert -> System.currentTimeMillis() - alert.timestamp > 3600000);
     }
 
     /**
@@ -433,7 +438,7 @@ public class RedstoneManager implements Listener, CommandExecutor {
                         alert.chunk.getZ() * 16 + 8);
 
                 player.teleport(teleportLoc);
-                player.sendMessage(ChatColor.GREEN + "Teleported to alert location!");
+                // player.sendMessage(ChatColor.GREEN + "Teleported to alert location!");
                 player.closeInventory();
             }
         }
@@ -451,10 +456,50 @@ public class RedstoneManager implements Listener, CommandExecutor {
     }
 
     // Helper to send messages to Ops
+    private void broadcastAlert(String prefix, Chunk chunk, int count, int maxThreshold, int seconds) {
+        int x = chunk.getX() * 16 + 8;
+        int z = chunk.getZ() * 16 + 8;
+        int y = chunk.getWorld().getHighestBlockYAt(x, z);
+
+        // Construct the message:
+        // &c[Prefix] &a[x y z] &4[count/max]. &cTemporary disabled for &a<SECONDS>
+
+        TextComponent message = new TextComponent("");
+
+        // Prefix
+        TextComponent part1 = new TextComponent(ChatColor.RED + prefix + " ");
+        message.addExtra(part1);
+
+        // Coords
+        TextComponent coords = new TextComponent(ChatColor.GREEN + "[" + x + " " + y + " " + z + "] ");
+        coords.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/tp " + x + " " + y + " " + z));
+        coords.setHoverEvent(
+                new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder("Click to teleport").create()));
+        message.addExtra(coords);
+
+        // Threshold info
+        TextComponent part2 = new TextComponent(ChatColor.DARK_RED + "[" + count + "/" + maxThreshold + "]. ");
+        message.addExtra(part2);
+
+        // Disabled info
+        TextComponent part3 = new TextComponent(ChatColor.RED + "Temporary disabled for ");
+        message.addExtra(part3);
+
+        TextComponent secondsPart = new TextComponent(ChatColor.GREEN + String.valueOf(seconds) + "s");
+        message.addExtra(secondsPart);
+
+        broadcastAdmin(message);
+    }
+
+    // Helper to send messages to Ops
     private void broadcastAdmin(String message) {
+        broadcastAdmin(new TextComponent(message));
+    }
+
+    private void broadcastAdmin(TextComponent message) {
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (p.hasPermission("emporium.admin.redstone")) {
-                p.sendMessage(message);
+                p.spigot().sendMessage(message);
             }
         }
     }
