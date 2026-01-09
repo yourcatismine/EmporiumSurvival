@@ -144,6 +144,7 @@ com\emporium\survival\listener\AdventClickListener.class
 com\emporium\survival\commands\admin\SetSpawnCommand.class
 com\emporium\survival\listener\CombatListener.class
 com\emporium\survival\mathematics\MathematicsAdminCommand.class
+com\spawners\smartspawner\SmartSpawnerPlugin$SellConfirmationHolder.class
 com\emporium\survival\commands\survival\UnignoreCommand.class
 com\emporium\survival\commands\discord\LinkCommand.class
 com\emporium\survival\link\LinkService$CodeEntry.class

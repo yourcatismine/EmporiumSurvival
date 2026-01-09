@@ -34,7 +34,10 @@ public class SellCommand implements CommandExecutor, Listener {
 
     public SellCommand(EmporiumSurvival plugin) {
         this.plugin = plugin;
-        try { plugin.saveResource("economy/sell/sell.yml", false); } catch (Throwable ignored) {}
+        try {
+            plugin.saveResource("economy/sell/sell.yml", false);
+        } catch (Throwable ignored) {
+        }
         loadPrices();
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
@@ -44,38 +47,48 @@ public class SellCommand implements CommandExecutor, Listener {
         try {
             File f = new File(plugin.getDataFolder(), "economy/sell/sell.yml");
             if (!f.exists()) {
-                try { plugin.saveResource("economy/sell/sell.yml", false); } catch (Throwable ignored) {}
+                try {
+                    plugin.saveResource("economy/sell/sell.yml", false);
+                } catch (Throwable ignored) {
+                }
             }
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);
             // Support list-of-maps format under 'prices':
             // prices:
-            //  - item: DIAMOND
-            //    worth: 10.5
+            // - item: DIAMOND
+            // worth: 10.5
             if (cfg.contains("prices")) {
                 try {
                     List<?> list = cfg.getMapList("prices");
                     for (Object o : list) {
-                        if (!(o instanceof Map)) continue;
+                        if (!(o instanceof Map))
+                            continue;
                         Map<?, ?> entry = (Map<?, ?>) o;
                         Object itemObj = entry.get("item");
                         Object worthObj = entry.get("worth");
-                        if (itemObj == null || worthObj == null) continue;
+                        if (itemObj == null || worthObj == null)
+                            continue;
                         String itemName = itemObj.toString().toUpperCase();
                         try {
                             org.bukkit.Material m = org.bukkit.Material.valueOf(itemName);
                             double price = Double.parseDouble(worthObj.toString());
-                            if (price > 0.0) prices.put(m, price);
-                        } catch (IllegalArgumentException ignored) {}
+                            if (price > 0.0)
+                                prices.put(m, price);
+                        } catch (IllegalArgumentException ignored) {
+                        }
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             } else {
                 // Fallback: support top-level mapping of MATERIAL: price
                 for (String key : cfg.getKeys(false)) {
                     try {
                         org.bukkit.Material m = org.bukkit.Material.valueOf(key.toUpperCase());
                         double price = cfg.getDouble(key, 0.0);
-                        if (price > 0.0) prices.put(m, price);
-                    } catch (IllegalArgumentException ignored) {}
+                        if (price > 0.0)
+                            prices.put(m, price);
+                    } catch (IllegalArgumentException ignored) {
+                    }
                 }
             }
         } catch (Throwable t) {
@@ -83,11 +96,21 @@ public class SellCommand implements CommandExecutor, Listener {
         }
     }
 
-    private boolean isSellable(org.bukkit.Material m) { return prices.containsKey(m); }
-    private double getPrice(org.bukkit.Material m) { return prices.getOrDefault(m, 0.0); }
+    private boolean isSellable(org.bukkit.Material m) {
+        return prices.containsKey(m);
+    }
+
+    private double getPrice(org.bukkit.Material m) {
+        return prices.getOrDefault(m, 0.0);
+    }
+
+    public void reload() {
+        loadPrices();
+    }
 
     @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
+            @NotNull String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(ChatColor.RED + "Only players can use this command.");
             return true;
@@ -97,23 +120,26 @@ public class SellCommand implements CommandExecutor, Listener {
 
         Inventory gui = Bukkit.createInventory(null, 36, GUI_TITLE);
         player.openInventory(gui);
-        
+
         return true;
     }
 
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent event) {
-        if (!event.getView().getTitle().equals(GUI_TITLE)) return;
-        if (!(event.getPlayer() instanceof Player player)) return;
+        if (!event.getView().getTitle().equals(GUI_TITLE))
+            return;
+        if (!(event.getPlayer() instanceof Player player))
+            return;
 
         Inventory inv = event.getInventory();
         double totalValue = 0.0;
         int itemsSold = 0;
-        
+
         List<ItemStack> returnItems = new ArrayList<>();
 
         for (ItemStack item : inv.getContents()) {
-            if (item == null || item.getType() == Material.AIR) continue;
+            if (item == null || item.getType() == Material.AIR)
+                continue;
 
             if (isSellable(item.getType())) {
                 double price = getPrice(item.getType());
@@ -133,42 +159,48 @@ public class SellCommand implements CommandExecutor, Listener {
                     String formattedMoney = String.format("%.2f", totalValue);
 
                     // Chat
-                    player.sendMessage(ChatColor.translateAlternateColorCodes('&', 
-                        "&7You sold &f" + itemsSold + " &7items for &a$" + formattedMoney));
-                    
+                    player.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                            "&7You sold &f" + itemsSold + " &7items for &a$" + formattedMoney));
+
                     // Action Bar
                     String actionBarMsg = ChatColor.translateAlternateColorCodes('&', "&a+$" + formattedMoney);
                     player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(actionBarMsg));
 
                     // Sound: Bell
                     player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 2.0f);
-                    
+
                     // If mixed (some sold, some returned), notify softly
                     if (!returnItems.isEmpty()) {
                         player.sendMessage(ChatColor.RED + "Some items were not sellable and were returned.");
                     }
 
-                    // Record sold items into per-player history (save to src/main/resources/economy/sell/{uuid}-history.db)
+                    // Record sold items into per-player history (save to
+                    // src/main/resources/economy/sell/{uuid}-history.db)
                     try {
                         File histDir = new File("src/main/resources/economy/sell");
-                        if (!histDir.exists()) histDir.mkdirs();
+                        if (!histDir.exists())
+                            histDir.mkdirs();
                         File hf = new File(histDir, player.getUniqueId().toString() + "-history.db");
-                        org.bukkit.configuration.file.YamlConfiguration hcfg = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(hf);
+                        org.bukkit.configuration.file.YamlConfiguration hcfg = org.bukkit.configuration.file.YamlConfiguration
+                                .loadConfiguration(hf);
                         List<?> existing = hcfg.getMapList("history");
                         java.util.List<java.util.Map<String, Object>> hist = new java.util.ArrayList<>();
                         if (existing != null) {
                             for (Object o : existing) {
-                                if (!(o instanceof Map)) continue;
+                                if (!(o instanceof Map))
+                                    continue;
                                 Map<?, ?> m = (Map<?, ?>) o;
                                 java.util.Map<String, Object> copy = new java.util.HashMap<>();
                                 for (Map.Entry<?, ?> e : m.entrySet()) {
-                                    if (e.getKey() != null) copy.put(e.getKey().toString(), e.getValue());
+                                    if (e.getKey() != null)
+                                        copy.put(e.getKey().toString(), e.getValue());
                                 }
                                 hist.add(copy);
                             }
                         }
                         for (ItemStack it : inv.getContents()) {
-                            if (it == null || it.getType() == org.bukkit.Material.AIR) continue;
+                            if (it == null || it.getType() == org.bukkit.Material.AIR)
+                                continue;
                             if (isSellable(it.getType())) {
                                 double price = getPrice(it.getType());
                                 java.util.Map<String, Object> entry = new java.util.HashMap<>();
@@ -181,17 +213,18 @@ public class SellCommand implements CommandExecutor, Listener {
                         }
                         hcfg.set("history", hist);
                         hcfg.save(hf);
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {
+                    }
 
                 } else {
                     player.sendMessage(ChatColor.RED + "Error processing transaction. Items returned.");
-                    returnItems.addAll(List.of(inv.getContents())); 
+                    returnItems.addAll(List.of(inv.getContents()));
                 }
             }
-        } 
+        }
         // --- SCENARIO 2: NOTHING SOLD, BUT ITEMS WERE IN GUI (INVALID ITEMS) ---
         else if (!returnItems.isEmpty()) {
-            
+
             // Chat
             player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7This item is not available for sale."));
 
@@ -207,7 +240,8 @@ public class SellCommand implements CommandExecutor, Listener {
         if (!returnItems.isEmpty()) {
             HashMap<Integer, ItemStack> leftOver = player.getInventory().addItem(returnItems.toArray(new ItemStack[0]));
             if (!leftOver.isEmpty()) {
-                player.sendMessage(ChatColor.RED + "Your inventory is full. Some items have been dropped on the ground.");
+                player.sendMessage(
+                        ChatColor.RED + "Your inventory is full. Some items have been dropped on the ground.");
                 for (ItemStack drop : leftOver.values()) {
                     player.getWorld().dropItem(player.getLocation(), drop);
                 }

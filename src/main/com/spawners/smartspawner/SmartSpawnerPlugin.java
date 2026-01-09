@@ -73,6 +73,42 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         }
     }
 
+    public static class SellConfirmationHolder implements InventoryHolder {
+        private final String locationKey;
+        private final int page;
+        private final Map<Material, Integer> lootToSell;
+        private final double totalPrice;
+
+        public SellConfirmationHolder(String locationKey, int page, Map<Material, Integer> lootToSell,
+                double totalPrice) {
+            this.locationKey = locationKey;
+            this.page = page;
+            this.lootToSell = lootToSell;
+            this.totalPrice = totalPrice;
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return null;
+        }
+
+        public String getLocationKey() {
+            return locationKey;
+        }
+
+        public int getPage() {
+            return page;
+        }
+
+        public Map<Material, Integer> getLootToSell() {
+            return lootToSell;
+        }
+
+        public double getTotalPrice() {
+            return totalPrice;
+        }
+    }
+
     private final Map<String, Long> spawnerData = new HashMap<>();
     private final JavaPlugin plugin;
     private final NamespacedKey spawnerKey;
@@ -81,6 +117,7 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     private final NamespacedKey timerKey;
     private YamlConfiguration guiConfig;
     private final Map<EntityType, YamlConfiguration> entityConfigCache = new EnumMap<>(EntityType.class);
+    private final Map<Material, Double> sellPrices = new HashMap<>();
 
     // 28800 = 10 pages worth of items
     private static final int MAX_CAPACITY = 28800;
@@ -94,6 +131,7 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         this.timerKey = new NamespacedKey(plugin, "smart_spawner_timer");
 
         loadMainConfig();
+        loadSellPrices();
 
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         if (plugin.getCommand("spawner") != null) {
@@ -125,9 +163,57 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         return ChatColor.translateAlternateColorCodes('&', msg);
     }
 
+    private void loadSellPrices() {
+        sellPrices.clear();
+        try {
+            File f = new File(plugin.getDataFolder(), "economy/sell/sell.yml");
+            if (!f.exists()) {
+                try {
+                    plugin.saveResource("economy/sell/sell.yml", false);
+                } catch (Throwable ignored) {
+                }
+            }
+            YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);
+            if (cfg.contains("prices")) {
+                try {
+                    List<?> list = cfg.getMapList("prices");
+                    for (Object o : list) {
+                        if (!(o instanceof Map))
+                            continue;
+                        Map<?, ?> entry = (Map<?, ?>) o;
+                        Object itemObj = entry.get("item");
+                        Object worthObj = entry.get("worth");
+                        if (itemObj == null || worthObj == null)
+                            continue;
+                        String itemName = itemObj.toString().toUpperCase();
+                        try {
+                            Material m = Material.valueOf(itemName);
+                            double price = Double.parseDouble(worthObj.toString());
+                            if (price > 0.0)
+                                sellPrices.put(m, price);
+                        } catch (IllegalArgumentException ignored) {
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable t) {
+            plugin.getLogger().warning("Failed to load economy/sell/sell.yml: " + t.getMessage());
+        }
+    }
+
+    private boolean isSellable(Material m) {
+        return sellPrices.containsKey(m);
+    }
+
+    private double getSellPrice(Material m) {
+        return sellPrices.getOrDefault(m, 0.0);
+    }
+
     // Reload spawner configuration
     public void reload() {
         loadMainConfig();
+        loadSellPrices();
         plugin.getLogger().info("Spawner config reloaded!");
     }
 
@@ -256,7 +342,7 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             cs.update();
 
             placed.getWorld().playSound(placed.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_PLACE, 1.0f, 1.0f);
-            placed.getWorld().spawnParticle(Particle.DRAGON_BREATH, placed.getLocation().add(0.5, 0.5, 0.5), 30, 0.4,
+            placed.getWorld().spawnParticle(Particle.ENCHANT, placed.getLocation().add(0.5, 0.5, 0.5), 30, 0.4,
                     0.4, 0.4);
         }
     }
@@ -603,14 +689,15 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
                         return;
                     }
 
-                    if (clicked.getType() != Material.DISPENSER && clicked.getType() != Material.PAPER) {
+                    if (clicked.getType() != Material.DISPENSER && clicked.getType() != Material.PAPER
+                            && clicked.getType() != Material.GOLD_INGOT) {
                         player.playSound(player.getLocation(), Sound.BLOCK_TRIPWIRE_CLICK_ON, 1f, 1f);
                     }
 
                     if (clicked.getType() == Material.DISPENSER) {
                         handleDropLoot(player, topInv, locKey, currentPage);
                     } else if (clicked.getType() == Material.GOLD_INGOT) {
-                        player.sendMessage(getMessage("feature-locked"));
+                        openSellConfirmationGUI(player, topInv, locKey, currentPage);
                     }
                 }
             }
@@ -636,6 +723,90 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             } else {
                 event.setCancelled(false);
             }
+        }
+    }
+
+    @EventHandler
+    public void onSellConfirmClick(InventoryClickEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof SellConfirmationHolder))
+            return;
+        event.setCancelled(true);
+
+        if (!(event.getWhoClicked() instanceof Player))
+            return;
+        Player player = (Player) event.getWhoClicked();
+        Inventory clickedInv = event.getClickedInventory();
+        Inventory topInv = event.getView().getTopInventory();
+        int rawSlot = event.getRawSlot();
+
+        if (clickedInv != topInv)
+            return;
+
+        SellConfirmationHolder holder = (SellConfirmationHolder) topInv.getHolder();
+        String locKey = holder.getLocationKey();
+        int page = holder.getPage();
+
+        // Slot 11: Cancel
+        if (rawSlot == 11) {
+            player.closeInventory();
+            // Reopen spawner GUI
+            Block block = getBlockFromKey(locKey);
+            if (block != null) {
+                openSmartSpawnerMenu(player, block, page);
+            }
+            return;
+        }
+
+        // Slot 15: Confirm
+        if (rawSlot == 15) {
+            Map<Material, Integer> lootToSell = holder.getLootToSell();
+            double totalPrice = holder.getTotalPrice();
+
+            // Get the spawner inventory
+            Block block = getBlockFromKey(locKey);
+            if (block == null) {
+                player.sendMessage(ChatColor.RED + "Error: Spawner not found.");
+                player.closeInventory();
+                return;
+            }
+
+            // Get economy provider
+            net.milkbowl.vault.economy.Economy econ = plugin.getServer().getServicesManager()
+                    .getRegistration(net.milkbowl.vault.economy.Economy.class).getProvider();
+            if (econ == null) {
+                player.sendMessage(ChatColor.RED + "Economy system not available.");
+                player.closeInventory();
+                return;
+            }
+
+            // Give money to player
+            net.milkbowl.vault.economy.EconomyResponse resp = econ.depositPlayer(player, totalPrice);
+            if (!resp.transactionSuccess()) {
+                player.sendMessage(ChatColor.RED + "Transaction failed: " + resp.errorMessage);
+                player.closeInventory();
+                return;
+            }
+
+            // Clear the spawner loot by resetting timer
+            if (block.getState() instanceof CreatureSpawner) {
+                CreatureSpawner cs = (CreatureSpawner) block.getState();
+                cs.getPersistentDataContainer().set(timerKey, PersistentDataType.LONG, System.currentTimeMillis());
+                cs.update();
+            }
+
+            // Close GUI
+            player.closeInventory();
+
+            // Success message
+            String formattedMoney = String.format("%.2f", totalPrice);
+            player.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                    "&7You sold items for &a$" + formattedMoney));
+            net.md_5.bungee.api.ChatMessageType actionBarType = net.md_5.bungee.api.ChatMessageType.ACTION_BAR;
+            player.spigot().sendMessage(actionBarType,
+                    net.md_5.bungee.api.chat.TextComponent.fromLegacyText(
+                            ChatColor.translateAlternateColorCodes('&', "&a+$" + formattedMoney)));
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 2.0f);
+            return;
         }
     }
 
@@ -756,9 +927,102 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         }
     }
 
+    private void openSellConfirmationGUI(Player player, Inventory spawnerInv, String locKey, int page) {
+        // Calculate loot from slots 0-44 and total price
+        Map<Material, Integer> lootToSell = new HashMap<>();
+        double totalPrice = 0.0;
+        int totalLoot = 0;
+        String lootName = "";
+        Material primaryLoot = null;
+
+        for (int i = 0; i < 45; i++) {
+            ItemStack item = spawnerInv.getItem(i);
+            if (item != null && item.getType() != Material.AIR) {
+                Material mat = item.getType();
+                int amount = item.getAmount();
+
+                lootToSell.put(mat, lootToSell.getOrDefault(mat, 0) + amount);
+                totalLoot += amount;
+
+                if (isSellable(mat)) {
+                    totalPrice += getSellPrice(mat) * amount;
+                }
+
+                if (primaryLoot == null) {
+                    primaryLoot = mat;
+                    lootName = toReadable(mat);
+                }
+            }
+        }
+
+        // If no loot, don't open GUI
+        if (totalLoot == 0) {
+            player.sendMessage(getMessage("feature-locked"));
+            return;
+        }
+
+        // If no sellable items, show message like sell command
+        if (totalPrice == 0.0) {
+            // Chat
+            player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7This item is not available for sale."));
+
+            // Action Bar
+            String actionBarMsg = ChatColor.translateAlternateColorCodes('&', "&cThis item is not available for sale.");
+            net.md_5.bungee.api.ChatMessageType actionBarType = net.md_5.bungee.api.ChatMessageType.ACTION_BAR;
+            player.spigot().sendMessage(actionBarType,
+                    net.md_5.bungee.api.chat.TextComponent.fromLegacyText(actionBarMsg));
+
+            // Sound: Villager No
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+            return;
+        }
+
+        // Create small chest GUI (27 slots)
+        String title = ChatColor.translateAlternateColorCodes('&', "&8ᴄᴏɴꜰɪʀᴍ ѕᴇʟʟ");
+        Inventory confirmGUI = Bukkit.createInventory(
+                new SellConfirmationHolder(locKey, page, lootToSell, totalPrice),
+                27,
+                title);
+
+        // Slot 11: Red glass - Cancel
+        ItemStack cancel = createGuiItem(Material.RED_STAINED_GLASS_PANE,
+                "&4ᴄᴀɴᴄᴇʟ",
+                "&fClick to cancel");
+        confirmGUI.setItem(11, cancel);
+
+        // Slot 13: Entity head - Loot preview
+        String formattedPrice = String.format("%.2f", totalPrice);
+        ItemStack lootItem;
+        if (primaryLoot != null) {
+            lootItem = new ItemStack(primaryLoot);
+            ItemMeta meta = lootItem.getItemMeta();
+            meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aʟᴏᴏᴛ"));
+            List<String> lore = new ArrayList<>();
+            lore.add(ChatColor.translateAlternateColorCodes('&', "&a" + totalLoot + " &f" + lootName));
+            meta.setLore(lore);
+            lootItem.setItemMeta(meta);
+        } else {
+            lootItem = createGuiItem(Material.PLAYER_HEAD,
+                    "&aʟᴏᴏᴛ",
+                    "&a" + totalLoot + " &fItems");
+        }
+        confirmGUI.setItem(13, lootItem);
+
+        // Slot 15: Green glass - Confirm
+        ItemStack confirm = createGuiItem(Material.GREEN_STAINED_GLASS_PANE,
+                "&aᴄᴏɴꜰɪʀᴍ",
+                "&fClick to sell all items",
+                "&7($" + formattedPrice + ")");
+        confirmGUI.setItem(15, confirm);
+
+        player.openInventory(confirmGUI);
+        player.playSound(player.getLocation(), Sound.BLOCK_TRIPWIRE_CLICK_ON, 1f, 1f);
+    }
+
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
         if (event.getInventory().getHolder() instanceof SmartSpawnerHolder ||
+                event.getInventory().getHolder() instanceof SellConfirmationHolder ||
                 (event.getView().getTopInventory().getSize() == 54
                         && event.getView().getTitle().toLowerCase().contains("spawner"))) {
             for (int slot : event.getRawSlots()) {
