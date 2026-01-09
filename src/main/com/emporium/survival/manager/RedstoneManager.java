@@ -311,7 +311,12 @@ public class RedstoneManager implements Listener, CommandExecutor {
         // 1. Check Temp Ban
         if (temporarilyDisabledChunks.containsKey(chunkKey)) {
             if (System.currentTimeMillis() < temporarilyDisabledChunks.get(chunkKey)) {
-                event.setNewCurrent(0); // Kill the signal
+                // Fully disable redstone by setting both old and new current to 0
+                event.setNewCurrent(0);
+                // Also prevent the redstone from updating at all
+                if (event.getOldCurrent() > 0) {
+                    event.setNewCurrent(0);
+                }
                 return;
             } else {
                 temporarilyDisabledChunks.remove(chunkKey); // Time is up, unban
