@@ -503,7 +503,10 @@ public class EmporiumSurvival extends JavaPlugin {
 
         // Register /sell command and load sell prices (in-command loader)
         try {
-            saveResource("economy/sell/sell.yml", false);
+            File sellFile = new File(getDataFolder(), "economy/sell/sell.yml");
+            if (!sellFile.exists()) {
+                saveResource("economy/sell/sell.yml", false);
+            }
         } catch (Throwable ignored) {
         }
         com.emporium.survival.commands.survival.economy.SellCommand sellCommand = new com.emporium.survival.commands.survival.economy.SellCommand(
@@ -528,8 +531,9 @@ public class EmporiumSurvival extends JavaPlugin {
                 getServer().getPluginManager().registerEvents(aucCmd, this);
             } catch (Throwable ignored) {
             }
-            Bukkit.getLogger()
-                    .info("[EmporiumSurvival] auction command registered: " + (getCommand("auction") != null));
+            // Bukkit.getLogger()
+            // .info("[EmporiumSurvival] auction command registered: " +
+            // (getCommand("auction") != null));
         } catch (Throwable ignored) {
         }
 
@@ -802,8 +806,31 @@ public class EmporiumSurvival extends JavaPlugin {
             getLogger().warning("Failed to reload Auction configs: " + e.getMessage());
         }
 
+        // Reload economy sell prices
+        try {
+            org.bukkit.command.PluginCommand sellCmd = getCommand("sell");
+            if (sellCmd != null
+                    && sellCmd.getExecutor() instanceof com.emporium.survival.commands.survival.economy.SellCommand) {
+                ((com.emporium.survival.commands.survival.economy.SellCommand) sellCmd.getExecutor()).reload();
+                getLogger().info("Reloaded sell prices from sell.yml");
+            }
+        } catch (Throwable e) {
+            getLogger().warning("Failed to reload sell prices: " + e.getMessage());
+        }
+
+        // Reload spawner configs
+        try {
+            org.bukkit.command.PluginCommand spawnerCmd = getCommand("customspawner");
+            if (spawnerCmd != null
+                    && spawnerCmd.getExecutor() instanceof com.spawners.smartspawner.SmartSpawnerPlugin) {
+                ((com.spawners.smartspawner.SmartSpawnerPlugin) spawnerCmd.getExecutor()).reload();
+                getLogger().info("Reloaded spawner configs and sell prices");
+            }
+        } catch (Throwable e) {
+            getLogger().warning("Failed to reload spawner configs: " + e.getMessage());
+        }
+
         getLogger().info("EmporiumSurvival configs reloaded successfully!");
-        getLogger().info("Note: Spawner configs require a full plugin reload to update.");
     }
 
     private void shutdownTimedEvents() {
