@@ -955,9 +955,16 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             }
         }
 
-        // If no loot, don't open GUI
+        // If no loot, show message
         if (totalLoot == 0) {
-            player.sendMessage(getMessage("feature-locked"));
+            // Action Bar only
+            String actionBarMsg = ChatColor.translateAlternateColorCodes('&', "&cSpawner has no loot.");
+            net.md_5.bungee.api.ChatMessageType actionBarType = net.md_5.bungee.api.ChatMessageType.ACTION_BAR;
+            player.spigot().sendMessage(actionBarType,
+                    net.md_5.bungee.api.chat.TextComponent.fromLegacyText(actionBarMsg));
+
+            // Sound: Villager No
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
             return;
         }
 

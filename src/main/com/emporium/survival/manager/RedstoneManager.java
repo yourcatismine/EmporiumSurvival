@@ -39,16 +39,17 @@ public class RedstoneManager implements Listener, CommandExecutor {
     private final JavaPlugin plugin;
 
     // Storage for counts and disabled chunks (Using String key "world:x:z" for
-    // reliability)
-    private final Map<String, Integer> chunkRedstoneCounts = new HashMap<>();
-    private final Map<String, Long> temporarilyDisabledChunks = new HashMap<>();
+    // Tracking
+    private final Map<String, Integer> chunkRedstoneCounts = new java.util.concurrent.ConcurrentHashMap<>();
+    private final Map<String, Long> temporarilyDisabledChunks = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.List<AlertEvent> alertHistory = new java.util.concurrent.CopyOnWriteArrayList<>();
     private long lastBroadcastTime = 0;
-
-    // Alert history tracking
-    private final java.util.List<AlertEvent> alertHistory = new java.util.ArrayList<>();
-
-    // Track players viewing the GUI for live updates
+    // GUI viewer tracking
     private final java.util.Set<java.util.UUID> guiViewers = new java.util.HashSet<>();
+    // Track last notification time per chunk to prevent spam
+    private final Map<String, Long> lastNotificationTime = new java.util.concurrent.ConcurrentHashMap<>();
+    // Track last notification time per player (to prevent multi-chunk spam)
+    private final Map<java.util.UUID, Long> playerNotificationCooldown = new java.util.concurrent.ConcurrentHashMap<>();
 
     // Inner class to store alert events
     private static class AlertEvent {
@@ -124,27 +125,45 @@ public class RedstoneManager implements Listener, CommandExecutor {
 
             String nearestPlayer = findNearestPlayer(chunk);
 
+            // Skip if chunk is already disabled
+            if (temporarilyDisabledChunks.containsKey(chunkKey)) {
+                continue;
+            }
+
             // --- RULE 1: Massive Lag Machine (60s Disable) ---
             if (count >= THRESHOLD_MASSIVE) {
-                temporarilyDisabledChunks.put(chunkKey, System.currentTimeMillis() + 60000);
-                alertHistory.add(new AlertEvent(chunk, count, AlertType.MASSIVE, nearestPlayer));
+                // Only notify if not already notified recently (prevent spam)
+                Long lastNotified = lastNotificationTime.get(chunkKey);
+                if (lastNotified == null || System.currentTimeMillis() - lastNotified > 60000) {
+                    temporarilyDisabledChunks.put(chunkKey, System.currentTimeMillis() + 60000);
+                    notifyNearbyPlayers(chunk, 60);
+                    lastNotificationTime.put(chunkKey, System.currentTimeMillis());
+                    alertHistory.add(new AlertEvent(chunk, count, AlertType.MASSIVE, nearestPlayer));
 
-                if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
-                    broadcastAlert("Massive high threshold detected at", chunk, count, THRESHOLD_MASSIVE, 60);
-                    lastBroadcastTime = System.currentTimeMillis();
+                    if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
+                        broadcastAlert("Massive high threshold detected at", chunk, count, THRESHOLD_MASSIVE, 60);
+                        lastBroadcastTime = System.currentTimeMillis();
+                    }
+
+                    plugin.getLogger().warning(
+                            "Massive Lag Machine disabled for 60s at " + formatLocation(chunk) + " (Count: " + count
+                                    + ")");
                 }
-
-                plugin.getLogger().warning(
-                        "Massive Lag Machine disabled for 60s at " + formatLocation(chunk) + " (Count: " + count + ")");
             }
             // --- RULE 2: 2nd Lag Machine (20s Disable) ---
             else if (count >= THRESHOLD_WARNING) {
-                temporarilyDisabledChunks.put(chunkKey, System.currentTimeMillis() + 20000);
-                alertHistory.add(new AlertEvent(chunk, count, AlertType.WARNING, nearestPlayer));
+                // Only notify if not already notified recently (prevent spam)
+                Long lastNotified = lastNotificationTime.get(chunkKey);
+                if (lastNotified == null || System.currentTimeMillis() - lastNotified > 20000) {
+                    temporarilyDisabledChunks.put(chunkKey, System.currentTimeMillis() + 20000);
+                    notifyNearbyPlayers(chunk, 20);
+                    lastNotificationTime.put(chunkKey, System.currentTimeMillis());
+                    alertHistory.add(new AlertEvent(chunk, count, AlertType.WARNING, nearestPlayer));
 
-                if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
-                    broadcastAlert("High threshold detected at", chunk, count, THRESHOLD_WARNING, 20);
-                    lastBroadcastTime = System.currentTimeMillis();
+                    if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
+                        broadcastAlert("High threshold detected at", chunk, count, THRESHOLD_WARNING, 20);
+                        lastBroadcastTime = System.currentTimeMillis();
+                    }
                 }
             }
         }
@@ -183,6 +202,44 @@ public class RedstoneManager implements Listener, CommandExecutor {
         }
 
         return nearest != null ? nearest.getName() : "Unknown";
+    }
+
+    /**
+     * Notify all nearby players that their area has been disabled
+     */
+    private void notifyNearbyPlayers(Chunk chunk, int seconds) {
+        int searchRadius = 3; // chunks
+        long now = System.currentTimeMillis();
+        long cooldown = 30000; // 30 second cooldown per player
+
+        for (int dx = -searchRadius; dx <= searchRadius; dx++) {
+            for (int dz = -searchRadius; dz <= searchRadius; dz++) {
+                try {
+                    Chunk nearChunk = chunk.getWorld().getChunkAt(chunk.getX() + dx, chunk.getZ() + dz);
+                    for (org.bukkit.entity.Entity entity : nearChunk.getEntities()) {
+                        if (entity instanceof org.bukkit.entity.Player) {
+                            org.bukkit.entity.Player player = (org.bukkit.entity.Player) entity;
+
+                            // Check per-player cooldown
+                            Long lastNotified = playerNotificationCooldown.get(player.getUniqueId());
+                            if (lastNotified != null && now - lastNotified < cooldown) {
+                                continue; // Skip this player, they were notified recently
+                            }
+
+                            // Send notification
+                            player.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                                    "&cYour area has been flagged by our &fSystem\n&cHigh redstone threshold has detected to your area.\n&cYour redstones has been disabled for &a"
+                                            + seconds + "s"));
+                            player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BASS, 1.0f, 1.0f);
+
+                            // Update player cooldown
+                            playerNotificationCooldown.put(player.getUniqueId(), now);
+                        }
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+        }
     }
 
     /**
