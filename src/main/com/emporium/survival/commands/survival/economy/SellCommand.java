@@ -226,7 +226,7 @@ public class SellCommand implements CommandExecutor, Listener {
         else if (!returnItems.isEmpty()) {
 
             // Chat
-            player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7This item is not available for sale."));
+            player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cThis item is not available for sale."));
 
             // Action Bar
             String actionBarMsg = ChatColor.translateAlternateColorCodes('&', "&cThis item is not available for sale.");

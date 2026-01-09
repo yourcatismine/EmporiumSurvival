@@ -1,5 +1,41 @@
 # EmporiumSurvival Configuration (cleaned)
 
+# Command visibility configuration
+# Only commands in this list will be visible to non-OP players in tab completion
+# All other commands will be hidden and blocked from execution
+command-whitelist:
+  enabled: true
+  # List of commands that should be visible (without the / prefix)
+  allowed-commands:
+    - "spawn"
+    - "warp"
+    - "home"
+    - "sethome"
+    - "delhome"
+    - "tpa"
+    - "tpaccept"
+    - "tpdeny"
+    - "msg"
+    - "tell"
+    - "whisper"
+    - "reply"
+    - "balance"
+    - "bal"
+    - "pay"
+    - "shop"
+    - "sell"
+    - "crate"
+    - "discord"
+    - "store"
+    - "fly"
+    - "anvil"
+    - "craft"
+    - "echest"
+    - "repair"
+    - "hidename"
+    - "bottle"
+    - "nightvision"
+
 chat-format: "{prefix}{name}: {message}"
 chat-format-no-prefix: "{name}: {message}"
 

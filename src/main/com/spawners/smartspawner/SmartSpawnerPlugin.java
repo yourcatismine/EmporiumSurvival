@@ -971,7 +971,7 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         // If no sellable items, show message like sell command
         if (totalPrice == 0.0) {
             // Chat
-            player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&7This item is not available for sale."));
+            player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cThis item is not available for sale."));
 
             // Action Bar
             String actionBarMsg = ChatColor.translateAlternateColorCodes('&', "&cThis item is not available for sale.");
