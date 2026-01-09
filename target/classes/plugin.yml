@@ -70,6 +70,9 @@ commands:
   pay:
     description: Pay another player
     usage: /pay <player> <amount>
+  baltop:
+    description: View the top richest players
+    usage: /baltop
   economy:
     description: Admin economy management command
     usage: /economy <give|set|remove> <player> <amount>

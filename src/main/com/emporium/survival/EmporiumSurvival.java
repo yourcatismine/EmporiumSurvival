@@ -549,6 +549,15 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("balance").setExecutor(bc);
             getCommand("balance").setTabCompleter(bc);
         }
+        if (getCommand("baltop") != null) {
+            com.emporium.survival.commands.survival.economy.BaltopCommand bc = new com.emporium.survival.commands.survival.economy.BaltopCommand(
+                    this);
+            getCommand("baltop").setExecutor(bc);
+            try {
+                getServer().getPluginManager().registerEvents(bc, this);
+            } catch (Throwable ignored) {
+            }
+        }
 
         if (getCommand("pay") != null) {
             com.emporium.survival.commands.survival.economy.PayCommand pc = new com.emporium.survival.commands.survival.economy.PayCommand(
