@@ -37,6 +37,7 @@ com\emporium\survival\listener\BanListener.class
 com\emporium\survival\placeholder\EmporiumPlaceholders.class
 com\emporium\survival\commands\admin\SusCommand$3.class
 com\emporium\survival\manager\PlayerData.class
+com\emporium\survival\commands\survival\StatsCommand.class
 com\emporium\survival\listener\DeathMessageListener.class
 com\emporium\survival\listener\DuelClickListener.class
 com\antixray\PaperOptimizer$ChunkRefreshTask.class

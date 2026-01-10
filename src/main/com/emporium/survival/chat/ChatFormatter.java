@@ -151,10 +151,10 @@ public class ChatFormatter {
                             new net.md_5.bungee.api.chat.ComponentBuilder(hoverText.toString()).create()));
                 }
 
-                // Add click event to teleport
+                // Add click event to view stats
                 nameComponent.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(
                         net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND,
-                        "/tpa " + player.getName()));
+                        "/stats " + player.getName()));
             } catch (Throwable ignored) {
             }
 

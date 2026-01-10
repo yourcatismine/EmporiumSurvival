@@ -321,3 +321,6 @@ commands:
     usage: /rdst
     permission: emporium.admin.redstone
     permission-message: "You do not have permission"
+  stats:
+    description: Open player stats GUI
+    usage: /stats

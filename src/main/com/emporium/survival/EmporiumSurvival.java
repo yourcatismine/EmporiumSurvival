@@ -615,6 +615,10 @@ public class EmporiumSurvival extends JavaPlugin {
             getCommand("sell").setExecutor(sellCommand);
         }
 
+        if (getCommand("stats") != null) {
+            getCommand("stats").setExecutor(new com.emporium.survival.commands.survival.StatsCommand(this));
+        }
+
         // Initialize Auction manager and register /auction command
         try {
             auctionManager = new com.emporium.survival.manager.AuctionManager(this);

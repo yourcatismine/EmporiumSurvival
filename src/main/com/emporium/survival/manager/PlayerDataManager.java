@@ -39,8 +39,8 @@ public class PlayerDataManager {
                 ln = ln.trim();
                 if (ln.isEmpty())
                     continue;
-                // format: uuid,name,countdownSeconds,keys
-                String[] parts = ln.split(",", 4);
+                // format: uuid,name,countdownSeconds,keys,stats
+                String[] parts = ln.split(",", 5);
                 if (parts.length < 3)
                     continue;
                 try {
@@ -78,6 +78,12 @@ public class PlayerDataManager {
                             }
                         }
                     }
+                    if (parts.length >= 5) {
+                        try {
+                            pd.setShopSpent(Double.parseDouble(parts[4]));
+                        } catch (Throwable ignored) {
+                        }
+                    }
                     map.put(u, pd);
                 } catch (Throwable ignored) {
                 }
@@ -102,6 +108,7 @@ public class PlayerDataManager {
                     first = false;
                     sb.append(e.getKey()).append('=').append(e.getValue());
                 }
+                sb.append(",").append(String.format("%.2f", pd.getShopSpent()));
                 sb.append('\n');
             }
             Files.write(dbFile.toPath(), sb.toString().getBytes(StandardCharsets.UTF_8));

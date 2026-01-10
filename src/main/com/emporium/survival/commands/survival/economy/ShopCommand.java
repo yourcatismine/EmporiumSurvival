@@ -34,7 +34,7 @@ public class ShopCommand implements CommandExecutor, Listener {
     private final EmporiumSurvival plugin;
     private final Map<String, FileConfiguration> categoryConfigs = new HashMap<>();
     private FileConfiguration mainConfig;
-    
+
     private final Map<Integer, String> mainMenuSlots = new HashMap<>();
     private final Map<UUID, BuyingSession> buyingSessions = new HashMap<>();
 
@@ -43,16 +43,19 @@ public class ShopCommand implements CommandExecutor, Listener {
         loadConfigs();
     }
 
-    public void reload() { loadConfigs(); }
+    public void reload() {
+        loadConfigs();
+    }
 
     private void loadConfigs() {
         File mainFile = new File(plugin.getDataFolder(), "economy/shop/config.yml");
-        if (!mainFile.exists()) plugin.saveResource("economy/shop/config.yml", false);
+        if (!mainFile.exists())
+            plugin.saveResource("economy/shop/config.yml", false);
         mainConfig = YamlConfiguration.loadConfiguration(mainFile);
 
         File categoryFolder = new File(plugin.getDataFolder(), "economy/shop/categories");
         if (!categoryFolder.exists()) {
-            categoryFolder.mkdirs(); 
+            categoryFolder.mkdirs();
         }
 
         categoryConfigs.clear();
@@ -75,7 +78,8 @@ public class ShopCommand implements CommandExecutor, Listener {
     }
 
     @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
+            @NotNull String[] args) {
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
             if (sender.hasPermission("emporium.admin")) {
                 loadConfigs();
@@ -99,7 +103,7 @@ public class ShopCommand implements CommandExecutor, Listener {
         buyingSessions.remove(player.getUniqueId());
         String title = color(mainConfig.getString("gui-title", "&8ѕʜᴏᴘ"));
         Inventory gui = Bukkit.createInventory(null, 27, title);
-        
+
         if (mainConfig.contains("categories")) {
             ConfigurationSection cats = mainConfig.getConfigurationSection("categories");
             for (String key : cats.getKeys(false)) {
@@ -121,26 +125,27 @@ public class ShopCommand implements CommandExecutor, Listener {
 
         String title = color(config.getString("gui-title", "&8ѕʜᴏᴘ"));
         Inventory gui = Bukkit.createInventory(null, 27, title);
-        
+
         if (config.contains("items")) {
             ConfigurationSection items = config.getConfigurationSection("items");
             for (String key : items.getKeys(false)) {
                 int slot = items.getInt(key + ".slot");
-                
+
                 String matName = items.getString(key + ".material", "STONE");
                 Material mat = Material.getMaterial(matName.toUpperCase());
-                if (mat == null) mat = Material.STONE;
+                if (mat == null)
+                    mat = Material.STONE;
                 double price = items.getDouble(key + ".price", 0.0);
                 int amount = items.getInt(key + ".amount", 1);
-                
+
                 ItemStack item = new ItemStack(mat, amount);
                 ItemMeta meta = item.getItemMeta();
-                
+
                 List<String> lore = new ArrayList<>();
                 String priceStr = String.format("%,.0f", price);
                 lore.add(color("&fBuy price: &a$" + priceStr));
                 meta.setLore(lore);
-                
+
                 item.setItemMeta(meta);
                 gui.setItem(slot, item);
             }
@@ -157,29 +162,30 @@ public class ShopCommand implements CommandExecutor, Listener {
         int space = getSpaceFor(player.getInventory(), session.baseItem);
         if (space <= 0) {
             sendInventoryFull(player);
-            return; 
+            return;
         }
 
         String rawName = formatName(session.baseItem).toUpperCase();
         String fancyName = toSmallCaps(rawName);
         String title = color("&8ʙᴜʏɪɴɢ " + fancyName);
-        if (title.length() > 32) title = title.substring(0, 32);
-        
+        if (title.length() > 32)
+            title = title.substring(0, 32);
+
         Inventory gui = Bukkit.createInventory(null, 27, title);
-        
-        int maxStack = session.baseItem.getMaxStackSize(); 
+
+        int maxStack = session.baseItem.getMaxStackSize();
 
         // Display Item
         ItemStack displayItem = session.baseItem.clone();
-        displayItem.setAmount(Math.min(session.quantity, maxStack)); 
+        displayItem.setAmount(Math.min(session.quantity, maxStack));
         ItemMeta meta = displayItem.getItemMeta();
-        
+
         double total = session.unitPrice * session.quantity;
         String totalStr = String.format("%,.0f", total);
-        
+
         List<String> lore = new ArrayList<>();
         lore.add(color("&fBuy price: &a$" + totalStr));
-        
+
         meta.setLore(lore);
         displayItem.setItemMeta(meta);
         gui.setItem(13, displayItem);
@@ -190,24 +196,26 @@ public class ShopCommand implements CommandExecutor, Listener {
 
         // Increments
         List<Integer> values = session.incrementValues;
-        int[] addSlots = {15, 16, 17};
-        int[] remSlots = {11, 10, 9};
+        int[] addSlots = { 15, 16, 17 };
+        int[] remSlots = { 11, 10, 9 };
 
         for (int i = 0; i < values.size(); i++) {
-            if (i >= addSlots.length) break;
+            if (i >= addSlots.length)
+                break;
             int val = values.get(i);
-            
+
             // Add Button
             if (session.quantity < maxStack) {
                 gui.setItem(addSlots[i], createGuiItem(Material.LIME_STAINED_GLASS_PANE, "&aAdd " + val, ""));
             }
-            
+
             // Remove Button Logic (FIXED)
             // 1. Can we remove 'val' and still have at least 1 left? (e.g. 11 - 10 = 1)
             boolean canRemoveNormal = (session.quantity - val >= 1);
-            
+
             // 2. Are we maxed out and want to reset to 1? (e.g. 64 - 64, reset)
-            // CRITICAL FIX: Added 'maxStack > 1' to prevent this triggering for Shulker Boxes (Stack Size 1)
+            // CRITICAL FIX: Added 'maxStack > 1' to prevent this triggering for Shulker
+            // Boxes (Stack Size 1)
             boolean canRemoveReset = (session.quantity == maxStack && val == maxStack && maxStack > 1);
 
             if (canRemoveNormal || canRemoveReset) {
@@ -223,10 +231,10 @@ public class ShopCommand implements CommandExecutor, Listener {
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
         String title = event.getView().getTitle();
-        if (title.equals(color(mainConfig.getString("gui-title", "&8ѕʜᴏᴘ"))) || 
-            title.startsWith(color("&8ѕʜᴏᴘ - ")) || 
-            title.startsWith(color("&8ʙᴜʏɪɴɢ"))) {
-            
+        if (title.equals(color(mainConfig.getString("gui-title", "&8ѕʜᴏᴘ"))) ||
+                title.startsWith(color("&8ѕʜᴏᴘ - ")) ||
+                title.startsWith(color("&8ʙᴜʏɪɴɢ"))) {
+
             int topSize = event.getView().getTopInventory().getSize();
             for (int slot : event.getRawSlots()) {
                 if (slot < topSize) {
@@ -243,14 +251,16 @@ public class ShopCommand implements CommandExecutor, Listener {
         Player player = (Player) event.getWhoClicked();
         Inventory clickedInv = event.getClickedInventory();
         Inventory topInv = event.getView().getTopInventory();
-        
-        if (clickedInv == null) return;
+
+        if (clickedInv == null)
+            return;
 
         boolean isShop = title.equals(color(mainConfig.getString("gui-title", "&8ѕʜᴏᴘ"))) ||
-                         title.startsWith(color("&8ѕʜᴏᴘ - ")) ||
-                         title.startsWith(color("&8ʙᴜʏɪɴɢ"));
+                title.startsWith(color("&8ѕʜᴏᴘ - ")) ||
+                title.startsWith(color("&8ʙᴜʏɪɴɢ"));
 
-        if (!isShop) return;
+        if (!isShop)
+            return;
 
         if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
             event.setCancelled(true);
@@ -261,12 +271,13 @@ public class ShopCommand implements CommandExecutor, Listener {
             if (event.isShiftClick()) {
                 event.setCancelled(true);
             }
-            return; 
+            return;
         }
 
-        event.setCancelled(true); 
+        event.setCancelled(true);
 
-        if (event.getCurrentItem() == null || event.getCurrentItem().getType() == Material.AIR) return;
+        if (event.getCurrentItem() == null || event.getCurrentItem().getType() == Material.AIR)
+            return;
 
         if (event.getCurrentItem().getType() != Material.BLACK_STAINED_GLASS_PANE) {
             playSound(player, Sound.BLOCK_TRIPWIRE_CLICK_ON);
@@ -293,7 +304,7 @@ public class ShopCommand implements CommandExecutor, Listener {
             if (session != null) {
                 if (getSpaceFor(player.getInventory(), session.baseItem) <= 0) {
                     sendInventoryFull(player);
-                    return; 
+                    return;
                 }
                 buyingSessions.put(player.getUniqueId(), session);
                 openBuyingMenu(player, session);
@@ -305,26 +316,26 @@ public class ShopCommand implements CommandExecutor, Listener {
             BuyingSession session = buyingSessions.get(player.getUniqueId());
             int maxStack = session.baseItem.getMaxStackSize();
 
-            if (slot == 21) { 
+            if (slot == 21) {
                 openCategory(player, session.categoryFileName);
                 return;
             }
 
-            if (slot == 23) { 
+            if (slot == 23) {
                 processPurchase(player, session);
                 return;
             }
 
             List<Integer> values = session.incrementValues;
-            int[] addSlots = {15, 16, 17};
-            int[] remSlots = {11, 10, 9};
+            int[] addSlots = { 15, 16, 17 };
+            int[] remSlots = { 11, 10, 9 };
 
             for (int i = 0; i < addSlots.length; i++) {
                 if (slot == addSlots[i] && i < values.size()) {
                     int val = values.get(i);
                     if (session.quantity < maxStack) {
                         session.quantity = Math.min(session.quantity + val, maxStack);
-                        openBuyingMenu(player, session); 
+                        openBuyingMenu(player, session);
                     }
                     return;
                 }
@@ -337,7 +348,7 @@ public class ShopCommand implements CommandExecutor, Listener {
                     if (session.quantity - val >= 1) {
                         session.quantity -= val;
                         openBuyingMenu(player, session);
-                    } 
+                    }
                     // Remove Reset (Max -> 1)
                     else if (session.quantity == maxStack && val == maxStack && maxStack > 1) {
                         session.quantity = 1; // Reset to 1
@@ -350,20 +361,21 @@ public class ShopCommand implements CommandExecutor, Listener {
     }
 
     @EventHandler
-    public void onClose(InventoryCloseEvent event) {}
+    public void onClose(InventoryCloseEvent event) {
+    }
 
     // --- LOGIC ---
 
     private void processPurchase(Player player, BuyingSession session) {
         int spaceAvailable = getSpaceFor(player.getInventory(), session.baseItem);
-        
+
         if (spaceAvailable <= 0) {
             sendInventoryFull(player);
-            return; 
+            return;
         }
 
         int buyAmount = Math.min(session.quantity, spaceAvailable);
-        
+
         Economy econ = plugin.getServer().getServicesManager().getRegistration(Economy.class).getProvider();
         double totalCost = session.unitPrice * buyAmount;
 
@@ -374,18 +386,25 @@ public class ShopCommand implements CommandExecutor, Listener {
         }
 
         econ.withdrawPlayer(player, totalCost);
-        
+
         ItemStack toGive = session.baseItem.clone();
         toGive.setAmount(buyAmount);
-        
-        player.getInventory().addItem(toGive); 
-        
+
+        player.getInventory().addItem(toGive);
+
         playSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
+
+        // Track spending
+        com.emporium.survival.manager.PlayerData pd = plugin.getPlayerDataManager().get(player.getUniqueId());
+        if (pd != null) {
+            pd.addShopSpent(totalCost);
+            plugin.getPlayerDataManager().savePlayer(player.getUniqueId());
+        }
     }
 
     private void sendInventoryFull(Player player) {
         String msg = color("&cYour inventory is full!");
-        player.sendMessage(msg); 
+        player.sendMessage(msg);
         player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(msg));
         playSound(player, Sound.ENTITY_VILLAGER_NO);
     }
@@ -409,19 +428,22 @@ public class ShopCommand implements CommandExecutor, Listener {
             String cfgTitle = color(entry.getValue().getString("gui-title"));
             if (guiTitle.equals(cfgTitle)) {
                 ConfigurationSection items = entry.getValue().getConfigurationSection("items");
-                if (items == null) return null;
+                if (items == null)
+                    return null;
 
                 for (String key : items.getKeys(false)) {
                     int slot = items.getInt(key + ".slot");
                     if (slot == clickedSlot) {
                         String matName = items.getString(key + ".material", "STONE");
                         Material mat = Material.getMaterial(matName.toUpperCase());
-                        if (mat == null) mat = Material.STONE;
-                        
+                        if (mat == null)
+                            mat = Material.STONE;
+
                         ItemStack base = new ItemStack(mat);
                         double price = items.getDouble(key + ".price");
                         List<Integer> values = items.getIntegerList(key + ".values");
-                        if (values.isEmpty()) values = Arrays.asList(1, 10, 64);
+                        if (values.isEmpty())
+                            values = Arrays.asList(1, 10, 64);
 
                         return new BuyingSession(base, price, entry.getKey(), values);
                     }
@@ -434,13 +456,16 @@ public class ShopCommand implements CommandExecutor, Listener {
     private ItemStack createConfigItem(ConfigurationSection section) {
         String matName = section.getString("material", "STONE");
         Material mat = Material.getMaterial(matName.toUpperCase());
-        if (mat == null) mat = Material.STONE;
+        if (mat == null)
+            mat = Material.STONE;
         ItemStack item = new ItemStack(mat, 1);
         ItemMeta meta = item.getItemMeta();
-        if (section.contains("name")) meta.setDisplayName(color(section.getString("name")));
+        if (section.contains("name"))
+            meta.setDisplayName(color(section.getString("name")));
         if (section.contains("lore")) {
             List<String> lore = new ArrayList<>();
-            for (String s : section.getStringList("lore")) lore.add(color(s));
+            for (String s : section.getStringList("lore"))
+                lore.add(color(s));
             meta.setLore(lore);
         }
         item.setItemMeta(meta);
@@ -451,7 +476,8 @@ public class ShopCommand implements CommandExecutor, Listener {
         ItemStack item = new ItemStack(mat);
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(color(name));
-        if (!loreLine.isEmpty()) meta.setLore(Collections.singletonList(color(loreLine)));
+        if (!loreLine.isEmpty())
+            meta.setLore(Collections.singletonList(color(loreLine)));
         item.setItemMeta(meta);
         return item;
     }
@@ -461,7 +487,10 @@ public class ShopCommand implements CommandExecutor, Listener {
     }
 
     private void playSound(Player p, Sound s) {
-        try { p.playSound(p.getLocation(), s, 1f, 1f); } catch (Exception ignored) {}
+        try {
+            p.playSound(p.getLocation(), s, 1f, 1f);
+        } catch (Exception ignored) {
+        }
     }
 
     private String formatName(ItemStack item) {
@@ -509,10 +538,11 @@ public class ShopCommand implements CommandExecutor, Listener {
         ItemStack baseItem;
         double unitPrice;
         int quantity;
-        String categoryFileName; 
+        String categoryFileName;
         List<Integer> incrementValues;
 
-        public BuyingSession(ItemStack baseItem, double unitPrice, String categoryFileName, List<Integer> incrementValues) {
+        public BuyingSession(ItemStack baseItem, double unitPrice, String categoryFileName,
+                List<Integer> incrementValues) {
             this.baseItem = baseItem;
             this.unitPrice = unitPrice;
             this.categoryFileName = categoryFileName;

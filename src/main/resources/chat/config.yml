@@ -10,7 +10,7 @@ hover-lore:
     - "&6☠ &fDeaths &6%deaths%"
     - "&5★ &fShards &5%shards%"
     - "&7&m----------"
-    - "&7ᴄʟɪᴄᴋ ᴛᴏ ᴛᴇʟᴇᴘᴏʀᴛ"
+    - "&7ᴄʟɪᴄᴋ ᴛᴏ ᴠɪᴇᴡ ѕᴛᴀᴛѕ"
 
 chat-filter:
   cooldown-ms: 2000
@@ -146,3 +146,4 @@ command-whitelist:
     - "gsmp"
     - "rdst"
     - "crate"
+    - "stats"

@@ -39,7 +39,8 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
     }
 
     @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
+            @NotNull String[] args) {
         if (!(sender instanceof Player p)) {
             sender.sendMessage(ChatColor.RED + "Only players can use this command.");
             return true;
@@ -89,28 +90,31 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
         }
 
         // Bottom controls
-            // Only show previous arrow when page > 1
-            if (page > 1) {
-                ItemStack prev = new ItemStack(Material.ARROW);
-                ItemMeta pm = prev.getItemMeta();
-                pm.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aʙᴀᴄᴋ"));
-                pm.setLore(Collections.singletonList(ChatColor.translateAlternateColorCodes('&', "&fClick to go to the previous page")));
-                prev.setItemMeta(pm);
-                gui.setItem(45, prev);
-            }
+        // Only show previous arrow when page > 1
+        if (page > 1) {
+            ItemStack prev = new ItemStack(Material.ARROW);
+            ItemMeta pm = prev.getItemMeta();
+            pm.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aʙᴀᴄᴋ"));
+            pm.setLore(Collections
+                    .singletonList(ChatColor.translateAlternateColorCodes('&', "&fClick to go to the previous page")));
+            prev.setItemMeta(pm);
+            gui.setItem(45, prev);
+        }
 
         ItemStack anvil = new ItemStack(Material.ANVIL);
         ItemMeta am = anvil.getItemMeta();
         am.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aѕᴇʟʟ ʜɪsᴛᴏʀʏ"));
         String modeText = byName ? "By name" : "Amount";
-        am.setLore(Arrays.asList(ChatColor.translateAlternateColorCodes('&', "&fClick to sort"), ChatColor.translateAlternateColorCodes('&', "&f(" + modeText + ")")));
+        am.setLore(Arrays.asList(ChatColor.translateAlternateColorCodes('&', "&fClick to sort"),
+                ChatColor.translateAlternateColorCodes('&', "&f(" + modeText + ")")));
         anvil.setItemMeta(am);
         gui.setItem(49, anvil);
 
         ItemStack next = new ItemStack(Material.ARROW);
         ItemMeta nm = next.getItemMeta();
         nm.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aɴᴇхᴛ"));
-        nm.setLore(Collections.singletonList(ChatColor.translateAlternateColorCodes('&', "&fClick to go to the next page")));
+        nm.setLore(Collections
+                .singletonList(ChatColor.translateAlternateColorCodes('&', "&fClick to go to the next page")));
         next.setItemMeta(nm);
         gui.setItem(53, next);
 
@@ -121,24 +125,33 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
         List<AggEntry> out = new ArrayList<>();
         try {
             File f = new File("src/main/resources/economy/sell/" + uid.toString() + "-history.db");
-            if (!f.exists()) return out;
+            if (!f.exists())
+                return out;
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);
             List<?> list = cfg.getMapList("history");
             Map<Material, AggEntry> agg = new HashMap<>();
             for (Object o : list) {
-                if (!(o instanceof Map)) continue;
+                if (!(o instanceof Map))
+                    continue;
                 Map<?, ?> m = (Map<?, ?>) o;
                 Object itemO = m.get("item");
                 Object amountO = m.get("amount");
                 Object totalO = m.get("total");
-                if (itemO == null) continue;
+                if (itemO == null)
+                    continue;
                 String name = itemO.toString();
                 try {
                     Material mat = Material.valueOf(name);
                     long amount = 0;
                     double total = 0.0;
-                    try { amount = Long.parseLong(amountO.toString()); } catch (Throwable ignored) {}
-                    try { total = Double.parseDouble(totalO.toString()); } catch (Throwable ignored) {}
+                    try {
+                        amount = Long.parseLong(amountO.toString());
+                    } catch (Throwable ignored) {
+                    }
+                    try {
+                        total = Double.parseDouble(totalO.toString());
+                    } catch (Throwable ignored) {
+                    }
                     AggEntry e = agg.get(mat);
                     if (e == null) {
                         e = new AggEntry();
@@ -150,20 +163,25 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
                         e.amount += amount;
                         e.total += total;
                     }
-                } catch (IllegalArgumentException ignored) {}
+                } catch (IllegalArgumentException ignored) {
+                }
             }
             out.addAll(agg.values());
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
         return out;
     }
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
-        if (event.getView() == null || event.getView().getTitle() == null) return;
+        if (event.getView() == null || event.getView().getTitle() == null)
+            return;
         String stripped = ChatColor.stripColor(event.getView().getTitle());
-        if (!stripped.toLowerCase().startsWith("ѕᴇʟʟ ʜɪѕᴛᴏʀʏ")) return;
+        if (!stripped.toLowerCase().startsWith("ѕᴇʟʟ ʜɪѕᴛᴏʀʏ"))
+            return;
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player)) return;
+        if (!(event.getWhoClicked() instanceof Player))
+            return;
         Player p = (Player) event.getWhoClicked();
         String title = ChatColor.stripColor(event.getView().getTitle());
         int page = 1;
@@ -171,10 +189,12 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
             int a = title.indexOf("(page ");
             if (a >= 0) {
                 String sub = title.substring(a + 6).trim();
-                if (sub.endsWith(")")) sub = sub.substring(0, sub.length() - 1);
+                if (sub.endsWith(")"))
+                    sub = sub.substring(0, sub.length() - 1);
                 page = Integer.parseInt(sub);
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
 
         int slot = event.getRawSlot();
 
@@ -216,26 +236,59 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
 
     private String capitalize(String s) {
         s = s.replace('_', ' ').toLowerCase();
-        if (s.length() == 0) return s;
+        if (s.length() == 0)
+            return s;
         return Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
     private String formatCurrencyCompact(double v) {
-        if (Double.isNaN(v) || Double.isInfinite(v)) return "$0";
+        if (Double.isNaN(v) || Double.isInfinite(v))
+            return "$0";
         String sign = v < 0 ? "-" : "";
         v = Math.abs(v);
-        if (v >= 1_000_000_000) return sign + String.format("$%.2fB", v / 1_000_000_000.0);
-        if (v >= 1_000_000) return sign + String.format("$%.2fM", v / 1_000_000.0);
-        if (v >= 1_000) return sign + String.format("$%.2fK", v / 1_000.0);
+        if (v >= 1_000_000_000)
+            return sign + String.format("$%.2fB", v / 1_000_000_000.0);
+        if (v >= 1_000_000)
+            return sign + String.format("$%.2fM", v / 1_000_000.0);
+        if (v >= 1_000)
+            return sign + String.format("$%.2fK", v / 1_000.0);
         return sign + String.format("$%.2f", v);
     }
 
     private String formatNumberCompact(long n) {
         long v = Math.abs(n);
         String sign = n < 0 ? "-" : "";
-        if (v >= 1_000_000_000) return sign + String.format("%.2fB", v / 1_000_000_000.0);
-        if (v >= 1_000_000) return sign + String.format("%.2fM", v / 1_000_000.0);
-        if (v >= 1_000) return sign + String.format("%.2fK", v / 1_000.0);
+        if (v >= 1_000_000_000)
+            return sign + String.format("%.2fB", v / 1_000_000_000.0);
+        if (v >= 1_000_000)
+            return sign + String.format("%.2fM", v / 1_000_000.0);
+        if (v >= 1_000)
+            return sign + String.format("%.2fK", v / 1_000.0);
         return sign + Long.toString(v);
+    }
+
+    public static double getTotalSold(UUID uid) {
+        double total = 0.0;
+        try {
+            File f = new File("src/main/resources/economy/sell/" + uid.toString() + "-history.db");
+            if (!f.exists())
+                return 0.0;
+            YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);
+            List<?> list = cfg.getMapList("history");
+            for (Object o : list) {
+                if (!(o instanceof Map))
+                    continue;
+                Map<?, ?> m = (Map<?, ?>) o;
+                Object totalO = m.get("total");
+                if (totalO != null) {
+                    try {
+                        total += Double.parseDouble(totalO.toString());
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return total;
     }
 }
