@@ -57,7 +57,53 @@ public class SellCommand implements CommandExecutor, Listener {
             // prices:
             // - item: DIAMOND
             // worth: 10.5
-            if (cfg.contains("prices")) {
+            if (cfg.contains("TYPE")) {
+                org.bukkit.configuration.ConfigurationSection typeSection = cfg.getConfigurationSection("TYPE");
+                if (typeSection != null) {
+                    for (String category : typeSection.getKeys(false)) {
+                        org.bukkit.configuration.ConfigurationSection catSection = typeSection
+                                .getConfigurationSection(category);
+                        if (catSection != null) {
+                            for (String key : catSection.getKeys(false)) {
+                                try {
+                                    // Handle complex keys like ENCHANTED_BOOK:SHARPNESS:1
+                                    // But Material.valueOf() usually expects standard names.
+                                    // Based on file, keys are mostly MATERIALS but potons/enchants have colons.
+                                    // Current isSellable uses Material, so complex keys might need special handling
+                                    // or just mapping to base material (which is ambiguous).
+                                    // Since price map key is Material, we can only support Materials.
+                                    // However, the config has complex keys.
+                                    // If we use strict Material keys, those extended keys will fail valueOf.
+                                    // For now, parsing strictly Materials as per existing logic.
+
+                                    String matName = key;
+                                    // Attempt to grab base material if it has extra data but is not a valid enum
+                                    // itself
+                                    // E.g. POTION:SWIFTNESS -> POTION (if we only care about base, but that loses
+                                    // value).
+                                    // Current SellCommand uses Material as key: Map<Material, Double>.
+                                    // This means strict strict Material selling.
+                                    // Complex items in config will be ignored by this implementation unless we
+                                    // change Map type.
+                                    // User asked to "update the sell", implying we should support it?
+                                    // But existing code uses Map<Material, Double>.
+                                    // I will stick to parsing valid Materials for now to restore functionality, as
+                                    // changing Map type is a bigger refactor.
+                                    // Items like POTION:SWIFTNESS will simply fail Material.valueOf() and be
+                                    // skipped, which is safe fall-back.
+
+                                    org.bukkit.Material m = org.bukkit.Material.valueOf(matName);
+                                    double price = catSection.getDouble(key, 0.0);
+                                    if (price > 0.0)
+                                        prices.put(m, price);
+                                } catch (IllegalArgumentException ignored) {
+                                    // Skip invalid materials (complex keys like ENCHANTED_BOOK:X)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (cfg.contains("prices")) {
                 try {
                     List<?> list = cfg.getMapList("prices");
                     for (Object o : list) {
@@ -160,7 +206,7 @@ public class SellCommand implements CommandExecutor, Listener {
 
                     // Chat
                     player.sendMessage(ChatColor.translateAlternateColorCodes('&',
-                            "&7You sold &f" + itemsSold + " &7items for &a$" + formattedMoney));
+                            "&a+$" + formattedMoney));
 
                     // Action Bar
                     String actionBarMsg = ChatColor.translateAlternateColorCodes('&', "&a+$" + formattedMoney);

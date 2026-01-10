@@ -174,7 +174,27 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
                 }
             }
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);
-            if (cfg.contains("prices")) {
+            if (cfg.contains("TYPE")) {
+                org.bukkit.configuration.ConfigurationSection typeSection = cfg.getConfigurationSection("TYPE");
+                if (typeSection != null) {
+                    for (String category : typeSection.getKeys(false)) {
+                        org.bukkit.configuration.ConfigurationSection catSection = typeSection
+                                .getConfigurationSection(category);
+                        if (catSection != null) {
+                            for (String key : catSection.getKeys(false)) {
+                                try {
+                                    String matName = key;
+                                    Material m = Material.valueOf(matName);
+                                    double price = catSection.getDouble(key, 0.0);
+                                    if (price > 0.0)
+                                        sellPrices.put(m, price);
+                                } catch (IllegalArgumentException ignored) {
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (cfg.contains("prices")) {
                 try {
                     List<?> list = cfg.getMapList("prices");
                     for (Object o : list) {

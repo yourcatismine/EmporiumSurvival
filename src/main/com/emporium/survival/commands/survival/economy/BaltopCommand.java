@@ -287,7 +287,7 @@ public class BaltopCommand implements CommandExecutor, Listener {
         } else if (balance >= 1_000_000) {
             return String.format("%.1fM", balance / 1_000_000.0);
         } else if (balance >= 1_000) {
-            return String.format("%.1fk", balance / 1_000.0);
+            return String.format("%.2fk", balance / 1_000.0);
         } else {
             return String.format("%.2f", balance);
         }
