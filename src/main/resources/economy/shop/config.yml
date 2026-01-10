@@ -12,7 +12,7 @@ categories:
   nether_shop:
     slot: 12
     file: "nether.yml"
-    material: NETHER_BRICK
+    material: NETHERRACK
     name: "&aɴᴇᴛʜᴇʀ ѕʜᴏᴘ"
     lore:
       - "&fClick to view the nether shop"
@@ -24,3 +24,19 @@ categories:
     name: "&aɢᴇᴀʀ ѕʜᴏᴘ"
     lore:
       - "&fClick to view the gear shop"
+
+  food_shop:
+    slot: 14
+    file: "food.yml"
+    material: COOKED_BEEF
+    name: "&aғᴏᴏᴅ ѕʜᴏᴘ"
+    lore:
+      - "&fClick to view the food shop"
+
+  shard_shop:
+    slot: 15
+    file: "shard.yml"
+    material: AMETHYST_SHARD
+    name: "&5ѕʜᴀʀᴅ ѕʜᴏᴘ"
+    lore:
+      - "&fClick to view the shard shop"
