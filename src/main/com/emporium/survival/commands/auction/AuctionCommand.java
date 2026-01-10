@@ -1125,6 +1125,14 @@ public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
         if (title == null)
             return;
 
+        // SKIP ALL SHOP GUIs - let ShopCommand handle them
+        if (title.equals(ChatColor.DARK_GRAY + "ѕʜᴏᴘ") ||
+                title.startsWith(ChatColor.DARK_GRAY + "ѕʜᴏᴘ - ") ||
+                title.startsWith(ChatColor.DARK_GRAY + "ʙᴜʏɪɴɢ") ||
+                title.equals(ChatColor.DARK_GRAY + "ᴄᴏɴꜰɪʀᴍ ᴘᴜʀᴄʜᴀѕᴇ")) {
+            return;
+        }
+
         // Confirm listing GUI handling
         if (title.startsWith(ChatColor.DARK_GRAY + "ᴄᴏɴꜰɪʀᴍ ʟɪѕᴛɪɴɢ")) {
             event.setCancelled(true);

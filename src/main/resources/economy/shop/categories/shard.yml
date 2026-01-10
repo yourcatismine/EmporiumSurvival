@@ -1,0 +1,102 @@
+gui-title: "&8ѕʜᴏᴘ - ѕʜᴀʀᴅ ѕʜᴏᴘ"
+
+items:
+  # Keys
+  common_key:
+    material: TRIPWIRE_HOOK
+    key: "Common Key"
+    name: "&aᴄᴏᴍᴍᴏɴ ᴋᴇʏ"
+    slot: 2
+    shard_price: 200
+
+  prime_key:
+    material: TRIPWIRE_HOOK
+    key: "Prime Key"
+    name: "&9ᴘʀɪᴍᴇ ᴋᴇʏ"
+    slot: 3
+    shard_price: 1500
+
+  gold_key:
+    material: TRIPWIRE_HOOK
+    key: "Gold Key"
+    name: "&6ɢᴏʟᴅ ᴋᴇʏ"
+    slot: 4
+    shard_price: 1500
+
+  amethyst_key:
+    material: TRIPWIRE_HOOK
+    key: "Amethyst Key"
+    name: "&5ᴀᴍᴇᴛʜʏѕᴛ ᴋᴇʏ"
+    slot: 5
+    shard_price: 4000
+
+  crimson_key:
+    material: TRIPWIRE_HOOK
+    key: "Crimson Key"
+    name: "&4ᴄʀɪᴍѕᴏɴ ᴋᴇʏ"
+    slot: 6
+    shard_price: 2000
+
+  # Spawners
+  pig_spawner:
+    material: SPAWNER
+    spawner: "PIG"
+    name: "&dᴘɪɢ ѕᴘᴀᴡɴᴇʀ"
+    slot: 9
+    shard_price: 250
+
+  cow_spawner:
+    material: SPAWNER
+    spawner: "COW"
+    name: "&cᴄᴏᴡ ѕᴘᴀᴡɴᴇʀ"
+    slot: 10
+    shard_price: 350
+
+  zombie_spawner:
+    material: SPAWNER
+    spawner: "ZOMBIE"
+    name: "&aᴢᴏᴍʙɪᴇ ѕᴘᴀᴡɴᴇʀ"
+    slot: 11
+    shard_price: 400
+
+  spider_spawner:
+    material: SPAWNER
+    spawner: "SPIDER"
+    name: "&csᴘɪᴅᴇʀ ѕᴘᴀᴡɴᴇʀ"
+    slot: 12
+    shard_price: 750
+
+  skeleton_spawner:
+    material: SPAWNER
+    spawner: "SKELETON"
+    name: "&fsᴋᴇʟᴇᴛᴏɴ ѕᴘᴀᴡɴᴇʀ"
+    slot: 13
+    shard_price: 500
+
+  creeper_spawner:
+    material: SPAWNER
+    spawner: "CREEPER"
+    name: "&cᴄʀᴇᴇᴘᴇʀ ѕᴘᴀᴡɴᴇʀ"
+    slot: 14
+    shard_price: 625
+
+  zombified_piglin_spawner:
+    material: SPAWNER
+    spawner: "ZOMBIFIED_PIGLIN"
+    name: "&eᴢᴏᴍʙɪꜰɪᴇᴅ ᴘɪɢʟɪɴ ѕᴘᴀᴡɴᴇʀ"
+    slot: 15
+    shard_price: 750
+
+  blaze_spawner:
+    material: SPAWNER
+    spawner: "BLAZE"
+    name: "&6ʙʟᴀᴢᴇ ѕᴘᴀᴡɴᴇʀ"
+    slot: 16
+    shard_price: 1000
+
+  iron_golem_spawner:
+    material: SPAWNER
+    spawner: "IRON_GOLEM"
+    name: "&fɪʀᴏɴ ɢᴏʟᴇᴍ ѕᴘᴀᴡɴᴇʀ"
+    slot: 17
+    shard_price: 1500

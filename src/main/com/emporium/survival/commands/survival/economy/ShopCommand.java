@@ -16,6 +16,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -37,6 +38,7 @@ public class ShopCommand implements CommandExecutor, Listener {
 
     private final Map<Integer, String> mainMenuSlots = new HashMap<>();
     private final Map<UUID, BuyingSession> buyingSessions = new HashMap<>();
+    private final Map<UUID, ShardPurchaseSession> shardPurchaseSessions = new HashMap<>();
 
     public ShopCommand(EmporiumSurvival plugin) {
         this.plugin = plugin;
@@ -48,31 +50,51 @@ public class ShopCommand implements CommandExecutor, Listener {
     }
 
     private void loadConfigs() {
-        File mainFile = new File(plugin.getDataFolder(), "economy/shop/config.yml");
-        if (!mainFile.exists())
-            plugin.saveResource("economy/shop/config.yml", false);
-        mainConfig = YamlConfiguration.loadConfiguration(mainFile);
-
-        File categoryFolder = new File(plugin.getDataFolder(), "economy/shop/categories");
-        if (!categoryFolder.exists()) {
-            categoryFolder.mkdirs();
-        }
-
         categoryConfigs.clear();
         mainMenuSlots.clear();
 
-        File[] files = categoryFolder.listFiles((dir, name) -> name.endsWith(".yml"));
-        if (files != null) {
-            for (File file : files) {
-                categoryConfigs.put(file.getName(), YamlConfiguration.loadConfiguration(file));
+        File configFile = new File(plugin.getDataFolder(), "economy/shop/config.yml");
+        if (!configFile.exists()) {
+            plugin.saveResource("economy/shop/config.yml", false);
+        }
+        mainConfig = YamlConfiguration.loadConfiguration(configFile);
+
+        // Ensure categories directory exists
+        File categoriesDir = new File(plugin.getDataFolder(), "economy/shop/categories");
+        if (!categoriesDir.exists()) {
+            categoriesDir.mkdirs();
+        }
+
+        // Extract default category files from JAR if they don't exist
+        String[] defaultCategories = { "end.yml", "nether.yml", "gear.yml", "food.yml", "shard.yml" };
+        for (String categoryFile : defaultCategories) {
+            File targetFile = new File(categoriesDir, categoryFile);
+            if (!targetFile.exists()) {
+                try {
+                    plugin.saveResource("economy/shop/categories/" + categoryFile, false);
+                } catch (Exception e) {
+                    // File doesn't exist in JAR, skip
+                }
             }
         }
 
+        // Load all .yml files in the categories directory
+        File[] categoryFiles = categoriesDir.listFiles((dir, name) -> name.toLowerCase().endsWith(".yml"));
+        if (categoryFiles != null) {
+            for (File categoryFile : categoryFiles) {
+                String fileName = categoryFile.getName();
+                FileConfiguration cfg = YamlConfiguration.loadConfiguration(categoryFile);
+                categoryConfigs.put(fileName, cfg);
+            }
+        }
+
+        // Build main menu slots from config
         if (mainConfig.contains("categories")) {
-            for (String key : mainConfig.getConfigurationSection("categories").getKeys(false)) {
-                int slot = mainConfig.getInt("categories." + key + ".slot");
-                String fileName = mainConfig.getString("categories." + key + ".file");
-                mainMenuSlots.put(slot, fileName);
+            ConfigurationSection cats = mainConfig.getConfigurationSection("categories");
+            for (String key : cats.getKeys(false)) {
+                int slot = cats.getInt(key + ".slot");
+                String file = cats.getString(key + ".file");
+                mainMenuSlots.put(slot, file);
             }
         }
     }
@@ -117,6 +139,8 @@ public class ShopCommand implements CommandExecutor, Listener {
 
     private void openCategory(Player player, String fileName) {
         buyingSessions.remove(player.getUniqueId());
+        shardPurchaseSessions.remove(player.getUniqueId());
+
         FileConfiguration config = categoryConfigs.get(fileName);
         if (config == null) {
             player.sendMessage(ChatColor.RED + "Category file not found: " + fileName);
@@ -135,19 +159,41 @@ public class ShopCommand implements CommandExecutor, Listener {
                 Material mat = Material.getMaterial(matName.toUpperCase());
                 if (mat == null)
                     mat = Material.STONE;
-                double price = items.getDouble(key + ".price", 0.0);
-                int amount = items.getInt(key + ".amount", 1);
 
-                ItemStack item = new ItemStack(mat, amount);
-                ItemMeta meta = item.getItemMeta();
+                // Check if this is a shard shop item
+                if (items.contains(key + ".shard_price")) {
+                    int shardPrice = items.getInt(key + ".shard_price");
+                    String itemName = items.getString(key + ".name", "");
 
-                List<String> lore = new ArrayList<>();
-                String priceStr = String.format("%,.0f", price);
-                lore.add(color("&fBuy price: &a$" + priceStr));
-                meta.setLore(lore);
+                    ItemStack item = new ItemStack(mat, 1);
+                    ItemMeta meta = item.getItemMeta();
 
-                item.setItemMeta(meta);
-                gui.setItem(slot, item);
+                    if (!itemName.isEmpty()) {
+                        meta.setDisplayName(color(itemName));
+                    }
+
+                    List<String> lore = new ArrayList<>();
+                    lore.add(color("&fBuy price: &5" + shardPrice + "x &lShards"));
+                    meta.setLore(lore);
+
+                    item.setItemMeta(meta);
+                    gui.setItem(slot, item);
+                } else {
+                    // Normal shop item (money-based)
+                    double price = items.getDouble(key + ".price", 0.0);
+                    int amount = items.getInt(key + ".amount", 1);
+
+                    ItemStack item = new ItemStack(mat, amount);
+                    ItemMeta meta = item.getItemMeta();
+
+                    List<String> lore = new ArrayList<>();
+                    String priceStr = String.format("%,.0f", price);
+                    lore.add(color("&fBuy price: &a$" + priceStr));
+                    meta.setLore(lore);
+
+                    item.setItemMeta(meta);
+                    gui.setItem(slot, item);
+                }
             }
         }
 
@@ -245,7 +291,7 @@ public class ShopCommand implements CommandExecutor, Listener {
         }
     }
 
-    @EventHandler
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = false)
     public void onInventoryClick(InventoryClickEvent event) {
         String title = event.getView().getTitle();
         Player player = (Player) event.getWhoClicked();
@@ -257,13 +303,16 @@ public class ShopCommand implements CommandExecutor, Listener {
 
         boolean isShop = title.equals(color(mainConfig.getString("gui-title", "&8ѕʜᴏᴘ"))) ||
                 title.startsWith(color("&8ѕʜᴏᴘ - ")) ||
-                title.startsWith(color("&8ʙᴜʏɪɴɢ"));
+                title.startsWith(color("&8ʙᴜʏɪɴɢ")) ||
+                title.equals(color("&8ᴄᴏɴꜰɪʀᴍ ᴘᴜʀᴄʜᴀѕᴇ"));
 
         if (!isShop)
             return;
 
+        // CANCEL IMMEDIATELY to prevent auction from interfering
+        event.setCancelled(true);
+
         if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR) {
-            event.setCancelled(true);
             return;
         }
 
@@ -273,8 +322,6 @@ public class ShopCommand implements CommandExecutor, Listener {
             }
             return;
         }
-
-        event.setCancelled(true);
 
         if (event.getCurrentItem() == null || event.getCurrentItem().getType() == Material.AIR)
             return;
@@ -300,6 +347,15 @@ public class ShopCommand implements CommandExecutor, Listener {
                 return;
             }
 
+            // Check for shard shop item first
+            ShardPurchaseSession shardSession = findShardSessionFromClick(player, title, slot);
+            if (shardSession != null) {
+                shardPurchaseSessions.put(player.getUniqueId(), shardSession);
+                openShardConfirmation(player, shardSession);
+                return;
+            }
+
+            // Regular shop item
             BuyingSession session = findSessionFromClick(player, title, slot);
             if (session != null) {
                 if (getSpaceFor(player.getInventory(), session.baseItem) <= 0) {
@@ -358,6 +414,25 @@ public class ShopCommand implements CommandExecutor, Listener {
                 }
             }
         }
+
+        // Handle shard confirmation GUI
+        if (shardPurchaseSessions.containsKey(player.getUniqueId()) && title.equals(color("&8ᴄᴏɴꜰɪʀᴍ ᴘᴜʀᴄʜᴀѕᴇ"))) {
+            event.setCancelled(true); // Prevent auction from touching this
+            ShardPurchaseSession session = shardPurchaseSessions.get(player.getUniqueId());
+
+            // Cancel button (slot 11)
+            if (slot == 11 && event.getCurrentItem().getType() == Material.RED_STAINED_GLASS_PANE) {
+                shardPurchaseSessions.remove(player.getUniqueId());
+                openCategory(player, session.categoryFile);
+                return;
+            }
+
+            // Confirm button (slot 15)
+            if (slot == 15 && event.getCurrentItem().getType() == Material.GREEN_STAINED_GLASS_PANE) {
+                processShardPurchase(player, session);
+                return;
+            }
+        }
     }
 
     @EventHandler
@@ -389,6 +464,39 @@ public class ShopCommand implements CommandExecutor, Listener {
 
         ItemStack toGive = session.baseItem.clone();
         toGive.setAmount(buyAmount);
+
+        // Apply potion effects if configured
+        if (session.potionEffects != null && !session.potionEffects.isEmpty()) {
+            if (toGive.getType() == Material.ARROW || toGive.getType() == Material.TIPPED_ARROW) {
+                // Convert to tipped arrow if it's a regular arrow
+                if (toGive.getType() == Material.ARROW) {
+                    toGive.setType(Material.TIPPED_ARROW);
+                }
+
+                org.bukkit.inventory.meta.PotionMeta potionMeta = (org.bukkit.inventory.meta.PotionMeta) toGive
+                        .getItemMeta();
+                if (potionMeta != null) {
+                    for (String effectName : session.potionEffects) {
+                        try {
+                            org.bukkit.potion.PotionEffectType effectType = org.bukkit.potion.PotionEffectType
+                                    .getByName(effectName);
+                            if (effectType != null) {
+                                // Duration in ticks (20 ticks = 1 second)
+                                int durationTicks = session.effectDuration * 20;
+                                // Level is 0-indexed in the PotionEffect constructor
+                                int amplifier = session.effectLevel - 1;
+                                org.bukkit.potion.PotionEffect effect = new org.bukkit.potion.PotionEffect(
+                                        effectType, durationTicks, amplifier, false, true, true);
+                                potionMeta.addCustomEffect(effect, true);
+                            }
+                        } catch (Exception e) {
+                            // Ignore invalid effect names
+                        }
+                    }
+                    toGive.setItemMeta(potionMeta);
+                }
+            }
+        }
 
         player.getInventory().addItem(toGive);
 
@@ -445,7 +553,12 @@ public class ShopCommand implements CommandExecutor, Listener {
                         if (values.isEmpty())
                             values = Arrays.asList(1, 10, 64);
 
-                        return new BuyingSession(base, price, entry.getKey(), values);
+                        // Parse potion effects
+                        List<String> effects = items.getStringList(key + ".effects");
+                        int duration = items.getInt(key + ".effect_duration", 30);
+                        int level = items.getInt(key + ".effect_level", 1);
+
+                        return new BuyingSession(base, price, entry.getKey(), values, effects, duration, level);
                     }
                 }
             }
@@ -534,20 +647,169 @@ public class ShopCommand implements CommandExecutor, Listener {
         return sb.toString();
     }
 
+    private void processShardPurchase(Player player, ShardPurchaseSession session) {
+        // Get player's shards
+        com.emporium.survival.manager.PlayerData pd = plugin.getPlayerDataManager().get(player.getUniqueId());
+        if (pd == null) {
+            player.sendMessage(ChatColor.RED + "Error loading your data!");
+            playSound(player, Sound.ENTITY_VILLAGER_NO);
+            return;
+        }
+
+        double currentShards = pd.getShards();
+        if (currentShards < session.shardPrice) {
+            String errorMsg = ChatColor.RED + "You don't have enough shards!";
+            player.sendMessage(errorMsg);
+            player.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
+                    new net.md_5.bungee.api.chat.TextComponent(errorMsg));
+            playSound(player, Sound.ENTITY_VILLAGER_NO);
+            // Re-open the confirmation GUI to keep it open
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (shardPurchaseSessions.containsKey(player.getUniqueId())) {
+                    openShardConfirmation(player, session);
+                }
+            }, 1L);
+            return;
+        }
+
+        // Deduct shards
+        pd.setShards(currentShards - session.shardPrice);
+        plugin.getPlayerDataManager().savePlayer(player.getUniqueId());
+
+        // Give the item
+        if (session.keyType != null) {
+            // It's a key - increment count
+            pd.addKey(session.keyType);
+            plugin.getPlayerDataManager().savePlayer(player.getUniqueId());
+        } else if (session.spawnerType != null) {
+            // It's a spawner - execute spawner command
+            String cmd = "spawner give " + player.getName() + " " + session.spawnerType + " 1";
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
+        } else {
+            player.sendMessage(ChatColor.RED + "Error: Item type not recognized!");
+            // Refund shards
+            pd.setShards(currentShards);
+            plugin.getPlayerDataManager().savePlayer(player.getUniqueId());
+            playSound(player, Sound.ENTITY_VILLAGER_NO);
+            return;
+        }
+
+        playSound(player, Sound.ENTITY_EXPERIENCE_ORB_PICKUP);
+        String categoryFile = session.categoryFile;
+        shardPurchaseSessions.remove(player.getUniqueId());
+        // Return to shard shop so they can buy more
+        openCategory(player, categoryFile);
+    }
+
+    private ShardPurchaseSession findShardSessionFromClick(Player player, String guiTitle, int clickedSlot) {
+        for (Map.Entry<String, FileConfiguration> entry : categoryConfigs.entrySet()) {
+            String cfgTitle = color(entry.getValue().getString("gui-title"));
+            if (guiTitle.equals(cfgTitle)) {
+                ConfigurationSection items = entry.getValue().getConfigurationSection("items");
+                if (items == null)
+                    return null;
+
+                for (String key : items.getKeys(false)) {
+                    int slot = items.getInt(key + ".slot");
+                    if (slot == clickedSlot && items.contains(key + ".shard_price")) {
+                        String matName = items.getString(key + ".material", "STONE");
+                        Material mat = Material.getMaterial(matName.toUpperCase());
+                        if (mat == null)
+                            mat = Material.STONE;
+
+                        String displayName = items.getString(key + ".name", "");
+                        int shardPrice = items.getInt(key + ".shard_price");
+                        String keyType = items.getString(key + ".key", null);
+                        String spawnerType = items.getString(key + ".spawner", null);
+
+                        return new ShardPurchaseSession(key, displayName, shardPrice, keyType, spawnerType,
+                                entry.getKey(), mat);
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private void openShardConfirmation(Player player, ShardPurchaseSession session) {
+        Inventory gui = Bukkit.createInventory(null, 27, color("&8ᴄᴏɴꜰɪʀᴍ ᴘᴜʀᴄʜᴀѕᴇ"));
+
+        // Cancel button (slot 11)
+        ItemStack cancel = new ItemStack(Material.RED_STAINED_GLASS_PANE);
+        ItemMeta cancelMeta = cancel.getItemMeta();
+        cancelMeta.setDisplayName(color("&4ᴄᴀɴᴄᴇʟ"));
+        List<String> cancelLore = new ArrayList<>();
+        cancelLore.add(color("&fClick to cancel"));
+        cancelMeta.setLore(cancelLore);
+        cancel.setItemMeta(cancelMeta);
+        gui.setItem(11, cancel);
+
+        // Item preview (slot 13)
+        ItemStack preview = new ItemStack(session.displayMaterial);
+        ItemMeta previewMeta = preview.getItemMeta();
+        if (!session.displayName.isEmpty()) {
+            previewMeta.setDisplayName(color(session.displayName));
+        }
+        List<String> previewLore = new ArrayList<>();
+        previewLore.add(color("&fBuy price: &5" + session.shardPrice + "x &lShards"));
+        previewMeta.setLore(previewLore);
+        preview.setItemMeta(previewMeta);
+        gui.setItem(13, preview);
+
+        // Confirm button (slot 15)
+        ItemStack confirm = new ItemStack(Material.GREEN_STAINED_GLASS_PANE);
+        ItemMeta confirmMeta = confirm.getItemMeta();
+        confirmMeta.setDisplayName(color("&aᴄᴏɴꜰɪʀᴍ"));
+        List<String> confirmLore = new ArrayList<>();
+        confirmLore.add(color("&fClick to confirm"));
+        confirmMeta.setLore(confirmLore);
+        confirm.setItemMeta(confirmMeta);
+        gui.setItem(15, confirm);
+
+        player.openInventory(gui);
+    }
+
     private static class BuyingSession {
         ItemStack baseItem;
         double unitPrice;
         int quantity;
         String categoryFileName;
         List<Integer> incrementValues;
+        List<String> potionEffects;
+        int effectDuration;
+        int effectLevel;
 
         public BuyingSession(ItemStack baseItem, double unitPrice, String categoryFileName,
-                List<Integer> incrementValues) {
+                List<Integer> incrementValues, List<String> potionEffects, int effectDuration, int effectLevel) {
             this.baseItem = baseItem;
             this.unitPrice = unitPrice;
             this.categoryFileName = categoryFileName;
             this.incrementValues = incrementValues;
+            this.potionEffects = potionEffects;
+            this.effectDuration = effectDuration;
+            this.effectLevel = effectLevel;
             this.quantity = 1;
+        }
+    }
+
+    private static class ShardPurchaseSession {
+        String itemKey;
+        String displayName;
+        int shardPrice;
+        String keyType;
+        String spawnerType;
+        String categoryFile;
+        Material displayMaterial;
+
+        public ShardPurchaseSession(String itemKey, String displayName, int shardPrice,
+                String keyType, String spawnerType, String categoryFile, Material displayMaterial) {
+            this.itemKey = itemKey;
+            this.displayName = displayName;
+            this.shardPrice = shardPrice;
+            this.keyType = keyType;
+            this.spawnerType = spawnerType;
+            this.categoryFile = categoryFile;
+            this.displayMaterial = displayMaterial;
         }
     }
 }

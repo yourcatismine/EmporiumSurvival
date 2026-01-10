@@ -14,6 +14,7 @@ com\emporium\survival\commands\admin\AnnounceCommand$2.class
 com\emporium\survival\commands\auction\StatsDB.class
 com\emporium\survival\manager\RedstoneManager.class
 com\emporium\survival\manager\CrateManager.class
+com\emporium\survival\commands\survival\economy\ShopCommand$ShardPurchaseSession.class
 com\emporium\survival\mathematics\MathematicsQuestions.class
 com\emporium\survival\listener\TpaClickListener.class
 com\antixray\ChunkPacketListenerPE.class
