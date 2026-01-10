@@ -1,6 +1,7 @@
 com\emporium\survival\listener\ChatFilter.class
 com\emporium\survival\commands\WarpCommand.class
 com\emporium\survival\listener\CrateProtectionListener.class
+com\emporium\survival\manager\RedstoneManager$ChunkId.class
 com\emporium\survival\EmporiumSurvival$8.class
 com\emporium\survival\commands\survival\economy\BaltopCommand.class
 com\spawners\smartspawner\SmartSpawnerPlugin.class
@@ -67,9 +68,9 @@ com\emporium\survival\commands\survival\economy\BaltopCommand$BaltopHolder.class
 com\emporium\survival\EmporiumSurvival$7$1.class
 com\emporium\survival\economy\EmporiumVaultEconomy.class
 com\emporium\survival\commands\admin\server\UpdateCommand.class
+com\emporium\survival\listener\CombatListener$CombatTask.class
 com\emporium\survival\commands\admin\ReloadCommand.class
 com\emporium\survival\manager\DatabaseManager.class
-com\emporium\survival\listener\CombatListener$1.class
 com\emporium\survival\commands\auction\AuctionCommand$PendingSale.class
 com\emporium\survival\chat\ChatListener.class
 com\emporium\survival\commands\admin\CrateCommand.class

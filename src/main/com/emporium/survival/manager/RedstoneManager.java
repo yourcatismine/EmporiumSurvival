@@ -38,18 +38,53 @@ public class RedstoneManager implements Listener, CommandExecutor {
 
     private final JavaPlugin plugin;
 
-    // Storage for counts and disabled chunks (Using String key "world:x:z" for
-    // Tracking
-    private final Map<String, Integer> chunkRedstoneCounts = new java.util.concurrent.ConcurrentHashMap<>();
-    private final Map<String, Long> temporarilyDisabledChunks = new java.util.concurrent.ConcurrentHashMap<>();
+    // Optimized storage: WorldUUID -> ChunkKey (Long) -> Count (AtomicInteger)
+    private final Map<UUID, Map<Long, java.util.concurrent.atomic.AtomicInteger>> chunkRedstoneCounts = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // Optimized storage: WorldUUID -> ChunkKey (Long) -> Expiration (Long)
+    private final Map<UUID, Map<Long, Long>> temporarilyDisabledChunks = new java.util.concurrent.ConcurrentHashMap<>();
+
     private final java.util.List<AlertEvent> alertHistory = new java.util.concurrent.CopyOnWriteArrayList<>();
     private long lastBroadcastTime = 0;
+
     // GUI viewer tracking
     private final java.util.Set<java.util.UUID> guiViewers = new java.util.HashSet<>();
-    // Track last notification time per chunk to prevent spam
-    private final Map<String, Long> lastNotificationTime = new java.util.concurrent.ConcurrentHashMap<>();
-    // Track last notification time per player (to prevent multi-chunk spam)
+
+    // Track last notification time per chunk (WorldUUID -> ChunkKey -> Time)
+    private final Map<UUID, Map<Long, Long>> lastNotificationTime = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // Track last notification time per player
     private final Map<java.util.UUID, Long> playerNotificationCooldown = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // Pre-computed set of redstone components for O(1) checks
+    private static final java.util.EnumSet<org.bukkit.Material> REDSTONE_COMPONENTS = java.util.EnumSet
+            .noneOf(org.bukkit.Material.class);
+
+    static {
+        for (org.bukkit.Material m : org.bukkit.Material.values()) {
+            String name = m.name();
+            if (name.equals("REDSTONE_WIRE") ||
+                    name.equals("REPEATER") ||
+                    name.equals("COMPARATOR") ||
+                    name.equals("OBSERVER") ||
+                    name.equals("DAYLIGHT_DETECTOR") ||
+                    name.contains("REDSTONE_TORCH") ||
+                    name.contains("BUTTON") ||
+                    name.equals("TRIPWIRE_HOOK") ||
+                    name.equals("TRIPWIRE") ||
+                    name.contains("PISTON") ||
+                    name.equals("HOPPER") ||
+                    name.equals("DROPPER") ||
+                    name.equals("DISPENSER") ||
+                    name.contains("PRESSURE_PLATE") ||
+                    name.contains("DOOR") ||
+                    name.contains("TRAPDOOR") ||
+                    name.contains("GATE") ||
+                    name.equals("LEVER")) {
+                REDSTONE_COMPONENTS.add(m);
+            }
+        }
+    }
 
     // Inner class to store alert events
     private static class AlertEvent {
@@ -106,76 +141,134 @@ public class RedstoneManager implements Listener, CommandExecutor {
      * Main Logic: Checks redstone counts every second and applies rules.
      */
     private void checkThresholds() {
-        for (Map.Entry<String, Integer> entry : chunkRedstoneCounts.entrySet()) {
-            String chunkKey = entry.getKey();
-            int count = entry.getValue();
-
-            // Parse chunk from key logic
-            String[] parts = chunkKey.split(":");
-            if (parts.length != 3)
-                continue;
-
-            org.bukkit.World world = Bukkit.getWorld(parts[0]);
+        for (Map.Entry<UUID, Map<Long, java.util.concurrent.atomic.AtomicInteger>> worldEntry : chunkRedstoneCounts
+                .entrySet()) {
+            UUID worldId = worldEntry.getKey();
+            org.bukkit.World world = Bukkit.getWorld(worldId);
             if (world == null)
                 continue;
 
-            int x = Integer.parseInt(parts[1]);
-            int z = Integer.parseInt(parts[2]);
-            Chunk chunk = world.getChunkAt(x, z);
+            Map<Long, java.util.concurrent.atomic.AtomicInteger> worldCounts = worldEntry.getValue();
 
-            String nearestPlayer = findNearestPlayer(chunk);
+            for (Map.Entry<Long, java.util.concurrent.atomic.AtomicInteger> chunkEntry : worldCounts.entrySet()) {
+                long chunkKey = chunkEntry.getKey();
+                int count = chunkEntry.getValue().get();
 
-            // Skip if chunk is already disabled
-            if (temporarilyDisabledChunks.containsKey(chunkKey)) {
-                continue;
-            }
+                // Reset count immediately for next tick cycle (optimized)
+                chunkEntry.getValue().set(0);
 
-            // --- RULE 1: Massive Lag Machine (60s Disable) ---
-            if (count >= THRESHOLD_MASSIVE) {
-                // Only notify if not already notified recently (prevent spam)
-                Long lastNotified = lastNotificationTime.get(chunkKey);
-                if (lastNotified == null || System.currentTimeMillis() - lastNotified > 60000) {
-                    temporarilyDisabledChunks.put(chunkKey, System.currentTimeMillis() + 60000);
-                    notifyNearbyPlayers(chunk, 60);
-                    lastNotificationTime.put(chunkKey, System.currentTimeMillis());
-                    alertHistory.add(new AlertEvent(chunk, count, AlertType.MASSIVE, nearestPlayer));
+                if (count == 0)
+                    continue;
 
-                    if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
-                        broadcastAlert("Massive high threshold detected at", chunk, count, THRESHOLD_MASSIVE, 60);
-                        lastBroadcastTime = System.currentTimeMillis();
-                    }
+                if (isChunkDisabled(worldId, chunkKey))
+                    continue;
 
-                    plugin.getLogger().warning(
-                            "Massive Lag Machine disabled for 60s at " + formatLocation(chunk) + " (Count: " + count
-                                    + ")");
-                }
-            }
-            // --- RULE 2: 2nd Lag Machine (20s Disable) ---
-            else if (count >= THRESHOLD_WARNING) {
-                // Only notify if not already notified recently (prevent spam)
-                Long lastNotified = lastNotificationTime.get(chunkKey);
-                if (lastNotified == null || System.currentTimeMillis() - lastNotified > 20000) {
-                    temporarilyDisabledChunks.put(chunkKey, System.currentTimeMillis() + 20000);
-                    notifyNearbyPlayers(chunk, 20);
-                    lastNotificationTime.put(chunkKey, System.currentTimeMillis());
-                    alertHistory.add(new AlertEvent(chunk, count, AlertType.WARNING, nearestPlayer));
+                // --- RULE 1: Massive Lag Machine (60s Disable) ---
+                if (count >= THRESHOLD_MASSIVE) {
+                    if (shouldNotify(worldId, chunkKey, 60000)) {
+                        disableChunk(worldId, chunkKey, 60000);
 
-                    if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
-                        broadcastAlert("High threshold detected at", chunk, count, THRESHOLD_WARNING, 20);
-                        lastBroadcastTime = System.currentTimeMillis();
+                        int x = (int) (chunkKey >> 32);
+                        int z = (int) chunkKey;
+                        Chunk chunk = world.getChunkAt(x, z); // Only load chunk object if needed for alert
+
+                        notifyNearbyPlayers(chunk, 60);
+                        recordNotification(worldId, chunkKey);
+
+                        String nearestPlayer = findNearestPlayer(chunk);
+                        alertHistory.add(new AlertEvent(chunk, count, AlertType.MASSIVE, nearestPlayer));
+
+                        if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
+                            broadcastAlert("Massive high threshold detected at", chunk, count, THRESHOLD_MASSIVE, 60);
+                            lastBroadcastTime = System.currentTimeMillis();
+                        }
+
+                        // plugin.getLogger().warning("Massive Lag Machine disabled...");
                     }
                 }
+                // --- RULE 2: 2nd Lag Machine (20s Disable) ---
+                else if (count >= THRESHOLD_WARNING) {
+                    if (shouldNotify(worldId, chunkKey, 20000)) {
+                        disableChunk(worldId, chunkKey, 20000);
+
+                        int x = (int) (chunkKey >> 32);
+                        int z = (int) chunkKey;
+                        Chunk chunk = world.getChunkAt(x, z);
+
+                        notifyNearbyPlayers(chunk, 20);
+                        recordNotification(worldId, chunkKey);
+
+                        String nearestPlayer = findNearestPlayer(chunk);
+                        alertHistory.add(new AlertEvent(chunk, count, AlertType.WARNING, nearestPlayer));
+
+                        if (System.currentTimeMillis() - lastBroadcastTime > 20000) {
+                            broadcastAlert("High threshold detected at", chunk, count, THRESHOLD_WARNING, 20);
+                            lastBroadcastTime = System.currentTimeMillis();
+                        }
+                    }
+                }
             }
+
+            // Cleanup empty atomic integers if needed?
+            // In high perf scenarios, better to keep them if they are reused frequent.
+            // Only remove if huge memory leak. For now, let's keep them hot.
         }
 
-        // Clear counts for the next second
-        chunkRedstoneCounts.clear();
+        // No need to clear counts, we reset them in the loop.
 
         // Cleanup old temp bans
-        temporarilyDisabledChunks.entrySet().removeIf(entry -> System.currentTimeMillis() > entry.getValue());
+        long now = System.currentTimeMillis();
+        for (Map<Long, Long> map : temporarilyDisabledChunks.values()) {
+            map.entrySet().removeIf(entry -> now > entry.getValue());
+        }
 
         // Cleanup old alerts (keep only for 1 hour)
-        alertHistory.removeIf(alert -> System.currentTimeMillis() - alert.timestamp > 3600000);
+        alertHistory.removeIf(alert -> now - alert.timestamp > 3600000);
+    }
+
+    // Helper: Chunk Key Packing
+    private long getChunkKey(Chunk chunk) {
+        return (long) chunk.getX() << 32 | (chunk.getZ() & 0xFFFFFFFFL);
+    }
+
+    private boolean isChunkDisabled(UUID worldId, long chunkKey) {
+        Map<Long, Long> worldDisabled = temporarilyDisabledChunks.get(worldId);
+        if (worldDisabled == null)
+            return false;
+        Long expiry = worldDisabled.get(chunkKey);
+        return expiry != null && System.currentTimeMillis() < expiry;
+    }
+
+    private void disableChunk(UUID worldId, long chunkKey, long durationMs) {
+        temporarilyDisabledChunks.computeIfAbsent(worldId, k -> new java.util.concurrent.ConcurrentHashMap<>())
+                .put(chunkKey, System.currentTimeMillis() + durationMs);
+    }
+
+    private void unbanChunk(UUID worldId, long chunkKey) {
+        Map<Long, Long> worldDisabled = temporarilyDisabledChunks.get(worldId);
+        if (worldDisabled != null)
+            worldDisabled.remove(chunkKey);
+    }
+
+    private boolean shouldNotify(UUID worldId, long chunkKey, long cooldownMs) {
+        Map<Long, Long> worldNotifs = lastNotificationTime.get(worldId);
+        if (worldNotifs == null)
+            return true;
+        Long last = worldNotifs.get(chunkKey);
+        return last == null || System.currentTimeMillis() - last > cooldownMs;
+    }
+
+    private void recordNotification(UUID worldId, long chunkKey) {
+        lastNotificationTime.computeIfAbsent(worldId, k -> new java.util.concurrent.ConcurrentHashMap<>())
+                .put(chunkKey, System.currentTimeMillis());
+    }
+
+    // Increment helper
+    private void incrementCount(Chunk chunk) {
+        chunkRedstoneCounts
+                .computeIfAbsent(chunk.getWorld().getUID(), k -> new java.util.concurrent.ConcurrentHashMap<>())
+                .computeIfAbsent(getChunkKey(chunk), k -> new java.util.concurrent.atomic.AtomicInteger(0))
+                .incrementAndGet();
     }
 
     /**
@@ -263,17 +356,14 @@ public class RedstoneManager implements Listener, CommandExecutor {
             // Update the items in their inventory
             org.bukkit.inventory.Inventory inv = player.getOpenInventory().getTopInventory();
 
-            // Get deduplicated alerts
+            // Get deduplicated alerts using custom key to avoid String generation
             java.util.List<AlertEvent> recentAlerts = new java.util.ArrayList<>(alertHistory);
             recentAlerts.sort((a, b) -> Long.compare(b.timestamp, a.timestamp));
 
-            java.util.Map<String, AlertEvent> uniqueAlerts = new java.util.LinkedHashMap<>();
+            java.util.Map<ChunkId, AlertEvent> uniqueAlerts = new java.util.LinkedHashMap<>();
             for (AlertEvent alert : recentAlerts) {
-                String chunkKey = alert.chunk.getWorld().getName() + ":" + alert.chunk.getX() + ":"
-                        + alert.chunk.getZ();
-                if (!uniqueAlerts.containsKey(chunkKey)) {
-                    uniqueAlerts.put(chunkKey, alert);
-                }
+                ChunkId cid = new ChunkId(alert.chunk.getWorld().getUID(), getChunkKey(alert.chunk));
+                uniqueAlerts.putIfAbsent(cid, alert);
             }
 
             int slot = 0;
@@ -303,29 +393,79 @@ public class RedstoneManager implements Listener, CommandExecutor {
      * Event Handler: Detects redstone updates.
      */
     @EventHandler
-
     public void onRedstone(BlockRedstoneEvent event) {
         Chunk chunk = event.getBlock().getChunk();
-        String chunkKey = chunk.getWorld().getName() + ":" + chunk.getX() + ":" + chunk.getZ();
+        UUID worldId = chunk.getWorld().getUID();
+        long chunkKey = getChunkKey(chunk);
 
         // 1. Check Temp Ban
-        if (temporarilyDisabledChunks.containsKey(chunkKey)) {
-            if (System.currentTimeMillis() < temporarilyDisabledChunks.get(chunkKey)) {
-                // Fully disable redstone by setting both old and new current to 0
+        if (isChunkDisabled(worldId, chunkKey)) {
+            event.setNewCurrent(0);
+            if (event.getOldCurrent() > 0)
                 event.setNewCurrent(0);
-                // Also prevent the redstone from updating at all
-                if (event.getOldCurrent() > 0) {
-                    event.setNewCurrent(0);
-                }
-                return;
-            } else {
-                temporarilyDisabledChunks.remove(chunkKey); // Time is up, unban
-            }
+            return;
         }
 
         // 2. Count Activity
-        chunkRedstoneCounts.put(chunkKey, chunkRedstoneCounts.getOrDefault(chunkKey, 0) + 1);
+        incrementCount(chunk);
     }
+
+    /**
+     * Event Handler: Detects piston extensions.
+     */
+    @EventHandler
+    public void onPistonExtend(org.bukkit.event.block.BlockPistonExtendEvent event) {
+        Chunk chunk = event.getBlock().getChunk();
+        UUID worldId = chunk.getWorld().getUID();
+        long chunkKey = getChunkKey(chunk);
+
+        if (isChunkDisabled(worldId, chunkKey)) {
+            event.setCancelled(true);
+            return;
+        }
+        incrementCount(chunk);
+    }
+
+    /**
+     * Event Handler: Detects piston retractions.
+     */
+    @EventHandler
+    public void onPistonRetract(org.bukkit.event.block.BlockPistonRetractEvent event) {
+        Chunk chunk = event.getBlock().getChunk();
+        UUID worldId = chunk.getWorld().getUID();
+        long chunkKey = getChunkKey(chunk);
+
+        if (isChunkDisabled(worldId, chunkKey)) {
+            event.setCancelled(true);
+            return;
+        }
+        incrementCount(chunk);
+    }
+
+    /**
+     * Event Handler: Detects physics updates.
+     */
+    @EventHandler
+    public void onBlockPhysics(org.bukkit.event.block.BlockPhysicsEvent event) {
+        // Fast fail: check if empty (Atomic check is fast)
+        if (temporarilyDisabledChunks.isEmpty())
+            return;
+
+        // O(1) Material Check BEFORE Chunk lookup (cheaper)
+        // Only check physics for redstone components to avoid overhead on sand, gravel,
+        // water, etc.
+        if (!REDSTONE_COMPONENTS.contains(event.getBlock().getType())) {
+            return;
+        }
+
+        Chunk chunk = event.getBlock().getChunk();
+        if (isChunkDisabled(chunk.getWorld().getUID(), getChunkKey(chunk))) {
+            event.setCancelled(true);
+        }
+    }
+
+    // Removed isRedstoneComponent method, replaced by REDSTONE_COMPONENTS set check
+    // inlined above.
 
     /**
      * Command Handler: /redstone gui and /unbanredstone
@@ -364,12 +504,10 @@ public class RedstoneManager implements Listener, CommandExecutor {
         recentAlerts.sort((a, b) -> Long.compare(b.timestamp, a.timestamp));
 
         // Deduplicate by chunk - only show the most recent alert per chunk
-        java.util.Map<String, AlertEvent> uniqueAlerts = new java.util.LinkedHashMap<>();
+        java.util.Map<ChunkId, AlertEvent> uniqueAlerts = new java.util.LinkedHashMap<>();
         for (AlertEvent alert : recentAlerts) {
-            String chunkKey = alert.chunk.getWorld().getName() + ":" + alert.chunk.getX() + ":" + alert.chunk.getZ();
-            if (!uniqueAlerts.containsKey(chunkKey)) {
-                uniqueAlerts.put(chunkKey, alert);
-            }
+            ChunkId cid = new ChunkId(alert.chunk.getWorld().getUID(), getChunkKey(alert.chunk));
+            uniqueAlerts.putIfAbsent(cid, alert);
         }
 
         int slot = 0; // Start from slot 0
@@ -479,13 +617,10 @@ public class RedstoneManager implements Listener, CommandExecutor {
             java.util.List<AlertEvent> recentAlerts = new java.util.ArrayList<>(alertHistory);
             recentAlerts.sort((a, b) -> Long.compare(b.timestamp, a.timestamp));
 
-            java.util.Map<String, AlertEvent> uniqueAlerts = new java.util.LinkedHashMap<>();
+            java.util.Map<ChunkId, AlertEvent> uniqueAlerts = new java.util.LinkedHashMap<>();
             for (AlertEvent alert : recentAlerts) {
-                String chunkKey = alert.chunk.getWorld().getName() + ":" + alert.chunk.getX() + ":"
-                        + alert.chunk.getZ();
-                if (!uniqueAlerts.containsKey(chunkKey)) {
-                    uniqueAlerts.put(chunkKey, alert);
-                }
+                ChunkId cid = new ChunkId(alert.chunk.getWorld().getUID(), getChunkKey(alert.chunk));
+                uniqueAlerts.putIfAbsent(cid, alert);
             }
 
             java.util.List<AlertEvent> alertList = new java.util.ArrayList<>(uniqueAlerts.values());
@@ -563,6 +698,32 @@ public class RedstoneManager implements Listener, CommandExecutor {
             if (p.hasPermission("emporium.admin.redstone")) {
                 p.spigot().sendMessage(message);
             }
+        }
+    }
+
+    // Optimized Key Class
+    private static class ChunkId {
+        final UUID world;
+        final long key;
+
+        ChunkId(UUID world, long key) {
+            this.world = world;
+            this.key = key;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o)
+                return true;
+            if (o == null || getClass() != o.getClass())
+                return false;
+            ChunkId chunkId = (ChunkId) o;
+            return key == chunkId.key && world.equals(chunkId.world);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(world, key);
         }
     }
 }

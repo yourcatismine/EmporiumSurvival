@@ -109,7 +109,12 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         }
     }
 
-    private final Map<String, Long> spawnerData = new HashMap<>();
+    private final Map<String, Long> spawnerData = new HashMap<>(); // Kept if used elsewhere, otherwise candidate for
+                                                                   // removal
+
+    // Optimized Cache: WorldUUID -> PackedBlockPos -> Boolean (Is Smart Spawner)
+    private final java.util.Map<java.util.UUID, java.util.Set<Long>> smartSpawnerCache = new java.util.concurrent.ConcurrentHashMap<>();
+
     private final JavaPlugin plugin;
     private final NamespacedKey spawnerKey;
     private final NamespacedKey spawnerTypeKey;
@@ -322,12 +327,29 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     }
 
     // --- [PREVENT PHYSICAL SPAWNS] ---
+    // --- [PREVENT PHYSICAL SPAWNS] ---
     @EventHandler
     public void onSpawnerSpawn(SpawnerSpawnEvent event) {
         if (event.getSpawner() == null)
             return;
+
+        // 1. Fast Cache Check
+        Block block = event.getSpawner().getBlock();
+        long key = getPackedBlockKey(block);
+        java.util.UUID worldId = block.getWorld().getUID();
+
+        java.util.Set<Long> worldCache = smartSpawnerCache.get(worldId);
+        if (worldCache != null && worldCache.contains(key)) {
+            event.setCancelled(true);
+            return;
+        }
+
+        // 2. Slow PDC Check (Lazy Load)
         if (event.getSpawner().getPersistentDataContainer().has(spawnerKey, PersistentDataType.BYTE)) {
             event.setCancelled(true);
+            // Add to cache for next time
+            smartSpawnerCache.computeIfAbsent(worldId, k -> java.util.Collections.synchronizedSet(new HashSet<>()))
+                    .add(key);
         }
     }
 
@@ -360,6 +382,12 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             cs.getPersistentDataContainer().set(timerKey, PersistentDataType.LONG, System.currentTimeMillis());
 
             cs.update();
+
+            // Add to cache
+            smartSpawnerCache
+                    .computeIfAbsent(placed.getWorld().getUID(),
+                            k -> java.util.Collections.synchronizedSet(new HashSet<>()))
+                    .add(getPackedBlockKey(placed));
 
             placed.getWorld().playSound(placed.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_PLACE, 1.0f, 1.0f);
             placed.getWorld().spawnParticle(Particle.ENCHANT, placed.getLocation().add(0.5, 0.5, 0.5), 30, 0.4,
@@ -441,6 +469,13 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
         if (breakingAll) {
             player.getInventory().addItem(itemToGive);
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1f);
+
+            // Remove from cache if totally broken
+            java.util.Set<Long> worldCache = smartSpawnerCache.get(block.getWorld().getUID());
+            if (worldCache != null) {
+                worldCache.remove(getPackedBlockKey(block));
+            }
+
             return;
         } else {
             int newStack = currentStack - 1;
@@ -457,8 +492,20 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
             } else {
                 player.getInventory().addItem(itemToGive);
                 player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1f);
+
+                // Remove from cache
+                java.util.Set<Long> worldCache = smartSpawnerCache.get(block.getWorld().getUID());
+                if (worldCache != null) {
+                    worldCache.remove(getPackedBlockKey(block));
+                }
             }
         }
+    }
+
+    // Helper: Pack X, Y, Z into a long for efficient caching
+    private long getPackedBlockKey(Block block) {
+        return ((long) (block.getX() & 0x3FFFFFF) << 38) | ((long) (block.getY() & 0xFFF) << 26)
+                | (block.getZ() & 0x3FFFFFF);
     }
 
     private boolean hasSpace(Player player, ItemStack item) {
@@ -948,29 +995,93 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
     }
 
     private void openSellConfirmationGUI(Player player, Inventory spawnerInv, String locKey, int page) {
-        // Calculate loot from slots 0-44 and total price
+        Block block = getBlockFromKey(locKey);
+        if (block == null || !(block.getState() instanceof CreatureSpawner)) {
+            player.sendMessage(ChatColor.RED + "Error: Spawner not found.");
+            player.closeInventory();
+            return;
+        }
+
+        CreatureSpawner cs = (CreatureSpawner) block.getState();
+        EntityType spawned = cs.getSpawnedType();
+        int stackCount = cs.getPersistentDataContainer().getOrDefault(stackKey, PersistentDataType.INTEGER, 1);
+
+        // 1. Calculate Total Items Generated (Logic matches openSmartSpawnerMenu)
+        YamlConfiguration entCfg = loadEntityConfig(spawned);
+        int secondsPerGen = 5;
+        double avgItemsPerGen = 1.0;
+
+        List<Material> lootMaterials = new ArrayList<>();
+
+        if (entCfg != null) {
+            secondsPerGen = entCfg.getInt("LOOT-TIMER", 5);
+            List<Integer> amounts = entCfg.getIntegerList("LOOT-AMOUNT");
+            if (amounts != null && !amounts.isEmpty()) {
+                if (amounts.size() >= 2)
+                    avgItemsPerGen = (amounts.get(0) + amounts.get(1)) / 2.0;
+                else
+                    avgItemsPerGen = amounts.get(0);
+            }
+
+            List<String> matNames = entCfg.getStringList("LOOT-ITEMS");
+            if (matNames != null && !matNames.isEmpty()) {
+                for (String name : matNames) {
+                    Material m = Material.matchMaterial(name);
+                    if (m != null)
+                        lootMaterials.add(m);
+                }
+            } else {
+                String single = entCfg.getString("LOOT-ITEM");
+                if (single != null) {
+                    Material m = Material.matchMaterial(single);
+                    if (m != null)
+                        lootMaterials.add(m);
+                }
+            }
+        }
+
+        if (lootMaterials.isEmpty())
+            lootMaterials.add(getLootMaterial(spawned));
+
+        long lastCheck = cs.getPersistentDataContainer().getOrDefault(timerKey, PersistentDataType.LONG,
+                System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        long diff = now - lastCheck;
+        long millisPerGen = secondsPerGen * 1000L;
+        if (millisPerGen <= 0)
+            millisPerGen = 5000L;
+
+        double intervals = (double) diff / (double) millisPerGen;
+        int totalItemsGenerated = (int) (intervals * avgItemsPerGen * stackCount);
+        if (totalItemsGenerated > MAX_CAPACITY)
+            totalItemsGenerated = MAX_CAPACITY;
+
+        // 2. Calculate Price based on Total Items
         Map<Material, Integer> lootToSell = new HashMap<>();
         double totalPrice = 0.0;
-        int totalLoot = 0;
+        int totalLoot = totalItemsGenerated;
         String lootName = "";
         Material primaryLoot = null;
 
-        for (int i = 0; i < 45; i++) {
-            ItemStack item = spawnerInv.getItem(i);
-            if (item != null && item.getType() != Material.AIR) {
-                Material mat = item.getType();
-                int amount = item.getAmount();
+        if (totalItemsGenerated > 0) {
+            int typesCount = lootMaterials.size();
+            int amountPerType = totalItemsGenerated / typesCount;
+            int remainder = totalItemsGenerated % typesCount;
 
-                lootToSell.put(mat, lootToSell.getOrDefault(mat, 0) + amount);
-                totalLoot += amount;
+            for (int i = 0; i < typesCount; i++) {
+                int amount = amountPerType + (i < remainder ? 1 : 0);
+                if (amount > 0) {
+                    Material mat = lootMaterials.get(i);
+                    lootToSell.put(mat, lootToSell.getOrDefault(mat, 0) + amount);
 
-                if (isSellable(mat)) {
-                    totalPrice += getSellPrice(mat) * amount;
-                }
+                    if (isSellable(mat)) {
+                        totalPrice += getSellPrice(mat) * amount;
+                    }
 
-                if (primaryLoot == null) {
-                    primaryLoot = mat;
-                    lootName = toReadable(mat);
+                    if (primaryLoot == null) {
+                        primaryLoot = mat;
+                        lootName = toReadable(mat);
+                    }
                 }
             }
         }
@@ -1013,7 +1124,7 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
 
         // Slot 11: Red glass - Cancel
         ItemStack cancel = createGuiItem(Material.RED_STAINED_GLASS_PANE,
-                "&4ᴄᴀɴᴄᴇʟ",
+                "&4ᴄᴏɴꜰɪʀᴍ",
                 "&fClick to cancel");
         confirmGUI.setItem(11, cancel);
 

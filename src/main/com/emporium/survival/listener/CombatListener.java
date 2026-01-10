@@ -80,72 +80,96 @@ public class CombatListener implements Listener {
     private void startCombatFor(Player p, int seconds, String tickSound, String endSound) {
         try {
             UUID id = p.getUniqueId();
-            // reset remaining timer
+            // reset remaining timer (always update map)
             remaining.put(id, seconds);
-            // cancel existing task
-            BukkitRunnable old = tasks.remove(id);
-            if (old != null)
-                old.cancel();
-            inCombat.add(id);
-            // If player has flight enabled (and is not in a creative/spectator gamemode),
-            // disable it when combat starts
-            try {
-                if (p.getAllowFlight() && p.getGameMode() != GameMode.CREATIVE
-                        && p.getGameMode() != GameMode.SPECTATOR) {
-                    p.setAllowFlight(false);
-                    try {
-                        p.setFlying(false);
-                    } catch (Throwable ignored) {
-                    }
-                    try {
-                        p.setFallDistance(0f);
-                    } catch (Throwable ignored) {
-                    }
-                    try {
-                        p.sendMessage(ChatColor.RED + "Fly disabled while in combat.");
-                    } catch (Throwable ignored) {
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-            BukkitRunnable task = new BukkitRunnable() {
-                int sec = seconds;
 
-                @Override
-                public void run() {
-                    try {
-                        if (sec <= 0) {
-                            // end
-                            inCombat.remove(id);
-                            remaining.remove(id);
-                            tasks.remove(id);
-                            try {
-                                p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_XYLOPHONE, 1.0f, 1.0f);
-                            } catch (Throwable ex) {
-                                /* ignore if not available */ }
-                            this.cancel();
-                            return;
-                        }
-                        String template = plugin.getCombatConfig().getString("combat.actionbar", "&aCombat &7{TIME}s");
-                        String msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', template).replace("{TIME}",
-                                String.valueOf(sec));
-                        try {
-                            p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(msg));
-                        } catch (Throwable ignored) {
-                        }
-                        // tick sound
-                        try {
-                            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 0.8f, 1.0f);
-                        } catch (Throwable ex) {
-                            /* ignore */ }
-                    } catch (Throwable ignored) {
-                    }
-                    sec--;
-                }
-            };
+            // Check if task exists and is alive
+            CombatTask existing = (CombatTask) tasks.get(id);
+            if (existing != null && !existing.isCancelled()) {
+                existing.reset(seconds);
+                inCombat.add(id); // Ensure set
+                return;
+            }
+
+            // Start new task
+            inCombat.add(id);
+            disableFlight(p);
+
+            CombatTask task = new CombatTask(p, seconds, tickSound, endSound);
             tasks.put(id, task);
-            task.runTaskTimer(plugin, 0L, 20L);
+            task.runTaskTimer(plugin, 0L, 20L); // Run every second
         } catch (Throwable ignored) {
+        }
+    }
+
+    private void disableFlight(Player p) {
+        try {
+            if (p.getAllowFlight() && p.getGameMode() != GameMode.CREATIVE
+                    && p.getGameMode() != GameMode.SPECTATOR) {
+                p.setAllowFlight(false);
+                p.setFlying(false);
+                p.setFallDistance(0f);
+                p.sendMessage(ChatColor.RED + "Fly disabled while in combat.");
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private class CombatTask extends BukkitRunnable {
+        private final Player p;
+        private int sec;
+        private final String tickSound; // Unused in original logic but kept for params
+        private final String endSound; // Unused in original logic but kept for params
+
+        // Caching config strings to avoid lookup per tick
+        private final String msgTemplate;
+
+        CombatTask(Player p, int seconds, String tickSound, String endSound) {
+            this.p = p;
+            this.sec = seconds;
+            this.tickSound = tickSound;
+            this.endSound = endSound;
+            this.msgTemplate = plugin.getCombatConfig().getString("combat.actionbar", "&aCombat &7{TIME}s");
+        }
+
+        public void reset(int seconds) {
+            this.sec = seconds;
+        }
+
+        @Override
+        public void run() {
+            try {
+                if (sec <= 0) {
+                    // end
+                    UUID id = p.getUniqueId();
+                    inCombat.remove(id);
+                    remaining.remove(id);
+                    tasks.remove(id);
+                    try {
+                        p.playSound(p.getLocation(), endSound, 1.0f, 1.0f);
+                    } catch (Throwable ex) {
+                    }
+                    this.cancel();
+                    return;
+                }
+
+                String msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msgTemplate).replace("{TIME}",
+                        String.valueOf(sec));
+                try {
+                    p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(msg));
+                } catch (Throwable ignored) {
+                }
+
+                // tick sound
+                try {
+                    p.playSound(p.getLocation(), tickSound, 0.8f, 1.0f);
+                } catch (Throwable ex) {
+                }
+
+                sec--;
+            } catch (Throwable ignored) {
+                this.cancel();
+            }
         }
     }
 
