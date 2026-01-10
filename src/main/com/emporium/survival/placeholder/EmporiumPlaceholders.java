@@ -65,6 +65,25 @@ public class EmporiumPlaceholders extends PlaceholderExpansion {
             long s = secs % 60;
             return m + "m " + s + "s";
         }
+        if (identifier.equalsIgnoreCase("kills")) {
+            if (offlinePlayer.isOnline()) {
+                return String.valueOf(((Player) offlinePlayer).getStatistic(org.bukkit.Statistic.PLAYER_KILLS));
+            }
+            return "0";
+        }
+        if (identifier.equalsIgnoreCase("deaths")) {
+            if (offlinePlayer.isOnline()) {
+                return String.valueOf(((Player) offlinePlayer).getStatistic(org.bukkit.Statistic.DEATHS));
+            }
+            return "0";
+        }
+        if (identifier.equalsIgnoreCase("playtime")) {
+            if (offlinePlayer.isOnline()) {
+                long ticks = ((Player) offlinePlayer).getStatistic(org.bukkit.Statistic.PLAY_ONE_MINUTE);
+                return formatPlaytime(ticks);
+            }
+            return "0s";
+        }
         // Build placeholder -> canonical key mapping from config
         java.util.Map<String, String> placeholderMap = new java.util.HashMap<>();
         try {
@@ -140,5 +159,21 @@ public class EmporiumPlaceholders extends PlaceholderExpansion {
         if (value == (long) value)
             return String.format("%.0f", value);
         return String.format("%.2f", value).replaceAll("(?:\\.0+)$", "");
+    }
+
+    private String formatPlaytime(long ticks) {
+        long seconds = ticks / 20;
+        long days = seconds / 86400;
+        long hours = (seconds % 86400) / 3600;
+        long minutes = (seconds % 3600) / 60;
+        long sec = seconds % 60;
+
+        if (days > 0) {
+            return days + "d " + hours + "h";
+        } else if (hours > 0) {
+            return hours + "h " + minutes + "m";
+        } else {
+            return minutes + "m " + sec + "s";
+        }
     }
 }

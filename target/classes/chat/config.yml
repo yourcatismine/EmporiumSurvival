@@ -1,6 +1,17 @@
 chat-format: "{prefix}{name}: {message}"
 chat-format-no-prefix: "{name}: {message}"
 
+hover-lore:
+    - "%prefix%%player%"
+    - "&7&m----------"
+    - "&a$ &fMoney &a%money%"
+    - "&4⚔ &fKills &4%kills%"
+    - "&e⌚ &fPlaytime &e%playtime%"
+    - "&6☠ &fDeaths &6%deaths%"
+    - "&5★ &fShards &5%shards%"
+    - "&7&m----------"
+    - "&7ᴄʟɪᴄᴋ ᴛᴏ ᴛᴇʟᴇᴘᴏʀᴛ"
+
 chat-filter:
   cooldown-ms: 2000
   block-repeats: true
