@@ -10,29 +10,27 @@ import org.bukkit.entity.Player;
 
 public class CraftCommand implements CommandExecutor {
 
-    private final EmporiumSurvival plugin;
-
     public CraftCommand(EmporiumSurvival plugin) {
-        this.plugin = plugin;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.craft.messages.players-only", "&cOnly players can use this command.")));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cOnly players can use this command."));
             return true;
         }
 
         Player p = (Player) sender;
-        String perm = plugin.getConfig().getString("settings.craft.permission", "emporium.craft");
-        if (perm != null && !perm.isEmpty() && !p.hasPermission(perm)) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.craft.messages.no-permission", "&cYou do not have permission to use that.")));
+        String perm = "emporium.craft";
+        if (!p.hasPermission(perm)) {
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                    "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for crafting table access"));
             playVillagerNo(p);
             return true;
         }
 
         if (args.length >= 1) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.craft.messages.usage", "&cUsage: /craft")));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cUsage: /craft"));
             return true;
         }
 
@@ -41,30 +39,20 @@ public class CraftCommand implements CommandExecutor {
         } catch (Throwable ignored) {
             try {
                 // Fallback: open a 3x3 crafting inventory via Bukkit API
-                p.openInventory(org.bukkit.Bukkit.createInventory(null, 9, ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.craft.title", "&6Crafting"))));
-            } catch (Throwable ignored2) {}
+                p.openInventory(org.bukkit.Bukkit.createInventory(null, 9,
+                        ChatColor.translateAlternateColorCodes('&', "&fᴄʀᴀғᴛɪɴɢ ᴛᴀʙʟᴇ")));
+            } catch (Throwable ignored2) {
+            }
         }
 
-        String soundKey = plugin.getConfig().getString("settings.craft.sound-open", "minecraft:block.chest.open");
-        playSoundFromConfig(p, soundKey);
-
+        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.0f);
         return true;
     }
 
-    private void playSoundFromConfig(Player p, String soundCfg) {
-        if (p == null || soundCfg == null || soundCfg.isEmpty()) return;
-        try {
-            String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
-            enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
-            Sound sound = Sound.valueOf(enumName);
-            p.playSound(p.getLocation(), sound, 1.0f, 1.0f);
-        } catch (IllegalArgumentException ignored) {
-        }
-    }
-
     private void playVillagerNo(Player p) {
-        if (p == null) return;
-        String[] candidates = new String[]{"ENTITY_VILLAGER_NO", "VILLAGER_NO"};
+        if (p == null)
+            return;
+        String[] candidates = new String[] { "ENTITY_VILLAGER_NO", "VILLAGER_NO" };
         for (String name : candidates) {
             try {
                 Sound s = Sound.valueOf(name);

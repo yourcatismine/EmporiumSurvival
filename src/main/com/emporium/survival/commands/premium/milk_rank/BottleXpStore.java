@@ -16,30 +16,28 @@ import java.util.List;
 
 public class BottleXpStore implements CommandExecutor, TabCompleter {
 
-    private final EmporiumSurvival plugin;
-
     public BottleXpStore(EmporiumSurvival plugin) {
-        this.plugin = plugin;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.bottle.messages.players-only", "&cOnly players can use this command.")));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cOnly players can use this command."));
             return true;
         }
 
         Player p = (Player) sender;
-        String perm = plugin.getConfig().getString("settings.bottle.permission", "emporium.bottle");
+        String perm = "emporium.bottle";
 
         if (!p.hasPermission(perm)) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.bottle.messages.no-permission", "&cYou do not have permission to use that.")));
+            p.sendMessage(
+                    ChatColor.translateAlternateColorCodes('&', "&fBuy <#FF4200>ᴍɪʟᴋ&f in /store for bottle access"));
             playVillagerNo(p);
             return true;
         }
 
         if (args.length < 2 || !args[0].equalsIgnoreCase("store")) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.bottle.messages.usage", "&cUsage: /bottle store <levels>")));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cUsage: /bottle store <levels>"));
             return true;
         }
 
@@ -47,20 +45,20 @@ public class BottleXpStore implements CommandExecutor, TabCompleter {
         try {
             levels = Integer.parseInt(args[1]);
         } catch (NumberFormatException e) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.bottle.messages.invalid-number", "&cInvalid number of levels.")));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cɪɴᴠᴀʟɪᴅ ɴᴜᴍʙᴇʀ ᴏꜰ ʟᴇᴠᴇʟѕ."));
             playVillagerNo(p);
             return true;
         }
 
         if (levels <= 0) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.bottle.messages.invalid-number", "&cInvalid number of levels.")));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cɪɴᴠᴀʟɪᴅ ɴᴜᴍʙᴇʀ ᴏꜰ ʟᴇᴠᴇʟѕ."));
             playVillagerNo(p);
             return true;
         }
 
         int currentLevel = p.getLevel();
         if (currentLevel < levels) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.bottle.messages.not-enough-xp", "&cYou don't have enough XP levels.")));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cʏᴏᴜ ᴅᴏɴᴛ ʜᴀᴠᴇ ᴇɴᴏᴜɢʜ хᴘ."));
             playVillagerNo(p);
             return true;
         }
@@ -70,7 +68,7 @@ public class BottleXpStore implements CommandExecutor, TabCompleter {
         int currentXp = getPlayerXp(p);
 
         if (currentXp < xpToRemove) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.bottle.messages.not-enough-xp", "&cYou don't have enough XP.")));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cʏᴏᴜ ᴅᴏɴᴛ ʜᴀᴠᴇ ᴇɴᴏᴜɢʜ хᴘ."));
             playVillagerNo(p);
             return true;
         }
@@ -83,10 +81,11 @@ public class BottleXpStore implements CommandExecutor, TabCompleter {
         p.getInventory().addItem(bottles);
 
         // Play sound
-        String soundKey = plugin.getConfig().getString("settings.bottle.sound", "minecraft:entity.experience_orb.pickup");
+        String soundKey = "minecraft:entity.experience_orb.pickup";
         playSoundFromConfig(p, soundKey);
 
-        p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.bottle.messages.success", "&aStored {levels} XP levels into bottles.").replace("{levels}", String.valueOf(levels))));
+        p.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                "&aѕᴛᴏʀᴇᴅ {levels} хᴘ ʟᴇᴠᴇʟѕ ɪɴᴛᴏ ʙᴏᴛᴛʟᴇѕ.".replace("{levels}", String.valueOf(levels))));
 
         return true;
     }
@@ -134,7 +133,8 @@ public class BottleXpStore implements CommandExecutor, TabCompleter {
     }
 
     private void playSoundFromConfig(Player p, String soundCfg) {
-        if (p == null || soundCfg == null || soundCfg.isEmpty()) return;
+        if (p == null || soundCfg == null || soundCfg.isEmpty())
+            return;
         try {
             String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
             enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
@@ -145,19 +145,22 @@ public class BottleXpStore implements CommandExecutor, TabCompleter {
     }
 
     private void playVillagerNo(Player p) {
-        if (p == null) return;
-        String[] candidates = new String[] {"ENTITY_VILLAGER_NO", "VILLAGER_NO"};
+        if (p == null)
+            return;
+        String[] candidates = new String[] { "ENTITY_VILLAGER_NO", "VILLAGER_NO" };
         for (String name : candidates) {
             try {
                 Sound s = Sound.valueOf(name);
                 p.playSound(p.getLocation(), s, 1.0f, 1.0f);
                 return;
-            } catch (IllegalArgumentException ignored) {}
+            } catch (IllegalArgumentException ignored) {
+            }
         }
         try {
             Sound s = Sound.valueOf("entity.villager.no".replace('.', '_').toUpperCase());
             p.playSound(p.getLocation(), s, 1.0f, 1.0f);
-        } catch (IllegalArgumentException ignored) {}
+        } catch (IllegalArgumentException ignored) {
+        }
     }
 
     @Override

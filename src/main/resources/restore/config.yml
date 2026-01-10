@@ -1,0 +1,3 @@
+restore:
+  minutes: 3
+  file: restore/region.yml

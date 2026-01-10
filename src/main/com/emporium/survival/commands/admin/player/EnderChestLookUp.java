@@ -54,7 +54,7 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
             return true;
         }
 
-        String cfgTitle = plugin.getConfig().getString("admin-gui.lookup-ender-title", "&6EnderChest - {player}");
+        String cfgTitle = "&fᴇɴᴅᴇʀᴄʜᴇѕᴛ - {player}";
         String title = ChatColor.translateAlternateColorCodes('&', cfgTitle.replace("{player}", target.getName()));
         boolean extended = target.hasPermission("emporium.enderchest.extend");
         int size = extended ? 54 : target.getEnderChest().getSize();
@@ -64,8 +64,10 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
         // copy base contents
         try {
             ItemStack[] contents = target.getEnderChest().getContents();
-            for (int i = 0; i < contents.length && i < ender.getSize(); i++) ender.setItem(i, contents[i]);
-        } catch (Throwable ignored) {}
+            for (int i = 0; i < contents.length && i < ender.getSize(); i++)
+                ender.setItem(i, contents[i]);
+        } catch (Throwable ignored) {
+        }
         // load persisted extras if extended
         try {
             int extraCount = ender.getSize() - target.getEnderChest().getSize();
@@ -78,7 +80,8 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
                     }
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
 
         p.openInventory(ender);
         return true;
@@ -88,8 +91,10 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
     public void onInventoryClose(InventoryCloseEvent event) {
         Inventory inv = event.getInventory();
         InventoryHolder holder = inv.getHolder();
-        if (!(holder instanceof LookupHolder lh)) return;
-        if (lh.type != LookupType.ENDER) return;
+        if (!(holder instanceof LookupHolder lh))
+            return;
+        if (lh.type != LookupType.ENDER)
+            return;
 
         UUID targetId = lh.target;
         Player target = Bukkit.getPlayer(targetId);
@@ -99,7 +104,10 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
                 ItemStack[] src = inv.getContents();
                 int targetSize = 27;
                 if (target != null) {
-                    try { targetSize = target.getEnderChest().getSize(); } catch (Throwable ignored) {}
+                    try {
+                        targetSize = target.getEnderChest().getSize();
+                    } catch (Throwable ignored) {
+                    }
                 }
 
                 ItemStack[] dest = new ItemStack[targetSize];
@@ -107,7 +115,10 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
                 // persist base contents
                 saveBase(targetId, dest);
                 if (target != null) {
-                    try { target.getEnderChest().setContents(dest); } catch (Throwable ignored) {}
+                    try {
+                        target.getEnderChest().setContents(dest);
+                    } catch (Throwable ignored) {
+                    }
                 }
 
                 // handle extras beyond real ender size
@@ -119,24 +130,45 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
                         extras.set(i - targetSize, it);
                     }
                     boolean any = false;
-                    for (ItemStack it : extras) if (it != null) { any = true; break; }
-                    if (any) saveExtended(targetId, extras); else clearExtended(targetId);
+                    for (ItemStack it : extras)
+                        if (it != null) {
+                            any = true;
+                            break;
+                        }
+                    if (any)
+                        saveExtended(targetId, extras);
+                    else
+                        clearExtended(targetId);
                 } else {
                     clearExtended(targetId);
                 }
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
         }
     }
 
-    private enum LookupType { INVENTORY, ENDER }
+    private enum LookupType {
+        INVENTORY, ENDER
+    }
 
     private static class LookupHolder implements InventoryHolder {
         final UUID target;
         final LookupType type;
         private Inventory inv;
-        LookupHolder(UUID target, LookupType type) { this.target = target; this.type = type; }
-        void setInventory(Inventory inv) { this.inv = inv; }
-        @Override public Inventory getInventory() { return inv; }
+
+        LookupHolder(UUID target, LookupType type) {
+            this.target = target;
+            this.type = type;
+        }
+
+        void setInventory(Inventory inv) {
+            this.inv = inv;
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return inv;
+        }
     }
 
     // persistence helpers (mirror EChestCommand behaviour)
@@ -157,16 +189,20 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
     private List<ItemStack> loadExtended(UUID playerId, int expectedSize) {
         try {
             File f = new File(plugin.getDataFolder(), "ender_extended.db");
-            if (!f.exists()) return new ArrayList<>(Collections.nCopies(expectedSize, null));
+            if (!f.exists())
+                return new ArrayList<>(Collections.nCopies(expectedSize, null));
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);
             List<ItemStack> list = (List<ItemStack>) cfg.getList(playerId.toString() + ".extras", null);
-            if (list == null) return new ArrayList<>(Collections.nCopies(expectedSize, null));
+            if (list == null)
+                return new ArrayList<>(Collections.nCopies(expectedSize, null));
             if (list.size() < expectedSize) {
                 List<ItemStack> padded = new ArrayList<>(list);
-                for (int i = list.size(); i < expectedSize; i++) padded.add(null);
+                for (int i = list.size(); i < expectedSize; i++)
+                    padded.add(null);
                 return padded;
             }
-            if (list.size() > expectedSize) return list.subList(0, expectedSize);
+            if (list.size() > expectedSize)
+                return list.subList(0, expectedSize);
             return list;
         } catch (Throwable t) {
             plugin.getLogger().warning("Failed to load extended enderchest for " + playerId + ": " + t.getMessage());
@@ -177,7 +213,8 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
     private void clearExtended(UUID playerId) {
         try {
             File f = new File(plugin.getDataFolder(), "ender_extended.db");
-            if (!f.exists()) return;
+            if (!f.exists())
+                return;
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);
             cfg.set(playerId.toString() + ".extras", null);
             cfg.save(f);
@@ -191,7 +228,8 @@ public class EnderChestLookUp implements CommandExecutor, Listener {
             File f = new File(plugin.getDataFolder(), "ender_extended.db");
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);
             List<ItemStack> list = new ArrayList<>();
-            for (ItemStack it : base) list.add(it);
+            for (ItemStack it : base)
+                list.add(it);
             cfg.set(playerId.toString() + ".base", list);
             cfg.save(f);
         } catch (Throwable t) {

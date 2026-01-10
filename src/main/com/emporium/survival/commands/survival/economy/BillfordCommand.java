@@ -33,7 +33,7 @@ public class BillfordCommand implements CommandExecutor, Listener {
 
     private final EmporiumSurvival plugin;
     private final String GUI_TITLE_PLAYER = ChatColor.translateAlternateColorCodes('&', "&8ʙɪʟʟꜰᴏʀᴅ");
-    private final String GUI_TITLE_ADMIN  = ChatColor.translateAlternateColorCodes('&', "&8ʙɪʟʟꜰᴏʀᴅ &cᴀᴅᴍɪɴ");
+    private final String GUI_TITLE_ADMIN = ChatColor.translateAlternateColorCodes('&', "&8ʙɪʟʟꜰᴏʀᴅ &cᴀᴅᴍɪɴ");
 
     private final File tradeFile;
     private FileConfiguration tradeConfig;
@@ -49,22 +49,24 @@ public class BillfordCommand implements CommandExecutor, Listener {
 
     public BillfordCommand(EmporiumSurvival plugin) {
         this.plugin = plugin;
-        
+
         tradeFile = new File(plugin.getDataFolder(), "economy/billford/billford.yml");
         if (!tradeFile.exists()) {
             try {
-                if (tradeFile.getParentFile() != null && !tradeFile.getParentFile().exists()) tradeFile.getParentFile().mkdirs();
+                if (tradeFile.getParentFile() != null && !tradeFile.getParentFile().exists())
+                    tradeFile.getParentFile().mkdirs();
                 tradeFile.createNewFile();
-            } catch (IOException ignored) {}
+            } catch (IOException ignored) {
+            }
         }
         tradeConfig = YamlConfiguration.loadConfiguration(tradeFile);
-        
+
         loadTrade();
     }
 
     private void loadTrade() {
         currentInputs.clear();
-        
+
         // Load Input Items (Slot -> Item)
         if (tradeConfig.contains("inputs")) {
             for (String key : tradeConfig.getConfigurationSection("inputs").getKeys(false)) {
@@ -74,7 +76,8 @@ public class BillfordCommand implements CommandExecutor, Listener {
                     if (item != null) {
                         currentInputs.put(slot, item);
                     }
-                } catch (NumberFormatException ignored) {}
+                } catch (NumberFormatException ignored) {
+                }
             }
         } else {
             // Default: 64 Iron in Slot 10
@@ -94,15 +97,15 @@ public class BillfordCommand implements CommandExecutor, Listener {
             // Clear old inputs
             tradeConfig.set("inputs", null);
             tradeConfig.set("input", null); // Clear legacy single input if exists
-            
+
             // Save new inputs with their slots
             for (Map.Entry<Integer, ItemStack> entry : inputs.entrySet()) {
                 tradeConfig.set("inputs." + entry.getKey(), entry.getValue());
             }
-            
+
             tradeConfig.set("output", output);
             tradeConfig.save(tradeFile);
-            
+
             this.currentInputs = new HashMap<>(inputs);
             this.currentOutput = output;
         } catch (IOException e) {
@@ -111,7 +114,8 @@ public class BillfordCommand implements CommandExecutor, Listener {
     }
 
     @Override
-    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
+            @NotNull String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(ChatColor.RED + "Only players can use Billford.");
             return true;
@@ -119,7 +123,7 @@ public class BillfordCommand implements CommandExecutor, Listener {
 
         if (args.length > 0 && args[0].equalsIgnoreCase("admin")) {
             if (!player.hasPermission("emporium.admin.billford")) {
-                player.sendMessage(ChatColor.RED + "No permission.");
+                openPlayerGUI(player);
                 return true;
             }
             openAdminGUI(player);
@@ -161,19 +165,20 @@ public class BillfordCommand implements CommandExecutor, Listener {
         ItemStack book = new ItemStack(Material.BOOK);
         ItemMeta bMeta = book.getItemMeta();
         bMeta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aʙɪʟʟꜰᴏʀᴅ᾽ѕ ᴛʀᴀᴅᴇ"));
-        
+
         List<String> bLore = new ArrayList<>();
-        
+
         // List all required inputs
         for (ItemStack input : currentInputs.values()) {
             bLore.add(ChatColor.GRAY + "" + input.getAmount() + "x " + ChatColor.WHITE + formatName(input));
         }
-        
+
         bLore.add(ChatColor.GRAY + "for");
         if (currentOutput != null) {
-            bLore.add(ChatColor.GRAY + "" + currentOutput.getAmount() + "x " + ChatColor.GREEN + formatName(currentOutput));
+            bLore.add(ChatColor.GRAY + "" + currentOutput.getAmount() + "x " + ChatColor.GREEN
+                    + formatName(currentOutput));
         }
-        
+
         bMeta.setLore(bLore);
         book.setItemMeta(bMeta);
         gui.setItem(49, book);
@@ -187,7 +192,8 @@ public class BillfordCommand implements CommandExecutor, Listener {
         fillBackground(gui);
 
         // Clear zones
-        for (int i : VALID_INPUT_SLOTS) gui.setItem(i, null);
+        for (int i : VALID_INPUT_SLOTS)
+            gui.setItem(i, null);
         gui.setItem(OUTPUT_SLOT, null);
 
         // Place Current Items (Exact Positions)
@@ -212,22 +218,24 @@ public class BillfordCommand implements CommandExecutor, Listener {
     private void fillBackground(Inventory gui) {
         ItemStack filler = new ItemStack(Material.BLACK_STAINED_GLASS_PANE);
         ItemMeta fillerMeta = filler.getItemMeta();
-        fillerMeta.setDisplayName(" "); 
+        fillerMeta.setDisplayName(" ");
         filler.setItemMeta(fillerMeta);
 
         for (int i = 0; i < 54; i++) {
             gui.setItem(i, filler);
         }
-        
+
         // Clear slots we use for items so they aren't glass
-        for (int slot : VALID_INPUT_SLOTS) gui.setItem(slot, null);
+        for (int slot : VALID_INPUT_SLOTS)
+            gui.setItem(slot, null);
         gui.setItem(OUTPUT_SLOT, null);
     }
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         String title = event.getView().getTitle();
-        if (!title.equals(GUI_TITLE_PLAYER) && !title.equals(GUI_TITLE_ADMIN)) return;
+        if (!title.equals(GUI_TITLE_PLAYER) && !title.equals(GUI_TITLE_ADMIN))
+            return;
 
         Player player = (Player) event.getWhoClicked();
         ItemStack clicked = event.getCurrentItem();
@@ -236,9 +244,10 @@ public class BillfordCommand implements CommandExecutor, Listener {
         // --- PLAYER MODE ---
         if (title.equals(GUI_TITLE_PLAYER)) {
             event.setCancelled(true);
-            
-            if (clicked != null && clicked.getType() != Material.BLACK_STAINED_GLASS_PANE && clicked.getType() != Material.AIR) {
-                 playSound(player, Sound.BLOCK_TRIPWIRE_CLICK_ON);
+
+            if (clicked != null && clicked.getType() != Material.BLACK_STAINED_GLASS_PANE
+                    && clicked.getType() != Material.AIR) {
+                playSound(player, Sound.BLOCK_TRIPWIRE_CLICK_ON);
             }
 
             if (slot == 23 && clicked != null && clicked.getType() == Material.HOPPER) {
@@ -262,7 +271,7 @@ public class BillfordCommand implements CommandExecutor, Listener {
                 if (VALID_INPUT_SLOTS.contains(slot) || slot == OUTPUT_SLOT) {
                     return;
                 }
-                
+
                 event.setCancelled(true);
             }
         }
@@ -283,7 +292,8 @@ public class BillfordCommand implements CommandExecutor, Listener {
         }
 
         if (!hasInput || foundOutput == null || foundOutput.getType() == Material.AIR) {
-            player.sendMessage(ChatColor.RED + "Missing items! Place items in the input area and an output in Slot 25.");
+            player.sendMessage(
+                    ChatColor.RED + "Missing items! Place items in the input area and an output in Slot 25.");
             playSound(player, Sound.ENTITY_VILLAGER_NO);
             return;
         }
@@ -319,17 +329,20 @@ public class BillfordCommand implements CommandExecutor, Listener {
             player.getInventory().addItem(reward);
         }
 
-        String successMsg = ChatColor.translateAlternateColorCodes('&', 
-            "&7Traded for &f" + currentOutput.getAmount() + "x &f" + formatName(currentOutput));
-            
+        String successMsg = ChatColor.translateAlternateColorCodes('&',
+                "&7Traded for &f" + currentOutput.getAmount() + "x &f" + formatName(currentOutput));
+
         player.sendMessage(successMsg);
         player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(successMsg));
-        
+
         player.closeInventory();
     }
 
     private void playSound(Player p, Sound s) {
-        try { p.playSound(p.getLocation(), s, 1f, 1f); } catch (Exception ignored) {}
+        try {
+            p.playSound(p.getLocation(), s, 1f, 1f);
+        } catch (Exception ignored) {
+        }
     }
 
     private String formatName(ItemStack item) {

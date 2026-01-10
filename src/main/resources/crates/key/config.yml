@@ -1,0 +1,28 @@
+keys-countdown:
+    minutes: 59
+    seconds: 60
+    reward-sound: "minecraft:block.note_block.chime"
+    key-reward: "Common"
+    available-keys:
+      - "Common Key"
+      - "Gold Key"
+      - "Crimson Key"
+      - "Amethyst Key"
+      - "Prime Key"
+      - "Orbital Key"
+    placeholder-keys:
+      common_key: "Common Key"
+      gold_key: "Gold Key"
+      crimson_key: "Crimson Key"
+      amethyst_key: "Amethyst Key"
+      prime_key: "Prime Key"
+      orbital_key: "Orbital Key"
+    messages:
+      received: "&7ʏᴏᴜ ʀᴇᴄᴇɪᴠᴇᴅ {amount}х {key} ᴋᴇʏ! ᴛᴏᴛᴀʟ &a{total}. &a[ᴄʟɪᴄᴋ ᴛᴏ ᴛᴇʟᴇᴘᴏʀᴛ]"
+      given: "&fɢᴀᴠᴇ &a{amount}х {key} ᴛᴏ {player}. ɴᴇᴡ ᴛᴏᴛᴀʟ &a{total}."
+      set: "&fѕᴇᴛ {player}'ѕ &a{key}&f ᴋᴇʏѕ ᴛᴏ &a{total}."
+      removed: "&fʀᴇᴍᴏᴠᴇᴅ {amount}х &a{key}&f ꜰʀᴏᴍ {player}. ɴᴇᴡ ᴛᴏᴛᴀʟ &a{total}."
+    amount: 1
+    sounds:
+      give: "minecraft:block.note_block.chime"
+      fail: "minecraft:entity.villager.no"

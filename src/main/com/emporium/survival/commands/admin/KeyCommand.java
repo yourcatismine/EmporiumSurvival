@@ -47,7 +47,9 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             String amountStr = args[3];
 
             int amount = 0;
-            try { amount = Integer.parseInt(amountStr); } catch (NumberFormatException nfe) {
+            try {
+                amount = Integer.parseInt(amountStr);
+            } catch (NumberFormatException nfe) {
                 sender.sendMessage(ChatColor.RED + "Amount must be a number.");
                 return true;
             }
@@ -73,21 +75,23 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             // Normalize key name and match available keys
             String requested = plugin.normalizeKeyName(keyNameRaw.replace('_', ' '));
             String matched = null;
-            List<String> avail = plugin.getConfig().getStringList("settings.keys-countdown.available-keys");
+            List<String> avail = plugin.getKeyConfig().getStringList("keys-countdown.available-keys");
             for (String ak : avail) {
                 if (plugin.normalizeKeyName(ak).equalsIgnoreCase(requested) || ak.equalsIgnoreCase(requested)) {
                     matched = plugin.normalizeKeyName(ak);
                     break;
                 }
             }
-            if (matched == null) matched = requested;
+            if (matched == null)
+                matched = requested;
 
             PlayerDataManager mgr = plugin.getPlayerDataManager();
             if (mgr == null) {
                 sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable.");
                 return true;
             }
-            long defaultSeconds = plugin.getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + plugin.getConfig().getLong("settings.keys-countdown.seconds", 0);
+            long defaultSeconds = plugin.getKeyConfig().getLong("keys-countdown.minutes", 0) * 60L
+                    + plugin.getKeyConfig().getLong("keys-countdown.seconds", 0);
 
             // If playerName is '*', apply to all online players
             if ("*".equals(playerName)) {
@@ -99,48 +103,74 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                 int count = 0;
                 for (Player onlineP : online) {
                     PlayerData pd = mgr.getOrCreate(onlineP.getUniqueId(), onlineP.getName(), defaultSeconds);
-                    for (int i = 0; i < amount; i++) pd.addKey(matched);
+                    for (int i = 0; i < amount; i++)
+                        pd.addKey(matched);
                     mgr.savePlayer(onlineP.getUniqueId());
                     try {
-                        String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
-                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", onlineP.getName());
+                        String tpl = plugin.getKeyConfig().getString("keys-countdown.messages.received",
+                                "&aYou received {amount}x {key} key! Total {total}.");
+                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount))
+                                .replace("{total}", Integer.toString(pd.getKeys(matched)))
+                                .replace("{player}", onlineP.getName());
                         onlineP.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
-                    } catch (Throwable ignored) { }
+                    } catch (Throwable ignored) {
+                    }
                     try {
-                        String soundCfg = plugin.getConfig().getString("settings.keys-countdown.sounds.give", "minecraft:block.note_block.chime");
+                        String soundCfg = plugin.getKeyConfig().getString("keys-countdown.sounds.give",
+                                "minecraft:block.note_block.chime");
                         String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
                         enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
-                        try { org.bukkit.Sound s = org.bukkit.Sound.valueOf(enumName); onlineP.playSound(onlineP.getLocation(), s, 1.0f, 1.0f); }
-                        catch (Throwable t) { try { org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO"); onlineP.playSound(onlineP.getLocation(), s2, 1.0f, 1.0f); } catch (Throwable ignored2) {} }
-                    } catch (Throwable ignored) {}
+                        try {
+                            org.bukkit.Sound s = org.bukkit.Sound.valueOf(enumName);
+                            onlineP.playSound(onlineP.getLocation(), s, 1.0f, 1.0f);
+                        } catch (Throwable t) {
+                            try {
+                                org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO");
+                                onlineP.playSound(onlineP.getLocation(), s2, 1.0f, 1.0f);
+                            } catch (Throwable ignored2) {
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
                     count++;
                 }
-                sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aGave " + amount + "x " + matched + " to " + count + " players."));
+                sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                        "&aGave " + amount + "x " + matched + " to " + count + " players."));
                 return true;
             }
 
             PlayerData pd = mgr.getOrCreate(off.getUniqueId(), displayName, defaultSeconds);
             // add amount keys
-            for (int i = 0; i < amount; i++) pd.addKey(matched);
+            for (int i = 0; i < amount; i++)
+                pd.addKey(matched);
             mgr.savePlayer(off.getUniqueId());
 
-                try {
-                    String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.given", "&aGave {amount}x {key} to {player}. New total: {total}.");
-                    String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", displayName);
-                    msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
-                    sender.sendMessage(msg);
-                } catch (Throwable ignored) {
-                    sender.sendMessage(ChatColor.GREEN + "Gave " + amount + " " + matched + " key(s) to " + displayName + ".");
-                }
+            try {
+                String tpl = plugin.getKeyConfig().getString("keys-countdown.messages.given",
+                        "&aGave {amount}x {key} to {player}. New total: {total}.");
+                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount))
+                        .replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", displayName);
+                msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
+                sender.sendMessage(msg);
+            } catch (Throwable ignored) {
+                sender.sendMessage(
+                        ChatColor.GREEN + "Gave " + amount + " " + matched + " key(s) to " + displayName + ".");
+            }
             if (off.isOnline()) {
                 Player online = Bukkit.getPlayer(off.getUniqueId());
                 if (online != null) {
                     // send configured message
                     try {
-                        String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
-                        String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
-                        // Work with raw template (untranslated) so we can preserve & color codes that appear immediately before '['
-                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
+                        String tpl = plugin.getKeyConfig().getString("keys-countdown.messages.received",
+                                "&aYou received {amount}x {key} key! Total {total}.");
+                        String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount))
+                                .replace("{total}", Integer.toString(pd.getKeys(matched)))
+                                .replace("{player}", online.getName());
+                        // Work with raw template (untranslated) so we can preserve & color codes that
+                        // appear immediately before '['
+                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount))
+                                .replace("{total}", Integer.toString(pd.getKeys(matched)))
+                                .replace("{player}", online.getName());
                         try {
                             int a = raw.indexOf('[');
                             int b = raw.indexOf(']', a);
@@ -148,36 +178,56 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                                 String beforeRaw = raw.substring(0, a);
                                 String clickableRaw = raw.substring(a, b + 1);
                                 String afterRaw = raw.substring(b + 1);
-                                // if the char immediately before '[' is a color code marker (&x), include it into clickableRaw
+                                // if the char immediately before '[' is a color code marker (&x), include it
+                                // into clickableRaw
                                 if (beforeRaw.length() >= 2 && beforeRaw.charAt(beforeRaw.length() - 2) == '&') {
                                     String code = beforeRaw.substring(beforeRaw.length() - 2);
                                     clickableRaw = code + clickableRaw;
                                     beforeRaw = beforeRaw.substring(0, beforeRaw.length() - 2);
                                 }
-                                net.md_5.bungee.api.chat.TextComponent t1 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
-                                net.md_5.bungee.api.chat.TextComponent t2 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
-                                net.md_5.bungee.api.chat.TextComponent t3 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
-                                t2.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/warp crate"));
-                                t2.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.ComponentBuilder("Click to teleport").create()));
+                                net.md_5.bungee.api.chat.TextComponent t1 = new net.md_5.bungee.api.chat.TextComponent(
+                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
+                                net.md_5.bungee.api.chat.TextComponent t2 = new net.md_5.bungee.api.chat.TextComponent(
+                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
+                                net.md_5.bungee.api.chat.TextComponent t3 = new net.md_5.bungee.api.chat.TextComponent(
+                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
+                                t2.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(
+                                        net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/warp crate"));
+                                t2.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(
+                                        net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
+                                        new net.md_5.bungee.api.chat.ComponentBuilder("Click to teleport").create()));
                                 online.spigot().sendMessage(t1, t2, t3);
                             } else {
                                 online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
                             }
-                        } catch (Throwable ignored) { online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw)); }
+                        } catch (Throwable ignored) {
+                            online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                        }
                     } catch (Throwable ignored) {
                         online.sendMessage(ChatColor.GREEN + "You received " + amount + " " + matched + " key(s).");
                     }
                     // play configured sound, fallback to villager no
                     try {
-                        String soundCfg = plugin.getConfig().getString("settings.keys-countdown.sounds.give", "minecraft:block.note_block.chime");
+                        String soundCfg = plugin.getKeyConfig().getString("keys-countdown.sounds.give",
+                                "minecraft:block.note_block.chime");
                         String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
                         enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
-                        try { org.bukkit.Sound s = org.bukkit.Sound.valueOf(enumName); online.playSound(online.getLocation(), s, 1.0f, 1.0f); }
-                        catch (Throwable t) {
-                            try { org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO"); online.playSound(online.getLocation(), s2, 1.0f, 1.0f); } catch (Throwable ignored2) {}
+                        try {
+                            org.bukkit.Sound s = org.bukkit.Sound.valueOf(enumName);
+                            online.playSound(online.getLocation(), s, 1.0f, 1.0f);
+                        } catch (Throwable t) {
+                            try {
+                                org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO");
+                                online.playSound(online.getLocation(), s2, 1.0f, 1.0f);
+                            } catch (Throwable ignored2) {
+                            }
                         }
                     } catch (Throwable ignored) {
-                        try { org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO"); online.playSound(online.getLocation(), s2, 1.0f, 1.0f); } catch (Throwable ignored2) {}
+                        try {
+                            org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO");
+                            online.playSound(online.getLocation(), s2, 1.0f, 1.0f);
+                        } catch (Throwable ignored2) {
+                        }
                     }
                 }
             }
@@ -194,7 +244,9 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             String keyNameRaw = args[2];
             String amountStr = args[3];
             int amount = 0;
-            try { amount = Integer.parseInt(amountStr); } catch (NumberFormatException nfe) {
+            try {
+                amount = Integer.parseInt(amountStr);
+            } catch (NumberFormatException nfe) {
                 sender.sendMessage(ChatColor.RED + "Amount must be a number.");
                 return true;
             }
@@ -216,27 +268,36 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             String displayName = off.getName() != null ? off.getName() : playerName;
             String requested = plugin.normalizeKeyName(keyNameRaw.replace('_', ' '));
             String matched = null;
-            List<String> avail = plugin.getConfig().getStringList("settings.keys-countdown.available-keys");
+            List<String> avail = plugin.getKeyConfig().getStringList("keys-countdown.available-keys");
             for (String ak : avail) {
                 if (plugin.normalizeKeyName(ak).equalsIgnoreCase(requested) || ak.equalsIgnoreCase(requested)) {
                     matched = plugin.normalizeKeyName(ak);
                     break;
                 }
             }
-            if (matched == null) matched = requested;
+            if (matched == null)
+                matched = requested;
             PlayerDataManager mgr = plugin.getPlayerDataManager();
-            if (mgr == null) { sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable."); return true; }
-            long defaultSeconds = plugin.getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + plugin.getConfig().getLong("settings.keys-countdown.seconds", 0);
+            if (mgr == null) {
+                sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable.");
+                return true;
+            }
+            long defaultSeconds = plugin.getKeyConfig().getLong("keys-countdown.minutes", 0) * 60L
+                    + plugin.getKeyConfig().getLong("keys-countdown.seconds", 0);
             // support '*' for all online players
             if ("*".equals(playerName)) {
                 java.util.Collection<? extends Player> online = Bukkit.getOnlinePlayers();
-                if (online.isEmpty()) { sender.sendMessage(ChatColor.RED + "No online players to apply to."); return true; }
+                if (online.isEmpty()) {
+                    sender.sendMessage(ChatColor.RED + "No online players to apply to.");
+                    return true;
+                }
                 for (Player op : online) {
                     PlayerData pd = mgr.getOrCreate(op.getUniqueId(), op.getName(), defaultSeconds);
                     pd.setKeys(matched, amount);
                     mgr.savePlayer(op.getUniqueId());
                 }
-                sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aSet " + matched + " keys to " + amount + " for " + online.size() + " players."));
+                sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                        "&aSet " + matched + " keys to " + amount + " for " + online.size() + " players."));
                 return true;
             }
 
@@ -244,20 +305,28 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             pd.setKeys(matched, amount);
             mgr.savePlayer(off.getUniqueId());
             try {
-                String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.set", "&aSet {player}'s {key} keys to {total}.");
-                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", displayName);
+                String tpl = plugin.getKeyConfig().getString("keys-countdown.messages.set",
+                        "&aSet {player}'s {key} keys to {total}.");
+                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount))
+                        .replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", displayName);
                 msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
                 sender.sendMessage(msg);
             } catch (Throwable ignored) {
-                sender.sendMessage(ChatColor.GREEN + "Set " + displayName + "'s " + matched + " to " + pd.getKeys(matched));
+                sender.sendMessage(
+                        ChatColor.GREEN + "Set " + displayName + "'s " + matched + " to " + pd.getKeys(matched));
             }
             if (off.isOnline()) {
                 Player online = Bukkit.getPlayer(off.getUniqueId());
                 if (online != null) {
                     try {
-                        String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
-                        String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
-                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
+                        String tpl = plugin.getKeyConfig().getString("keys-countdown.messages.received",
+                                "&aYou received {amount}x {key} key! Total {total}.");
+                        String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount))
+                                .replace("{total}", Integer.toString(pd.getKeys(matched)))
+                                .replace("{player}", online.getName());
+                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount))
+                                .replace("{total}", Integer.toString(pd.getKeys(matched)))
+                                .replace("{player}", online.getName());
                         try {
                             int a = raw.indexOf('[');
                             int b = raw.indexOf(']', a);
@@ -270,17 +339,26 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                                     clickableRaw = code + clickableRaw;
                                     beforeRaw = beforeRaw.substring(0, beforeRaw.length() - 2);
                                 }
-                                net.md_5.bungee.api.chat.TextComponent t1 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
-                                net.md_5.bungee.api.chat.TextComponent t2 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
-                                net.md_5.bungee.api.chat.TextComponent t3 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
-                                t2.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/warp crate"));
-                                t2.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.ComponentBuilder("Click to teleport").create()));
+                                net.md_5.bungee.api.chat.TextComponent t1 = new net.md_5.bungee.api.chat.TextComponent(
+                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
+                                net.md_5.bungee.api.chat.TextComponent t2 = new net.md_5.bungee.api.chat.TextComponent(
+                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
+                                net.md_5.bungee.api.chat.TextComponent t3 = new net.md_5.bungee.api.chat.TextComponent(
+                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
+                                t2.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(
+                                        net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/warp crate"));
+                                t2.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(
+                                        net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
+                                        new net.md_5.bungee.api.chat.ComponentBuilder("Click to teleport").create()));
                                 online.spigot().sendMessage(t1, t2, t3);
                             } else {
                                 online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
                             }
-                        } catch (Throwable ignored) { online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw)); }
-                    } catch (Throwable ignored) {}
+                        } catch (Throwable ignored) {
+                            online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                        }
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
             return true;
@@ -295,7 +373,9 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             String keyNameRaw = args[2];
             String amountStr = args[3];
             int amount = 0;
-            try { amount = Integer.parseInt(amountStr); } catch (NumberFormatException nfe) {
+            try {
+                amount = Integer.parseInt(amountStr);
+            } catch (NumberFormatException nfe) {
                 sender.sendMessage(ChatColor.RED + "Amount must be a number.");
                 return true;
             }
@@ -317,21 +397,29 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             String displayName = off.getName() != null ? off.getName() : playerName;
             String requested = plugin.normalizeKeyName(keyNameRaw.replace('_', ' '));
             String matched = null;
-            List<String> avail = plugin.getConfig().getStringList("settings.keys-countdown.available-keys");
+            List<String> avail = plugin.getKeyConfig().getStringList("keys-countdown.available-keys");
             for (String ak : avail) {
                 if (plugin.normalizeKeyName(ak).equalsIgnoreCase(requested) || ak.equalsIgnoreCase(requested)) {
                     matched = plugin.normalizeKeyName(ak);
                     break;
                 }
             }
-            if (matched == null) matched = requested;
+            if (matched == null)
+                matched = requested;
             PlayerDataManager mgr = plugin.getPlayerDataManager();
-            if (mgr == null) { sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable."); return true; }
-            long defaultSeconds = plugin.getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L + plugin.getConfig().getLong("settings.keys-countdown.seconds", 0);
+            if (mgr == null) {
+                sender.sendMessage(ChatColor.RED + "PlayerDataManager unavailable.");
+                return true;
+            }
+            long defaultSeconds = plugin.getKeyConfig().getLong("keys-countdown.minutes", 0) * 60L
+                    + plugin.getKeyConfig().getLong("keys-countdown.seconds", 0);
             // support '*' for all online players
             if ("*".equals(playerName)) {
                 java.util.Collection<? extends Player> online = Bukkit.getOnlinePlayers();
-                if (online.isEmpty()) { sender.sendMessage(ChatColor.RED + "No online players to apply to."); return true; }
+                if (online.isEmpty()) {
+                    sender.sendMessage(ChatColor.RED + "No online players to apply to.");
+                    return true;
+                }
                 for (Player op : online) {
                     PlayerData pd = mgr.getOrCreate(op.getUniqueId(), op.getName(), defaultSeconds);
                     int before = pd.getKeys(matched);
@@ -339,7 +427,8 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                     pd.setKeys(matched, after);
                     mgr.savePlayer(op.getUniqueId());
                 }
-                sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', "&aRemoved " + amount + "x " + matched + " from " + online.size() + " players."));
+                sender.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                        "&aRemoved " + amount + "x " + matched + " from " + online.size() + " players."));
                 return true;
             }
 
@@ -349,20 +438,28 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
             pd.setKeys(matched, after);
             mgr.savePlayer(off.getUniqueId());
             try {
-                String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.removed", "&aRemoved {amount}x {key} from {player}. New total: {total}.");
-                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", displayName);
+                String tpl = plugin.getKeyConfig().getString("keys-countdown.messages.removed",
+                        "&aRemoved {amount}x {key} from {player}. New total: {total}.");
+                String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount))
+                        .replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", displayName);
                 msg = org.bukkit.ChatColor.translateAlternateColorCodes('&', msg);
                 sender.sendMessage(msg);
             } catch (Throwable ignored) {
-                sender.sendMessage(ChatColor.GREEN + "Removed " + amount + " " + matched + " key(s) from " + displayName + ". New total: " + pd.getKeys(matched));
+                sender.sendMessage(ChatColor.GREEN + "Removed " + amount + " " + matched + " key(s) from " + displayName
+                        + ". New total: " + pd.getKeys(matched));
             }
             if (off.isOnline()) {
                 Player online = Bukkit.getPlayer(off.getUniqueId());
                 if (online != null) {
                     try {
-                        String tpl = plugin.getConfig().getString("settings.keys-countdown.messages.received", "&aYou received {amount}x {key} key! Total {total}.");
-                        String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(-amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
-                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount)).replace("{total}", Integer.toString(pd.getKeys(matched))).replace("{player}", online.getName());
+                        String tpl = plugin.getKeyConfig().getString("keys-countdown.messages.received",
+                                "&aYou received {amount}x {key} key! Total {total}.");
+                        String msg = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(-amount))
+                                .replace("{total}", Integer.toString(pd.getKeys(matched)))
+                                .replace("{player}", online.getName());
+                        String raw = tpl.replace("{key}", matched).replace("{amount}", Integer.toString(amount))
+                                .replace("{total}", Integer.toString(pd.getKeys(matched)))
+                                .replace("{player}", online.getName());
                         try {
                             int a = raw.indexOf('[');
                             int b = raw.indexOf(']', a);
@@ -375,17 +472,26 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
                                     clickableRaw = code + clickableRaw;
                                     beforeRaw = beforeRaw.substring(0, beforeRaw.length() - 2);
                                 }
-                                net.md_5.bungee.api.chat.TextComponent t1 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
-                                net.md_5.bungee.api.chat.TextComponent t2 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
-                                net.md_5.bungee.api.chat.TextComponent t3 = new net.md_5.bungee.api.chat.TextComponent(org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
-                                t2.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/warp crate"));
-                                t2.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT, new net.md_5.bungee.api.chat.ComponentBuilder("Click to teleport").create()));
+                                net.md_5.bungee.api.chat.TextComponent t1 = new net.md_5.bungee.api.chat.TextComponent(
+                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
+                                net.md_5.bungee.api.chat.TextComponent t2 = new net.md_5.bungee.api.chat.TextComponent(
+                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', clickableRaw));
+                                net.md_5.bungee.api.chat.TextComponent t3 = new net.md_5.bungee.api.chat.TextComponent(
+                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
+                                t2.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(
+                                        net.md_5.bungee.api.chat.ClickEvent.Action.RUN_COMMAND, "/warp crate"));
+                                t2.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(
+                                        net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
+                                        new net.md_5.bungee.api.chat.ComponentBuilder("Click to teleport").create()));
                                 online.spigot().sendMessage(t1, t2, t3);
                             } else {
                                 online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
                             }
-                        } catch (Throwable ignored) { online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw)); }
-                    } catch (Throwable ignored) {}
+                        } catch (Throwable ignored) {
+                            online.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                        }
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
             return true;
@@ -407,13 +513,14 @@ public class KeyCommand implements CommandExecutor, TabCompleter {
         if (args.length == 2) {
             List<String> names = new ArrayList<>();
             names.add("*");
-            for (Player p : Bukkit.getOnlinePlayers()) names.add(p.getName());
+            for (Player p : Bukkit.getOnlinePlayers())
+                names.add(p.getName());
             return names;
         }
         if (args.length == 3) {
             // suggest available keys (normalized names)
             List<String> keys = new ArrayList<>();
-            for (String ak : plugin.getConfig().getStringList("settings.keys-countdown.available-keys")) {
+            for (String ak : plugin.getKeyConfig().getStringList("keys-countdown.available-keys")) {
                 keys.add(plugin.normalizeKeyName(ak));
             }
             return keys;

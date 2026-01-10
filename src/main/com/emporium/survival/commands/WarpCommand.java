@@ -34,30 +34,9 @@ public class WarpCommand implements CommandExecutor, TabCompleter {
         this.warpManager = new WarpManager(plugin);
     }
 
-    private String cfgMsg(String key, String def) {
-        try {
-            String s = plugin.getConfig().getString("settings.warp.messages." + key, def);
-            if (s == null) s = def;
-            return net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', s);
-        } catch (Throwable t) { return def; }
+    public WarpManager getWarpManager() {
+        return this.warpManager;
     }
-
-    private String cfgString(String path, String def) {
-        try { String s = plugin.getConfig().getString(path, def); return s == null ? def : s; } catch (Throwable t) { return def; }
-    }
-
-    private Sound parseSoundConfig(String path, Sound fallback) {
-        try {
-            String soundCfg = cfgString(path, "");
-            if (soundCfg == null || soundCfg.isEmpty()) return fallback;
-            String enumName = soundCfg.contains(":") ? soundCfg.split(":",2)[1] : soundCfg;
-            enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
-            try { return Sound.valueOf(enumName); } catch (Throwable ignored) {}
-        } catch (Throwable ignored) {}
-        return fallback;
-    }
-
-    public WarpManager getWarpManager() { return this.warpManager; }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -69,7 +48,8 @@ public class WarpCommand implements CommandExecutor, TabCompleter {
         String sub = args[0].toLowerCase();
         if (sub.equals("create")) {
             if (!sender.hasPermission("emporium.admin.warp")) {
-                sender.sendMessage(cfgMsg("no-permission", "&cYou do not have permission to do that."));
+                sender.sendMessage(net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&',
+                        "&cYou do not have permission to do that."));
                 return true;
             }
             if (!(sender instanceof Player)) {
@@ -82,8 +62,12 @@ public class WarpCommand implements CommandExecutor, TabCompleter {
             String name = args[1];
             Player p = (Player) sender;
             boolean ok = warpManager.saveWarp(name, p.getLocation());
-            if (ok) sender.sendMessage(cfgMsg("saved", "&aSaved warp: {name}").replace("{name}", name));
-            else sender.sendMessage(cfgMsg("save-failed", "&cFailed to save warp."));
+            if (ok)
+                sender.sendMessage(
+                        net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', "&aSaved warp: " + name));
+            else
+                sender.sendMessage(
+                        net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', "&cFailed to save warp."));
             return true;
         }
 
@@ -96,18 +80,20 @@ public class WarpCommand implements CommandExecutor, TabCompleter {
         Player p = (Player) sender;
         Location tgt = warpManager.getWarp(warpName);
         if (tgt == null) {
-            p.sendMessage(cfgMsg("warp-not-found", "&cWarp not found: {name}").replace("{name}", warpName));
+            p.sendMessage(
+                    net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', "&cWarp not found: " + warpName));
             return true;
         }
 
         // don't start a new teleport while one is pending
         if (pending.containsKey(p.getUniqueId())) {
-            p.sendMessage(cfgMsg("already-teleporting", "&cYou are already teleporting. Wait for the countdown to finish or move to cancel."));
+            p.sendMessage(net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&',
+                    "&cYou are already teleporting. Wait for the countdown to finish or move to cancel."));
             return true;
         }
 
-        int seconds = plugin.getConfig().getInt("settings.warp.countdown", 5);
-        final Sound tickSound = parseSoundConfig("settings.warp.tick-sound", null);
+        int seconds = 5;
+        final Sound tickSound = Sound.BLOCK_NOTE_BLOCK_HAT;
         TeleportContext ctx = new TeleportContext();
         ctx.remaining = Math.max(0, seconds);
         ctx.target = tgt;
@@ -115,26 +101,46 @@ public class WarpCommand implements CommandExecutor, TabCompleter {
             @Override
             public void run() {
                 try {
-                    if (!p.isOnline()) { cancelPending(p.getUniqueId(), false); return; }
+                    if (!p.isOnline()) {
+                        cancelPending(p.getUniqueId(), false);
+                        return;
+                    }
                     if (ctx.remaining <= 0) {
                         // perform teleport
                         pending.remove(p.getUniqueId());
-                        try { p.teleport(ctx.target); } catch (Throwable ignored) {}
+                        try {
+                            p.teleport(ctx.target);
+                        } catch (Throwable ignored) {
+                        }
                         // clear actionbar
-                        try { p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent("")); } catch (Throwable ignored) {}
-                        try { p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f); } catch (Throwable ignored) {}
+                        try {
+                            p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(""));
+                        } catch (Throwable ignored) {
+                        }
+                        try {
+                            p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
+                        } catch (Throwable ignored) {
+                        }
                         this.cancel();
                         return;
                     }
                     // actionbar message
-                    String tpl = cfgString("settings.warp.actionbar", "&fTeleporting in &a{seconds}s");
+                    String tpl = "&fTeleporting in &a{seconds}s";
                     String msg = tpl.replace("{seconds}", Integer.toString(ctx.remaining));
                     msg = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', msg);
-                    try { p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(msg)); } catch (Throwable ignored) {}
+                    try {
+                        p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(msg));
+                    } catch (Throwable ignored) {
+                    }
                     // tick sound
-                    try { if (tickSound != null) p.playSound(p.getLocation(), tickSound, 1.0f, 1.0f); } catch (Throwable ignored) {}
+                    try {
+                        if (tickSound != null)
+                            p.playSound(p.getLocation(), tickSound, 1.0f, 1.0f);
+                    } catch (Throwable ignored) {
+                    }
                     ctx.remaining--;
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         };
         pending.put(p.getUniqueId(), ctx);
@@ -142,22 +148,35 @@ public class WarpCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    public boolean hasPending(java.util.UUID uuid) { return pending.containsKey(uuid); }
+    public boolean hasPending(java.util.UUID uuid) {
+        return pending.containsKey(uuid);
+    }
 
     public boolean cancelPending(java.util.UUID uuid, boolean playSound) {
         TeleportContext t = pending.remove(uuid);
-        if (t == null) return false;
-        try { t.task.cancel(); } catch (Throwable ignored) {}
+        if (t == null)
+            return false;
+        try {
+            t.task.cancel();
+        } catch (Throwable ignored) {
+        }
         try {
             Player p = plugin.getServer().getPlayer(uuid);
             if (p != null) {
                 try {
-                    String cancelBar = cfgMsg("cancel-actionbar", "&cTeleport cancelled");
+                    String cancelBar = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&',
+                            "&cTeleport cancelled");
                     p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(cancelBar));
-                } catch (Throwable ignored) {}
-                if (playSound) try { Sound s = parseSoundConfig("settings.warp.cancel-sound", org.bukkit.Sound.ENTITY_VILLAGER_NO); if (s != null) p.playSound(p.getLocation(), s, 1.0f, 1.0f); } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
+                if (playSound)
+                    try {
+                        p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                    } catch (Throwable ignored) {
+                    }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
         return true;
     }
 
@@ -166,12 +185,18 @@ public class WarpCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             List<String> out = new ArrayList<>();
             // suggest admin subcommands
-            if (sender.hasPermission("emporium.admin.warp")) out.add("create");
+            if (sender.hasPermission("emporium.admin.warp"))
+                out.add("create");
             // suggest warps
-            try { out.addAll(warpManager.listWarps()); } catch (Throwable ignored) {}
+            try {
+                out.addAll(warpManager.listWarps());
+            } catch (Throwable ignored) {
+            }
             String cur = args[0].toLowerCase();
             List<String> res = new ArrayList<>();
-            for (String s : out) if (s.toLowerCase().startsWith(cur)) res.add(s);
+            for (String s : out)
+                if (s.toLowerCase().startsWith(cur))
+                    res.add(s);
             return res;
         }
         return Collections.emptyList();

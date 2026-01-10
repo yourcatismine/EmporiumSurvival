@@ -30,33 +30,36 @@ public class UpdateCommand implements CommandExecutor {
         }
 
         // Load configurable values
-        String bookTitle = plugin.getConfig().getString("settings.update.book-title", "Server Update");
-        String bookAuthorCfg = plugin.getConfig().getString("settings.update.book-author", "%player%");
+        String bookTitle = "ѕᴇʀᴠᴇʀ ᴜᴘᴅᴀᴛᴇ";
+        String bookAuthorCfg = "%player%";
         java.util.Map<String, String> msgs = new java.util.HashMap<>();
-        msgs.put("opened", plugin.getConfig().getString("settings.update.messages.opened", "&aWrite your update and sign/save it — it will be queued for the next joiner."));
-        msgs.put("given_in_hand", plugin.getConfig().getString("settings.update.messages.given_in_hand", "&aA writable book has been placed in your hand. Write and sign it to queue the update."));
-        msgs.put("timeout", plugin.getConfig().getString("settings.update.messages.timeout", "&eUpdate timed out — reopen with /update if you still want to send it."));
-        msgs.put("no-permission", plugin.getConfig().getString("settings.update.messages.no-permission", "&cYou don't have permission to use this command."));
-        msgs.put("queued", plugin.getConfig().getString("settings.update.messages.queued", "&aUpdate queued: it will be shown to the next player who joins."));
+        msgs.put("opened", "&aWrite your update and sign/save it — it will be queued for the next joiner.");
+        msgs.put("given_in_hand",
+                "&aA writable book has been placed in your hand. Write and sign it to queue the update.");
+        msgs.put("timeout", "&eUpdate timed out — reopen with /update if you still want to send it.");
+        msgs.put("no-permission", "&cYou don't have permission to use this command.");
+        msgs.put("queued", "&aUpdate queued: it will be shown to the next player who joins.");
 
         ItemStack writable = new ItemStack(Material.WRITABLE_BOOK);
         BookMeta meta = (BookMeta) writable.getItemMeta();
         if (meta != null) {
             meta.setTitle(bookTitle);
-            String author = ("%player%".equals(bookAuthorCfg) ? p.getName() : plugin.getConfig().getString("settings.update.book-author", plugin.getName()));
+            String author = ("%player%".equals(bookAuthorCfg) ? p.getName() : plugin.getName());
             meta.setAuthor(author);
-            String itemName = plugin.getConfig().getString("settings.update.item-name", bookTitle);
+            String itemName = "&aѕᴇʀᴠᴇʀ ᴜᴘᴅᴀᴛᴇ";
             meta.setDisplayName(org.bukkit.ChatColor.translateAlternateColorCodes('&', itemName));
             meta.setPages(java.util.Collections.singletonList(""));
             writable.setItemMeta(meta);
         }
 
-        // Mark the player as the intended update writer, then open the book GUI without modifying their inventory
+        // Mark the player as the intended update writer, then open the book GUI without
+        // modifying their inventory
         plugin.markPlayerAsUpdateWriter(p.getUniqueId());
         p.sendMessage(net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', msgs.get("opened")));
         plugin.getLogger().info("Player marked as update writer: " + p.getName());
 
-        // Schedule opening the book on the main thread. Try reflective openBook first; if not available, temporarily give the writable book in hand.
+        // Schedule opening the book on the main thread. Try reflective openBook first;
+        // if not available, temporarily give the writable book in hand.
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             boolean opened = false;
             try {
@@ -72,7 +75,8 @@ public class UpdateCommand implements CommandExecutor {
                     // invocation failed, try fallback
                 }
                 if (!opened) {
-                    // fallback: put writable into hand, saving previous item as metadata so we can restore it
+                    // fallback: put writable into hand, saving previous item as metadata so we can
+                    // restore it
                     int slot = p.getInventory().getHeldItemSlot();
                     ItemStack prev = p.getInventory().getItem(slot);
                     p.setMetadata("update_prev_hand", new org.bukkit.metadata.FixedMetadataValue(plugin, prev));
@@ -80,8 +84,12 @@ public class UpdateCommand implements CommandExecutor {
                     p.setMetadata("update_given_book", new org.bukkit.metadata.FixedMetadataValue(plugin, true));
                     p.getInventory().setItem(slot, writable);
                     p.updateInventory();
-                    try { p.openBook(writable); } catch (Throwable ignored) {}
-                    p.sendMessage(net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', msgs.get("given_in_hand")));
+                    try {
+                        p.openBook(writable);
+                    } catch (Throwable ignored) {
+                    }
+                    p.sendMessage(
+                            net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', msgs.get("given_in_hand")));
                 }
             } catch (Throwable t) {
                 plugin.unmarkPlayerAsUpdateWriter(p.getUniqueId());
@@ -89,12 +97,17 @@ public class UpdateCommand implements CommandExecutor {
             }
         });
 
-        // Safety: unmark after 2 minutes if they never sign to avoid accidental queuing later
+        // Safety: unmark after 2 minutes if they never sign to avoid accidental queuing
+        // later
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             if (plugin.isPlayerMarkedAsUpdateWriter(p.getUniqueId())) {
                 plugin.unmarkPlayerAsUpdateWriter(p.getUniqueId());
                 plugin.getLogger().info("Auto-unmarked update writer due to timeout: " + p.getName());
-                try { p.sendMessage(ChatColor.YELLOW + "Update timed out — reopen with /update if you still want to send it."); } catch (Throwable ignored) {}
+                try {
+                    p.sendMessage(
+                            ChatColor.YELLOW + "Update timed out — reopen with /update if you still want to send it.");
+                } catch (Throwable ignored) {
+                }
             }
         }, 20L * 120L);
 

@@ -1,0 +1,13 @@
+crate:
+    gui-title: "ᴄʜᴏᴏѕᴇ 1 ɪᴛᴇᴍ"
+    confirm-title: "ᴄᴏɴꜰɪʀᴍ"
+    confirm:
+      cancel-material: "RED_STAINED_GLASS_PANE"
+      confirm-material: "GREEN_STAINED_GLASS_PANE"
+      cancel-name: "ᴄᴀɴᴄᴇʟ"
+      cancel-lore: []
+      confirm-name: "ᴄᴏɴꜰɪʀᴍ"
+      confirm-lore: []
+      cancel-slot: 11
+      display-slot: 13
+      confirm-slot: 15

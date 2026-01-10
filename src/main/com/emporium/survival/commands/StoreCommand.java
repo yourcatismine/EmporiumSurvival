@@ -34,7 +34,7 @@ public class StoreCommand implements CommandExecutor {
         }
 
         Player player = (Player) sender;
-        FileConfiguration cfg = plugin.getConfig();
+        FileConfiguration cfg = plugin.getStoreConfig();
         String title = cfg.getString("store.title", "&fStore");
         int size = Math.max(9, Math.min(54, cfg.getInt("store.size", 27)));
 
@@ -48,31 +48,37 @@ public class StoreCommand implements CommandExecutor {
                 } catch (NumberFormatException nfe) {
                     continue;
                 }
-                if (slot < 0 || slot >= size) continue;
+                if (slot < 0 || slot >= size)
+                    continue;
 
                 String base = "store.items." + key + ".";
                 String matName = cfg.getString(base + "material", "STONE");
                 Material mat = Material.matchMaterial(matName);
-                if (mat == null) mat = Material.STONE;
+                if (mat == null)
+                    mat = Material.STONE;
 
                 ItemStack item = new ItemStack(mat);
                 ItemMeta meta = item.getItemMeta();
                 if (meta != null) {
                     String name = cfg.getString(base + "name", null);
-                    if (name != null && !name.isEmpty()) meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
+                    if (name != null && !name.isEmpty())
+                        meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
 
                     List<String> rawLore = cfg.getStringList(base + "lore");
                     if (rawLore != null && !rawLore.isEmpty()) {
                         List<String> lore = new ArrayList<>();
-                        for (String s : rawLore) lore.add(ChatColor.translateAlternateColorCodes('&', s));
+                        for (String s : rawLore)
+                            lore.add(ChatColor.translateAlternateColorCodes('&', s));
                         meta.setLore(lore);
                     }
 
                     boolean enchant = cfg.getBoolean(base + "enchant", false);
                     if (enchant) {
                         Enchantment ench = Enchantment.getByName("DURABILITY");
-                        if (ench == null) ench = Enchantment.getByName("ARROW_INFINITE");
-                        if (ench != null) meta.addEnchant(ench, 1, true);
+                        if (ench == null)
+                            ench = Enchantment.getByName("ARROW_INFINITE");
+                        if (ench != null)
+                            meta.addEnchant(ench, 1, true);
                         meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
                     }
 

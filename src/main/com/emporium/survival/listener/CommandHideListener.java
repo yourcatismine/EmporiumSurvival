@@ -14,11 +14,11 @@ import java.util.Set;
 
 public class CommandHideListener implements Listener {
 
-    private final JavaPlugin plugin;
+    private final com.emporium.survival.EmporiumSurvival plugin;
     private final Set<String> allowedCommands;
     private boolean whitelistEnabled;
 
-    public CommandHideListener(JavaPlugin plugin) {
+    public CommandHideListener(com.emporium.survival.EmporiumSurvival plugin) {
         this.plugin = plugin;
         this.allowedCommands = new HashSet<>();
         loadConfig();
@@ -28,7 +28,7 @@ public class CommandHideListener implements Listener {
      * Load command whitelist from config
      */
     private void loadConfig() {
-        FileConfiguration config = plugin.getConfig();
+        FileConfiguration config = plugin.getChatConfig();
         whitelistEnabled = config.getBoolean("command-whitelist.enabled", true);
 
         allowedCommands.clear();

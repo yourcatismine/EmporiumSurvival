@@ -1,0 +1,20 @@
+combat:
+    enabled: true
+    durationSeconds: 20
+    tickSound: "minecraft:block.tripwire.click_on"
+    endSound: "minecraft:block.note_block.xylophone"
+    blocked-commands:
+      - "/warp"
+      - "/spawn"
+      - "/home"
+      - "/rtp"
+      - "/tpa"
+      - "/tpaccept"
+      - "/tpdeny"
+      - "/tpahere"
+      - "/duel"
+      - "/fly"
+    logged:
+      title: "&fᴄᴏᴍʙᴀᴛ ʟᴏɢɢᴇᴅ"
+      subtitle: "&aYou were killed for combat logging."
+      sound: "minecraft:entity.elder_guardian.curse"

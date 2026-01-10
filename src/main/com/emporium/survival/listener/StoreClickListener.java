@@ -22,46 +22,58 @@ public class StoreClickListener implements Listener {
     }
 
     private String configuredTitle() {
-        return ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("store.title", "&fStore"));
+        return ChatColor.translateAlternateColorCodes('&', plugin.getStoreConfig().getString("store.title", "&fStore"));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onInventoryClick(InventoryClickEvent e) {
         HumanEntity who = e.getWhoClicked();
-        if (!(who instanceof Player)) return;
+        if (!(who instanceof Player))
+            return;
         String viewTitle = e.getView().getTitle();
-        if (!viewTitle.equals(configuredTitle())) return;
+        if (!viewTitle.equals(configuredTitle()))
+            return;
 
         // Prevent taking/moving items from the store GUI
         e.setCancelled(true);
 
         int slot = e.getRawSlot();
         Inventory top = e.getView().getTopInventory();
-        if (slot < 0 || slot >= top.getSize()) return;
+        if (slot < 0 || slot >= top.getSize())
+            return;
         ItemStack clicked = e.getCurrentItem();
-        if (clicked == null || clicked.getType() == Material.AIR) return;
+        if (clicked == null || clicked.getType() == Material.AIR)
+            return;
 
         // Execute configured command if present
         String key = String.valueOf(slot);
         String path = "store.items." + key + ".command";
-        if (plugin.getConfig().isSet(path)) {
-            String cmd = plugin.getConfig().getString(path, "");
+        if (plugin.getStoreConfig().isSet(path)) {
+            String cmd = plugin.getStoreConfig().getString(path, "");
             if (cmd != null && !cmd.isEmpty()) {
-                if (cmd.startsWith("/")) cmd = cmd.substring(1);
+                if (cmd.startsWith("/"))
+                    cmd = cmd.substring(1);
                 try {
                     if (who instanceof Player) {
                         Player p = (Player) who;
                         // Close inventory immediately so command behavior (warps, other GUIs) works
-                        try { p.closeInventory(); } catch (Throwable ignored) {}
+                        try {
+                            p.closeInventory();
+                        } catch (Throwable ignored) {
+                        }
                         final String finalCmd = cmd;
                         // Run command on next tick to ensure inventory is fully closed
                         plugin.getServer().getScheduler().runTask(plugin, () -> {
-                            try { plugin.getServer().dispatchCommand(p, finalCmd); } catch (Throwable ignored) {}
+                            try {
+                                plugin.getServer().dispatchCommand(p, finalCmd);
+                            } catch (Throwable ignored) {
+                            }
                         });
                     } else {
                         plugin.getServer().dispatchCommand(who, cmd);
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         }
     }
@@ -69,9 +81,11 @@ public class StoreClickListener implements Listener {
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent e) {
         HumanEntity who = e.getWhoClicked();
-        if (who == null) return;
+        if (who == null)
+            return;
         String viewTitle = who.getOpenInventory().getTitle();
-        if (!viewTitle.equals(configuredTitle())) return;
+        if (!viewTitle.equals(configuredTitle()))
+            return;
         e.setCancelled(true);
     }
 }

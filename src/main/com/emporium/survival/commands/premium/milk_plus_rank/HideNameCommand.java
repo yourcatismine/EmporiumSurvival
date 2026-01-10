@@ -27,7 +27,7 @@ public class HideNameCommand implements CommandExecutor, Listener {
     private final EmporiumSurvival plugin;
     // Tracks who has the feature turned ON
     private final Map<UUID, Boolean> hiddenPlayers = new ConcurrentHashMap<>();
-    
+
     private final File dataFile;
     private YamlConfiguration data;
 
@@ -42,7 +42,8 @@ public class HideNameCommand implements CommandExecutor, Listener {
                 if (data.getBoolean("players." + key + ".hidden", false)) {
                     try {
                         hiddenPlayers.put(UUID.fromString(key), true);
-                    } catch (IllegalArgumentException ignored) {}
+                    } catch (IllegalArgumentException ignored) {
+                    }
                 }
             }
         }
@@ -56,9 +57,10 @@ public class HideNameCommand implements CommandExecutor, Listener {
         }
 
         Player p = (Player) sender;
-        String perm = plugin.getConfig().getString("settings.hidename.permission", "emporium.hidename");
-        if (perm != null && !perm.isEmpty() && !p.hasPermission(perm)) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.hidename.messages.no-permission", "&cNo permission.")));
+        String perm = "emporium.hidename";
+        if (!p.hasPermission(perm)) {
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&',
+                    "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for hidename access"));
             playVillagerNo(p);
             return true;
         }
@@ -69,22 +71,22 @@ public class HideNameCommand implements CommandExecutor, Listener {
             // --- DISABLE (RESTORE) ---
             hiddenPlayers.remove(id);
             saveEntry(id, false);
-            
+
             // 1. Restore Tablist & Chat
             p.setDisplayName(p.getName());
             p.setPlayerListName(p.getName());
-            
+
             // 2. Restore Overhead Name (Flash Refresh)
             refreshPlayer(p, p.getName());
 
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.hidename.messages.disabled", "&aName restored.")));
-            playSoundFromConfig(p, plugin.getConfig().getString("settings.hidename.sound-off", "minecraft:block.note_block.bass"));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&aNametag restored."));
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.0f);
 
         } else {
             // --- ENABLE (HIDE) ---
             hiddenPlayers.put(id, true);
             saveEntry(id, true);
-            
+
             String obf = ChatColor.MAGIC + "xyza"; // Fully obfuscated name
 
             // 1. Set Tablist & Chat
@@ -94,8 +96,8 @@ public class HideNameCommand implements CommandExecutor, Listener {
             // 2. Set Overhead Name (Flash Refresh)
             refreshPlayer(p, obf);
 
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.hidename.messages.enabled", "&aName hidden.")));
-            playSoundFromConfig(p, plugin.getConfig().getString("settings.hidename.sound-on", "minecraft:block.note_block.bell"));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&aNametag hidden (obfuscated)."));
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f, 1.0f);
         }
         return true;
     }
@@ -117,7 +119,7 @@ public class HideNameCommand implements CommandExecutor, Listener {
         // 1. IF THE JOINING PLAYER IS HIDDEN (Apply hide to self)
         if (hiddenPlayers.containsKey(p.getUniqueId())) {
             evt.setJoinMessage(null); // Hide join message to be safe
-            
+
             // Wait 5 ticks for login to finish, then apply the visual hack
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
                 String obf = ChatColor.MAGIC + "xyza";
@@ -128,15 +130,17 @@ public class HideNameCommand implements CommandExecutor, Listener {
         }
 
         // 2. IF OTHERS ARE HIDDEN (Apply existing hides to the new joiner)
-        // We wait a bit longer (10 ticks) to ensure the client is ready for packet updates
+        // We wait a bit longer (10 ticks) to ensure the client is ready for packet
+        // updates
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             String obf = ChatColor.MAGIC + "xyza";
-            
+
             for (UUID hiddenId : hiddenPlayers.keySet()) {
                 Player hiddenPlayer = Bukkit.getPlayer(hiddenId);
-                
+
                 // If the hidden player is online and is NOT the person who just joined
-                if (hiddenPlayer != null && hiddenPlayer.isOnline() && !hiddenPlayer.getUniqueId().equals(p.getUniqueId())) {
+                if (hiddenPlayer != null && hiddenPlayer.isOnline()
+                        && !hiddenPlayer.getUniqueId().equals(p.getUniqueId())) {
                     // Send the fake name packet ONLY to the new joiner
                     refreshPlayerForObserver(hiddenPlayer, p, obf);
                 }
@@ -151,18 +155,19 @@ public class HideNameCommand implements CommandExecutor, Listener {
      */
     private void refreshPlayer(Player target, String nameToSend) {
         String realName = target.getName();
-        
+
         // 1. HACK: Set profile to FAKE name
         boolean success = setGameProfileName(target, nameToSend);
-        
+
         if (success) {
             // 2. SEND PACKETS: Hide and Show player to update clients
             for (Player online : Bukkit.getOnlinePlayers()) {
-                if (online.equals(target)) continue;
+                if (online.equals(target))
+                    continue;
                 online.hidePlayer(plugin, target);
                 online.showPlayer(plugin, target);
             }
-            
+
             // 3. SAFETY: Revert profile to REAL name after a short delay
             // Give the server a tick or two to flush the packets so clients receive
             // the fake name before we restore the real profile.
@@ -209,12 +214,13 @@ public class HideNameCommand implements CommandExecutor, Listener {
                 }
             }
 
-            if (gameProfile == null) return false;
+            if (gameProfile == null)
+                return false;
 
             Field nameField = gameProfile.getClass().getDeclaredField("name");
             nameField.setAccessible(true);
             nameField.set(gameProfile, newName);
-            
+
             return true;
         } catch (Exception e) {
             e.printStackTrace();
@@ -223,7 +229,8 @@ public class HideNameCommand implements CommandExecutor, Listener {
     }
 
     private void saveEntry(UUID id, boolean hidden) {
-        if (data == null) loadData();
+        if (data == null)
+            loadData();
         if (hidden) {
             data.set("players." + id.toString() + ".hidden", true);
         } else {
@@ -234,8 +241,10 @@ public class HideNameCommand implements CommandExecutor, Listener {
 
     private void loadData() {
         try {
-            if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
-            if (!dataFile.exists()) dataFile.createNewFile();
+            if (!plugin.getDataFolder().exists())
+                plugin.getDataFolder().mkdirs();
+            if (!dataFile.exists())
+                dataFile.createNewFile();
             data = YamlConfiguration.loadConfiguration(dataFile);
         } catch (Throwable t) {
             data = new YamlConfiguration();
@@ -244,23 +253,23 @@ public class HideNameCommand implements CommandExecutor, Listener {
 
     private void saveFile() {
         try {
-            if (data == null) data = new YamlConfiguration();
+            if (data == null)
+                data = new YamlConfiguration();
             data.save(dataFile);
-        } catch (Throwable ignored) {}
-    }
-
-    private void playSoundFromConfig(Player p, String soundCfg) {
-        if (p == null || soundCfg == null || soundCfg.isEmpty()) return;
-        try {
-            String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
-            enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
-            Sound sound = Sound.valueOf(enumName);
-            p.playSound(p.getLocation(), sound, 1.0f, 1.0f);
-        } catch (IllegalArgumentException ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private void playVillagerNo(Player p) {
-        if (p == null) return;
-        try { p.playSound(p.getLocation(), Sound.valueOf("ENTITY_VILLAGER_NO"), 1.0f, 1.0f); } catch (IllegalArgumentException e) { try { p.playSound(p.getLocation(), Sound.valueOf("VILLAGER_NO"), 1.0f, 1.0f); } catch (IllegalArgumentException ignored) {} }
+        if (p == null)
+            return;
+        try {
+            p.playSound(p.getLocation(), Sound.valueOf("ENTITY_VILLAGER_NO"), 1.0f, 1.0f);
+        } catch (IllegalArgumentException e) {
+            try {
+                p.playSound(p.getLocation(), Sound.valueOf("VILLAGER_NO"), 1.0f, 1.0f);
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
     }
 }

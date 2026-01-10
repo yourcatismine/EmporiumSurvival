@@ -17,37 +17,36 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class RepairCommand implements CommandExecutor {
 
-    private final EmporiumSurvival plugin;
     private final Map<UUID, Long> cooldowns = new ConcurrentHashMap<>();
 
     public RepairCommand(EmporiumSurvival plugin) {
-        this.plugin = plugin;
     }
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof Player)) {
-            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.repair.messages.players-only", "&cOnly players can use this command.")));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cOnly players can use this command."));
             return true;
         }
 
         Player p = (Player) sender;
-        String perm = plugin.getConfig().getString("settings.repair.permission", "emporium.repair");
-        if (perm != null && !perm.isEmpty() && !p.hasPermission(perm)) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.repair.messages.no-permission", "&cYou do not have permission to use that.")));
+        String perm = "emporium.repair";
+        if (!p.hasPermission(perm)) {
+            p.sendMessage(
+                    ChatColor.translateAlternateColorCodes('&', "&fBuy <#FF4200>ᴍɪʟᴋ+&f in /store for repair access"));
             playVillagerNo(p);
             return true;
         }
 
         long now = System.currentTimeMillis();
-        long cooldownSeconds = plugin.getConfig().getLong("settings.repair.cooldown-seconds", 43200L);
+        long cooldownSeconds = 43200L; // 12 hours
         long expiry = cooldowns.getOrDefault(p.getUniqueId(), 0L);
         if (now < expiry) {
             long remainingMs = expiry - now;
             long remainingSec = Math.max(0, remainingMs / 1000);
             long hours = remainingSec / 3600;
             long minutes = (remainingSec % 3600) / 60;
-            String msg = plugin.getConfig().getString("settings.repair.messages.cooldown", "&cYou must wait {hours}h {minutes}m before repairing again.");
+            String msg = "&cYou must wait {hours}h {minutes}m before repairing again.";
             msg = msg.replace("{hours}", String.valueOf(hours)).replace("{minutes}", String.valueOf(minutes));
             p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
             playVillagerNo(p);
@@ -56,7 +55,7 @@ public class RepairCommand implements CommandExecutor {
 
         ItemStack inHand = p.getInventory().getItemInMainHand();
         if (inHand == null || inHand.getType().isAir()) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.repair.messages.no-item", "&cYou must hold an item to repair.")));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&fʏᴏᴜ ᴍᴜѕᴛ ʜᴏʟᴅ ᴀ ᴅᴀᴍᴀɢᴇᴅ ɪᴛᴇᴍ ᴛᴏ ʀᴇᴘᴀɪʀ."));
             playVillagerNo(p);
             return true;
         }
@@ -76,39 +75,33 @@ public class RepairCommand implements CommandExecutor {
         }
 
         if (!repaired) {
-            p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.repair.messages.already", "&eThat item does not need repairing.")));
+            p.sendMessage(ChatColor.translateAlternateColorCodes('&', "&fᴛʜᴀᴛ ɪᴛᴇᴍ ᴅᴏᴇѕ ɴᴏᴛ ɴᴇᴇᴅ ʀᴇᴘᴀɪʀɪɴɢ."));
             return true;
         }
 
         // Success: set cooldown
         cooldowns.put(p.getUniqueId(), now + (cooldownSeconds * 1000L));
 
-        p.sendMessage(ChatColor.translateAlternateColorCodes('&', plugin.getConfig().getString("settings.repair.messages.success", "&aItem repaired. You can repair again in {hours}h {minutes}m."))
+        p.sendMessage(ChatColor
+                .translateAlternateColorCodes('&', "&aɪᴛᴇᴍ ʀᴇᴘᴀɪʀᴇᴅ. ʏᴏᴜ ᴄᴀɴ ʀᴇᴘᴀɪʀ ᴀɢᴀɪɴ ɪɴ {hours}ʜ {minutes}ᴍ.")
                 .replace("{hours}", String.valueOf(cooldownSeconds / 3600))
                 .replace("{minutes}", String.valueOf((cooldownSeconds % 3600) / 60)));
 
-        String soundKey = plugin.getConfig().getString("settings.repair.sound", "minecraft:block.anvil.use");
-        playSoundFromConfig(p, soundKey);
+        p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 1.0f, 1.0f);
 
         return true;
     }
 
-    private void playSoundFromConfig(Player p, String soundCfg) {
-        if (p == null || soundCfg == null || soundCfg.isEmpty()) return;
-        try {
-            String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
-            enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
-            Sound sound = Sound.valueOf(enumName);
-            p.playSound(p.getLocation(), sound, 1.0f, 1.0f);
-        } catch (IllegalArgumentException ignored) {}
-    }
-
     private void playVillagerNo(Player p) {
-        if (p == null) return;
+        if (p == null)
+            return;
         try {
             p.playSound(p.getLocation(), Sound.valueOf("ENTITY_VILLAGER_NO"), 1.0f, 1.0f);
         } catch (IllegalArgumentException e) {
-            try { p.playSound(p.getLocation(), Sound.valueOf("VILLAGER_NO"), 1.0f, 1.0f); } catch (IllegalArgumentException ignored) {}
+            try {
+                p.playSound(p.getLocation(), Sound.valueOf("VILLAGER_NO"), 1.0f, 1.0f);
+            } catch (IllegalArgumentException ignored) {
+            }
         }
     }
 }

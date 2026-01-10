@@ -191,8 +191,7 @@ commands:
   billford:
     description: Open Billford trading GUI
     usage: /billford [admin]
-    permission: emporium.admin.billford
-    permission-message: "You do not have permission"
+
   itemname:
     description: Set the held item's name or lore
     usage: /itemname set <name|lore> <text>
@@ -216,8 +215,7 @@ commands:
   spawn:
     description: Open spawn selector GUI or teleport to spawn number
     usage: /spawn [number]
-    permission: emporium.spawn
-    permission-message: "You do not have permission"
+
   setspawn:
     description: Save a named spawn location (facing included)
     usage: /setspawn <name>

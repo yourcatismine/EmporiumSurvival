@@ -96,11 +96,113 @@ public class EmporiumSurvival extends JavaPlugin {
     private final java.util.Set<java.util.UUID> awaitingUpdateWriters = java.util.Collections
             .synchronizedSet(new java.util.HashSet<>());
 
+    private FileConfiguration combatConfig;
+    private FileConfiguration chatConfig;
+    private FileConfiguration storeConfig;
+    private FileConfiguration deathMessagesConfig;
+    private FileConfiguration restoreConfig;
+    private FileConfiguration crateConfig;
+    private FileConfiguration keyConfig;
+
+    public FileConfiguration getCombatConfig() {
+        return combatConfig;
+    }
+
+    public FileConfiguration getChatConfig() {
+        return chatConfig;
+    }
+
+    public FileConfiguration getStoreConfig() {
+        return storeConfig;
+    }
+
+    public FileConfiguration getDeathMessagesConfig() {
+        return deathMessagesConfig;
+    }
+
+    public FileConfiguration getCrateConfig() {
+        return crateConfig;
+    }
+
+    public FileConfiguration getKeyConfig() {
+        return keyConfig;
+    }
+
+    public FileConfiguration getRestoreConfig() {
+        return restoreConfig;
+    }
+
+    private void loadChatConfig() {
+        File chatFile = new File(getDataFolder(), "chat/config.yml");
+        if (!chatFile.exists()) {
+            chatFile.getParentFile().mkdirs();
+            saveResource("chat/config.yml", false);
+        }
+        chatConfig = YamlConfiguration.loadConfiguration(chatFile);
+    }
+
+    private void loadCombatConfig() {
+        File combatFile = new File(getDataFolder(), "combat/config.yml");
+        if (!combatFile.exists()) {
+            saveResource("combat/config.yml", false);
+        }
+        combatConfig = YamlConfiguration.loadConfiguration(combatFile);
+    }
+
+    private void loadStoreConfig() {
+        File storeFile = new File(getDataFolder(), "store/config.yml");
+        if (!storeFile.exists()) {
+            storeFile.getParentFile().mkdirs();
+            saveResource("store/config.yml", false);
+        }
+        storeConfig = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(storeFile);
+    }
+
+    private void loadDeathMessagesConfig() {
+        File deathFile = new File(getDataFolder(), "deathmes/config.yml");
+        if (!deathFile.exists()) {
+            deathFile.getParentFile().mkdirs();
+            saveResource("deathmes/config.yml", false);
+        }
+        deathMessagesConfig = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(deathFile);
+    }
+
+    private void loadCrateConfig() {
+        File crateFile = new File(getDataFolder(), "crates/crate/config.yml");
+        if (!crateFile.exists()) {
+            saveResource("crates/crate/config.yml", false);
+        }
+        crateConfig = YamlConfiguration.loadConfiguration(crateFile);
+    }
+
+    private void loadKeyConfig() {
+        File keyFile = new File(getDataFolder(), "crates/key/config.yml");
+        if (!keyFile.exists()) {
+            saveResource("crates/key/config.yml", false);
+        }
+        keyConfig = YamlConfiguration.loadConfiguration(keyFile);
+    }
+
+    private void loadRestoreConfig() {
+        File restoreFile = new File(getDataFolder(), "restore/config.yml");
+        if (!restoreFile.exists()) {
+            restoreFile.getParentFile().mkdirs();
+            saveResource("restore/config.yml", false);
+        }
+        restoreConfig = YamlConfiguration.loadConfiguration(restoreFile);
+    }
+
     @Override
     public void onEnable() {
         // Load configuration
         saveDefaultConfig();
         loadConfigValues();
+        loadCombatConfig();
+        loadChatConfig();
+        loadCrateConfig();
+        loadKeyConfig();
+        loadStoreConfig();
+        loadDeathMessagesConfig();
         // Load persisted ignores
         try {
             com.emporium.survival.manager.IgnoreManager.load(getDataFolder());
@@ -758,6 +860,13 @@ public class EmporiumSurvival extends JavaPlugin {
     public void reloadAll() {
         reloadConfig();
         loadConfigValues();
+        loadCombatConfig();
+        loadChatConfig();
+        loadCrateConfig();
+        loadKeyConfig();
+        loadStoreConfig();
+        loadDeathMessagesConfig();
+        loadRestoreConfig();
 
         // Reload orbital strike config if present
         try {
@@ -856,13 +965,7 @@ public class EmporiumSurvival extends JavaPlugin {
         // getLogger().info("Config loaded. MergeRadius: " + mergeRadius + ",
         // CheckInterval: " + checkInterval);
         // Debug: log crate GUI titles to verify config values
-        try {
-            String guiTitle = config.getString("settings.crate.gui-title", "Crate");
-            String confirmTitle = config.getString("settings.crate.confirm-title", "Crate Confirm");
-            // getLogger().info("Loaded crate.gui-title='" + guiTitle + "',
-            // crate.confirm-title='" + confirmTitle + "'");
-        } catch (Throwable ignored) {
-        }
+
     }
 
     private void startStackingTask() {
@@ -925,8 +1028,8 @@ public class EmporiumSurvival extends JavaPlugin {
     }
 
     private void startKeyCountdownTask() {
-        long defaultSeconds = getConfig().getLong("settings.keys-countdown.minutes", 0) * 60L
-                + getConfig().getLong("settings.keys-countdown.seconds", 0);
+        long defaultSeconds = getKeyConfig().getLong("keys-countdown.minutes", 0) * 60L
+                + getKeyConfig().getLong("keys-countdown.seconds", 0);
         keyCountdownTask = new BukkitRunnable() {
             @Override
             public void run() {
@@ -938,11 +1041,11 @@ public class EmporiumSurvival extends JavaPlugin {
                             pd.decrementCountdown();
                             if (pd.getCountdownSeconds() <= 0) {
                                 // award configured key (use normalized name and configurable amount)
-                                int rewardAmount = Math.max(1, getConfig().getInt("settings.keys-countdown.amount", 1));
+                                int rewardAmount = Math.max(1, getKeyConfig().getInt("keys-countdown.amount", 1));
                                 // reset to configured duration
                                 pd.setCountdownSeconds(defaultSeconds);
                                 // award key uses normalized internal name (strip trailing ' Key' if present)
-                                String rewardKeyRaw = getConfig().getString("settings.keys-countdown.key-reward",
+                                String rewardKeyRaw = getKeyConfig().getString("keys-countdown.key-reward",
                                         "Common");
                                 String rewardKeyNorm = normalizeKeyName(rewardKeyRaw);
                                 // store normalized key amount times
@@ -950,7 +1053,7 @@ public class EmporiumSurvival extends JavaPlugin {
                                     pd.addKey(rewardKeyNorm);
                                 // configurable message (supports {key}, {amount}, {total}, {player})
                                 try {
-                                    String msgTpl = getConfig().getString("settings.keys-countdown.messages.received",
+                                    String msgTpl = getKeyConfig().getString("keys-countdown.messages.received",
                                             "&aYou received {amount}x {key} key! Total {total}.");
                                     String raw = msgTpl.replace("{key}", rewardKeyNorm)
                                             .replace("{amount}", Integer.toString(rewardAmount))
@@ -997,8 +1100,8 @@ public class EmporiumSurvival extends JavaPlugin {
                                 }
                                 // play configured give sound (fallback to villager no)
                                 try {
-                                    String soundCfg = getConfig().getString("settings.keys-countdown.sounds.give",
-                                            getConfig().getString("settings.keys-countdown.reward-sound", ""));
+                                    String soundCfg = getKeyConfig().getString("keys-countdown.sounds.give",
+                                            getKeyConfig().getString("keys-countdown.reward-sound", ""));
                                     if (soundCfg != null && !soundCfg.isEmpty()) {
                                         String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
                                         enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();

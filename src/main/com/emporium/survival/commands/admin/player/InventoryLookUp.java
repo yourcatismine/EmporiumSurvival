@@ -18,10 +18,7 @@ import java.util.UUID;
 
 public class InventoryLookUp implements CommandExecutor, Listener {
 
-    private final EmporiumSurvival plugin;
-
     public InventoryLookUp(EmporiumSurvival plugin) {
-        this.plugin = plugin;
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
 
@@ -46,7 +43,7 @@ public class InventoryLookUp implements CommandExecutor, Listener {
             return true;
         }
 
-        String cfgTitle = plugin.getConfig().getString("admin-gui.lookup-inventory-title", "&6Inventory - {player}");
+        String cfgTitle = "&fɪɴᴠᴇɴᴛᴏʀʏ - {player}";
         String title = ChatColor.translateAlternateColorCodes('&', cfgTitle.replace("{player}", target.getName()));
         Inventory inv = Bukkit.createInventory(new LookupHolder(target.getUniqueId(), LookupType.INVENTORY), 54, title);
 
@@ -66,7 +63,8 @@ public class InventoryLookUp implements CommandExecutor, Listener {
         // offhand to last slot
         try {
             inv.setItem(inv.getSize() - 1, target.getInventory().getItemInOffHand());
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
 
         p.openInventory(inv);
         return true;
@@ -76,19 +74,25 @@ public class InventoryLookUp implements CommandExecutor, Listener {
     public void onInventoryClose(InventoryCloseEvent event) {
         Inventory inv = event.getInventory();
         InventoryHolder holder = inv.getHolder();
-        if (!(holder instanceof LookupHolder lh)) return;
-        if (lh.type != LookupType.INVENTORY) return;
+        if (!(holder instanceof LookupHolder lh))
+            return;
+        if (lh.type != LookupType.INVENTORY)
+            return;
 
         UUID targetId = lh.target;
         Player target = Bukkit.getPlayer(targetId);
-        if (target == null || !target.isOnline()) return;
+        if (target == null || !target.isOnline())
+            return;
 
         // apply back main contents
         ItemStack[] newContents = new ItemStack[36];
         for (int i = 0; i < newContents.length && i < inv.getSize(); i++) {
             newContents[i] = inv.getItem(i);
         }
-        try { target.getInventory().setContents(newContents); } catch (Throwable ignored) {}
+        try {
+            target.getInventory().setContents(newContents);
+        } catch (Throwable ignored) {
+        }
 
         // apply armor
         ItemStack[] newArmor = new ItemStack[4];
@@ -96,21 +100,40 @@ public class InventoryLookUp implements CommandExecutor, Listener {
         for (int i = 0; i < newArmor.length && armorStart + i < inv.getSize(); i++) {
             newArmor[i] = inv.getItem(armorStart + i);
         }
-        try { target.getInventory().setArmorContents(newArmor); } catch (Throwable ignored) {}
+        try {
+            target.getInventory().setArmorContents(newArmor);
+        } catch (Throwable ignored) {
+        }
 
         // apply offhand (last slot)
-        try { target.getInventory().setItemInOffHand(inv.getItem(inv.getSize() - 1)); } catch (Throwable ignored) {}
+        try {
+            target.getInventory().setItemInOffHand(inv.getItem(inv.getSize() - 1));
+        } catch (Throwable ignored) {
+        }
 
         // ensure client sees updates
-        try { target.updateInventory(); } catch (Throwable ignored) {}
+        try {
+            target.updateInventory();
+        } catch (Throwable ignored) {
+        }
     }
 
-    private enum LookupType { INVENTORY, ENDER }
+    private enum LookupType {
+        INVENTORY, ENDER
+    }
 
     private static class LookupHolder implements InventoryHolder {
         final UUID target;
         final LookupType type;
-        LookupHolder(UUID target, LookupType type) { this.target = target; this.type = type; }
-        @Override public Inventory getInventory() { return null; }
+
+        LookupHolder(UUID target, LookupType type) {
+            this.target = target;
+            this.type = type;
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return null;
+        }
     }
 }

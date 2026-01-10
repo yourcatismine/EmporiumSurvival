@@ -35,9 +35,11 @@ public class RestoreManager {
     public RestoreManager(Plugin plugin) {
         this.plugin = plugin;
         File data = plugin.getDataFolder();
-        if (!data.exists()) data.mkdirs();
-        this.saveDir = new File(data, "restore");
-        if (!saveDir.exists()) saveDir.mkdirs();
+        if (!data.exists())
+            data.mkdirs();
+        this.saveDir = new File(data, "restore/regions");
+        if (!saveDir.exists())
+            saveDir.mkdirs();
         this.saveFile = new File(saveDir, "region.yml");
     }
 
@@ -49,7 +51,8 @@ public class RestoreManager {
         try {
             // Attempt to obtain FastAsyncWorldEdit (FAWE) first, then WorldEdit
             org.bukkit.plugin.Plugin we = plugin.getServer().getPluginManager().getPlugin("FastAsyncWorldEdit");
-            if (we == null) we = plugin.getServer().getPluginManager().getPlugin("WorldEdit");
+            if (we == null)
+                we = plugin.getServer().getPluginManager().getPlugin("WorldEdit");
             if (we == null) {
                 p.sendMessage("WorldEdit/FAWE not found on server.");
                 return false;
@@ -72,9 +75,12 @@ public class RestoreManager {
             Location max = (Location) maxO;
 
             List<Map<String, Object>> list = new ArrayList<>();
-            for (int x = Math.min(min.getBlockX(), max.getBlockX()); x <= Math.max(min.getBlockX(), max.getBlockX()); x++) {
-                for (int y = Math.min(min.getBlockY(), max.getBlockY()); y <= Math.max(min.getBlockY(), max.getBlockY()); y++) {
-                    for (int z = Math.min(min.getBlockZ(), max.getBlockZ()); z <= Math.max(min.getBlockZ(), max.getBlockZ()); z++) {
+            for (int x = Math.min(min.getBlockX(), max.getBlockX()); x <= Math.max(min.getBlockX(),
+                    max.getBlockX()); x++) {
+                for (int y = Math.min(min.getBlockY(), max.getBlockY()); y <= Math.max(min.getBlockY(),
+                        max.getBlockY()); y++) {
+                    for (int z = Math.min(min.getBlockZ(), max.getBlockZ()); z <= Math.max(min.getBlockZ(),
+                            max.getBlockZ()); z++) {
                         Location loc = new Location(min.getWorld(), x, y, z);
                         Block b = loc.getBlock();
                         Map<String, Object> mblock = new HashMap<>();
@@ -86,15 +92,19 @@ public class RestoreManager {
                         try {
                             BlockData bd = b.getBlockData();
                             mblock.put("data", bd.getAsString());
-                        } catch (Throwable ignored) { mblock.put("data", ""); }
+                        } catch (Throwable ignored) {
+                            mblock.put("data", "");
+                        }
                         list.add(mblock);
                     }
                 }
             }
 
-            if (regionName == null || regionName.trim().isEmpty()) regionName = "region";
+            if (regionName == null || regionName.trim().isEmpty())
+                regionName = "region";
             File out = new File(saveDir, regionName + ".yml");
-            if (!out.getParentFile().exists()) out.getParentFile().mkdirs();
+            if (!out.getParentFile().exists())
+                out.getParentFile().mkdirs();
             YamlConfiguration yc = new YamlConfiguration();
             yc.set("savedBy", p.getName());
             yc.set("savedAt", System.currentTimeMillis());
@@ -105,7 +115,8 @@ public class RestoreManager {
             p.sendMessage("Region saved to " + out.getPath());
             return true;
         } catch (NoSuchMethodException nsme) {
-            p.sendMessage("WorldEdit method not found (incompatible WorldEdit version). You can use /regrestore pos1 and /regrestore pos2 to mark corners, then /regrestore save <name>.");
+            p.sendMessage(
+                    "WorldEdit method not found (incompatible WorldEdit version). You can use /regrestore pos1 and /regrestore pos2 to mark corners, then /regrestore save <name>.");
             return false;
         } catch (Throwable t) {
             p.sendMessage("Failed to save region: " + t.getMessage());
@@ -113,18 +124,37 @@ public class RestoreManager {
         }
     }
 
-    public void setPos1(Player p) { pos1.put(p.getUniqueId(), p.getLocation()); }
-    public void setPos2(Player p) { pos2.put(p.getUniqueId(), p.getLocation()); }
+    public void setPos1(Player p) {
+        pos1.put(p.getUniqueId(), p.getLocation());
+    }
 
-    public void markAwaitingPos1(Player p) { awaitingPos1.add(p.getUniqueId()); p.sendMessage("Right-click or left-click a block to set Position 1."); }
-    public void markAwaitingPos2(Player p) { awaitingPos2.add(p.getUniqueId()); p.sendMessage("Right-click or left-click a block to set Position 2."); }
+    public void setPos2(Player p) {
+        pos2.put(p.getUniqueId(), p.getLocation());
+    }
+
+    public void markAwaitingPos1(Player p) {
+        awaitingPos1.add(p.getUniqueId());
+        p.sendMessage("Right-click or left-click a block to set Position 1.");
+    }
+
+    public void markAwaitingPos2(Player p) {
+        awaitingPos2.add(p.getUniqueId());
+        p.sendMessage("Right-click or left-click a block to set Position 2.");
+    }
 
     /**
-     * Called by a click listener when a player clicks a block. Returns which pos was set: "pos1", "pos2", or null.
+     * Called by a click listener when a player clicks a block. Returns which pos
+     * was set: "pos1", "pos2", or null.
      */
     public String handleClickSetPos(UUID playerId, Location blockLocation) {
-        if (awaitingPos1.remove(playerId)) { pos1.put(playerId, blockLocation); return "pos1"; }
-        if (awaitingPos2.remove(playerId)) { pos2.put(playerId, blockLocation); return "pos2"; }
+        if (awaitingPos1.remove(playerId)) {
+            pos1.put(playerId, blockLocation);
+            return "pos1";
+        }
+        if (awaitingPos2.remove(playerId)) {
+            pos2.put(playerId, blockLocation);
+            return "pos2";
+        }
         return null;
     }
 
@@ -136,8 +166,10 @@ public class RestoreManager {
             return false;
         }
         try {
-            Location min = new Location(a.getWorld(), Math.min(a.getBlockX(), b.getBlockX()), Math.min(a.getBlockY(), b.getBlockY()), Math.min(a.getBlockZ(), b.getBlockZ()));
-            Location max = new Location(a.getWorld(), Math.max(a.getBlockX(), b.getBlockX()), Math.max(a.getBlockY(), b.getBlockY()), Math.max(a.getBlockZ(), b.getBlockZ()));
+            Location min = new Location(a.getWorld(), Math.min(a.getBlockX(), b.getBlockX()),
+                    Math.min(a.getBlockY(), b.getBlockY()), Math.min(a.getBlockZ(), b.getBlockZ()));
+            Location max = new Location(a.getWorld(), Math.max(a.getBlockX(), b.getBlockX()),
+                    Math.max(a.getBlockY(), b.getBlockY()), Math.max(a.getBlockZ(), b.getBlockZ()));
             List<Map<String, Object>> list = new ArrayList<>();
             for (int x = min.getBlockX(); x <= max.getBlockX(); x++) {
                 for (int y = min.getBlockY(); y <= max.getBlockY(); y++) {
@@ -150,14 +182,20 @@ public class RestoreManager {
                         mblock.put("y", y);
                         mblock.put("z", z);
                         mblock.put("material", bck.getType().name());
-                        try { mblock.put("data", bck.getBlockData().getAsString()); } catch (Throwable ignored) { mblock.put("data", ""); }
+                        try {
+                            mblock.put("data", bck.getBlockData().getAsString());
+                        } catch (Throwable ignored) {
+                            mblock.put("data", "");
+                        }
                         list.add(mblock);
                     }
                 }
             }
-            if (regionName == null || regionName.trim().isEmpty()) regionName = "region";
+            if (regionName == null || regionName.trim().isEmpty())
+                regionName = "region";
             File out = new File(saveDir, regionName + ".yml");
-            if (!out.getParentFile().exists()) out.getParentFile().mkdirs();
+            if (!out.getParentFile().exists())
+                out.getParentFile().mkdirs();
             YamlConfiguration yc = new YamlConfiguration();
             yc.set("savedBy", p.getName());
             yc.set("savedAt", System.currentTimeMillis());
@@ -174,10 +212,13 @@ public class RestoreManager {
     }
 
     public boolean saveRegionFromTwoLocations(Location a, Location b, String regionName, String savedBy) {
-        if (a == null || b == null) return false;
+        if (a == null || b == null)
+            return false;
         try {
-            Location min = new Location(a.getWorld(), Math.min(a.getBlockX(), b.getBlockX()), Math.min(a.getBlockY(), b.getBlockY()), Math.min(a.getBlockZ(), b.getBlockZ()));
-            Location max = new Location(a.getWorld(), Math.max(a.getBlockX(), b.getBlockX()), Math.max(a.getBlockY(), b.getBlockY()), Math.max(a.getBlockZ(), b.getBlockZ()));
+            Location min = new Location(a.getWorld(), Math.min(a.getBlockX(), b.getBlockX()),
+                    Math.min(a.getBlockY(), b.getBlockY()), Math.min(a.getBlockZ(), b.getBlockZ()));
+            Location max = new Location(a.getWorld(), Math.max(a.getBlockX(), b.getBlockX()),
+                    Math.max(a.getBlockY(), b.getBlockY()), Math.max(a.getBlockZ(), b.getBlockZ()));
             List<Map<String, Object>> list = new ArrayList<>();
             for (int x = min.getBlockX(); x <= max.getBlockX(); x++) {
                 for (int y = min.getBlockY(); y <= max.getBlockY(); y++) {
@@ -190,14 +231,20 @@ public class RestoreManager {
                         mblock.put("y", y);
                         mblock.put("z", z);
                         mblock.put("material", bck.getType().name());
-                        try { mblock.put("data", bck.getBlockData().getAsString()); } catch (Throwable ignored) { mblock.put("data", ""); }
+                        try {
+                            mblock.put("data", bck.getBlockData().getAsString());
+                        } catch (Throwable ignored) {
+                            mblock.put("data", "");
+                        }
                         list.add(mblock);
                     }
                 }
             }
-            if (regionName == null || regionName.trim().isEmpty()) regionName = "region";
+            if (regionName == null || regionName.trim().isEmpty())
+                regionName = "region";
             File out = new File(saveDir, regionName + ".yml");
-            if (!out.getParentFile().exists()) out.getParentFile().mkdirs();
+            if (!out.getParentFile().exists())
+                out.getParentFile().mkdirs();
             YamlConfiguration yc = new YamlConfiguration();
             yc.set("savedBy", savedBy == null ? "system" : savedBy);
             yc.set("savedAt", System.currentTimeMillis());
@@ -213,24 +260,29 @@ public class RestoreManager {
 
     @SuppressWarnings("unchecked")
     private boolean loadSavedBlocks() {
-        if (currentRegionName == null) return false;
+        if (currentRegionName == null)
+            return false;
         File f = new File(saveDir, currentRegionName + ".yml");
         try {
-            if (!f.exists()) return false;
+            if (!f.exists())
+                return false;
             YamlConfiguration yc = YamlConfiguration.loadConfiguration(f);
             Object o = yc.get("blocks");
             if (o instanceof List) {
                 this.savedBlocks = (List<Map<String, Object>>) o;
                 return true;
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
         return false;
     }
 
     public boolean loadRegion(String regionName) {
-        if (regionName == null || regionName.trim().isEmpty()) return false;
+        if (regionName == null || regionName.trim().isEmpty())
+            return false;
         File f = new File(saveDir, regionName + ".yml");
-        if (!f.exists()) return false;
+        if (!f.exists())
+            return false;
         this.currentRegionName = regionName;
         return loadSavedBlocks();
     }
@@ -242,17 +294,21 @@ public class RestoreManager {
             if (files != null) {
                 for (File f : files) {
                     String n = f.getName();
-                    if (n.endsWith(".yml")) n = n.substring(0, n.length() - 4);
+                    if (n.endsWith(".yml"))
+                        n = n.substring(0, n.length() - 4);
                     out.add(n);
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
         return out;
     }
 
     public synchronized boolean startAutoRestore(long minutes) {
-        if (task != null) return false;
-        if (!loadSavedBlocks()) return false;
+        if (task != null)
+            return false;
+        if (!loadSavedBlocks())
+            return false;
         long ticks = Math.max(1L, minutes * 60L * 20L);
         task = new BukkitRunnable() {
             @Override
@@ -265,15 +321,18 @@ public class RestoreManager {
     }
 
     public synchronized boolean stopAutoRestore() {
-        if (task == null) return false;
+        if (task == null)
+            return false;
         task.cancel();
         task = null;
         return true;
     }
 
     public synchronized void restoreOnce() {
-        if (savedBlocks == null) loadSavedBlocks();
-        if (savedBlocks == null) return;
+        if (savedBlocks == null)
+            loadSavedBlocks();
+        if (savedBlocks == null)
+            return;
         int applied = 0;
         for (Map<String, Object> m : savedBlocks) {
             try {
@@ -284,7 +343,8 @@ public class RestoreManager {
                 String mat = (String) m.get("material");
                 String data = m.get("data") == null ? "" : m.get("data").toString();
                 org.bukkit.World w = Bukkit.getWorld(world);
-                if (w == null) continue;
+                if (w == null)
+                    continue;
                 Block b = w.getBlockAt(x, y, z);
                 try {
                     Material material = Material.valueOf(mat);
@@ -293,19 +353,22 @@ public class RestoreManager {
                         try {
                             BlockData bd = Bukkit.createBlockData(data);
                             b.setBlockData(bd, false);
-                        } catch (Throwable ignored) {}
+                        } catch (Throwable ignored) {
+                        }
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
                 applied++;
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
         }
         plugin.getLogger().info("Restore applied: " + applied + " blocks.");
     }
 
     public boolean hasSavedRegion() {
-        if (currentRegionName == null) return false;
+        if (currentRegionName == null)
+            return false;
         File f = new File(saveDir, currentRegionName + ".yml");
         return f.exists();
     }
 }
-

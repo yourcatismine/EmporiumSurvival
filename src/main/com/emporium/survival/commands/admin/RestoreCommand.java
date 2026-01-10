@@ -31,7 +31,8 @@ public class RestoreCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 0) {
-            sender.sendMessage(ChatColor.YELLOW + "Usage: /regrestore save <name> | /regrestore load <name> | /regrestore start [minutes] | /regrestore stop");
+            sender.sendMessage(ChatColor.YELLOW
+                    + "Usage: /regrestore save <name> | /regrestore load <name> | /regrestore start [minutes] | /regrestore stop");
             return true;
         }
 
@@ -43,26 +44,36 @@ public class RestoreCommand implements CommandExecutor, TabCompleter {
             }
             Player p = (Player) sender;
             String name = "region";
-            if (args.length >= 2) name = args[1];
+            if (args.length >= 2)
+                name = args[1];
             boolean ok = manager.saveRegionFromWorldEdit(p, name);
-            if (!ok) ok = manager.saveRegionFromPositions(p, name);
+            if (!ok)
+                ok = manager.saveRegionFromPositions(p, name);
             if (ok) {
-                p.sendMessage(ChatColor.GREEN + "Saved region as '" + name + "'. Use /regrestore load " + name + " to load it.");
+                p.sendMessage(ChatColor.GREEN + "Saved region as '" + name + "'. Use /regrestore load " + name
+                        + " to load it.");
             } else {
-                p.sendMessage(ChatColor.RED + "Failed to save region. Use WorldEdit/FAWE selection or set positions with /regrestore pos1 and /regrestore pos2 or by clicking.");
+                p.sendMessage(ChatColor.RED
+                        + "Failed to save region. Use WorldEdit/FAWE selection or set positions with /regrestore pos1 and /regrestore pos2 or by clicking.");
             }
             return true;
         }
 
         if (sub.equals("pos1")) {
-            if (!(sender instanceof Player)) { sender.sendMessage(ChatColor.RED + "This command must be run by a player."); return true; }
+            if (!(sender instanceof Player)) {
+                sender.sendMessage(ChatColor.RED + "This command must be run by a player.");
+                return true;
+            }
             Player p = (Player) sender;
             manager.markAwaitingPos1(p);
             return true;
         }
 
         if (sub.equals("pos2")) {
-            if (!(sender instanceof Player)) { sender.sendMessage(ChatColor.RED + "This command must be run by a player."); return true; }
+            if (!(sender instanceof Player)) {
+                sender.sendMessage(ChatColor.RED + "This command must be run by a player.");
+                return true;
+            }
             Player p = (Player) sender;
             manager.markAwaitingPos2(p);
             return true;
@@ -75,30 +86,41 @@ public class RestoreCommand implements CommandExecutor, TabCompleter {
             }
             String name = args[1];
             boolean ok = manager.loadRegion(name);
-            if (ok) sender.sendMessage(ChatColor.GREEN + "Loaded region: '" + name + "'. Use /regrestore start to begin scheduled restores.");
-            else sender.sendMessage(ChatColor.RED + "Failed to load region: '" + name + "'.");
+            if (ok)
+                sender.sendMessage(ChatColor.GREEN + "Loaded region: '" + name
+                        + "'. Use /regrestore start to begin scheduled restores.");
+            else
+                sender.sendMessage(ChatColor.RED + "Failed to load region: '" + name + "'.");
             return true;
         }
 
         if (sub.equals("start")) {
-            long minutes = plugin.getConfig().getLong("restore.minutes", 3);
+            long minutes = plugin.getRestoreConfig().getLong("restore.minutes", 3);
             if (args.length >= 2) {
-                try { minutes = Long.parseLong(args[1]); } catch (Throwable ignored) {}
+                try {
+                    minutes = Long.parseLong(args[1]);
+                } catch (Throwable ignored) {
+                }
             }
             if (!manager.hasSavedRegion()) {
-                sender.sendMessage(ChatColor.RED + "No saved region loaded. Use /regrestore load <name> or /regrestore save <name> first.");
+                sender.sendMessage(ChatColor.RED
+                        + "No saved region loaded. Use /regrestore load <name> or /regrestore save <name> first.");
                 return true;
             }
             boolean started = manager.startAutoRestore(minutes);
-            if (started) sender.sendMessage(ChatColor.GREEN + "Restore started. Interval: " + minutes + " minute(s).");
-            else sender.sendMessage(ChatColor.RED + "Restore already running or failed to start.");
+            if (started)
+                sender.sendMessage(ChatColor.GREEN + "Restore started. Interval: " + minutes + " minute(s).");
+            else
+                sender.sendMessage(ChatColor.RED + "Restore already running or failed to start.");
             return true;
         }
 
         if (sub.equals("stop")) {
             boolean stopped = manager.stopAutoRestore();
-            if (stopped) sender.sendMessage(ChatColor.GREEN + "Restore stopped.");
-            else sender.sendMessage(ChatColor.RED + "Restore was not running.");
+            if (stopped)
+                sender.sendMessage(ChatColor.GREEN + "Restore stopped.");
+            else
+                sender.sendMessage(ChatColor.RED + "Restore was not running.");
             return true;
         }
 
@@ -109,13 +131,21 @@ public class RestoreCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         if (args.length == 1) {
-            List<String> subs = new ArrayList<>(); subs.add("save"); subs.add("load"); subs.add("pos1"); subs.add("pos2"); subs.add("start"); subs.add("stop"); return subs;
+            List<String> subs = new ArrayList<>();
+            subs.add("save");
+            subs.add("load");
+            subs.add("pos1");
+            subs.add("pos2");
+            subs.add("start");
+            subs.add("stop");
+            return subs;
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("load") || args[0].equalsIgnoreCase("save"))) {
             try {
                 List<String> regions = manager.listSavedRegions();
                 return regions;
-            } catch (Throwable ignored) {}
+            } catch (Throwable ignored) {
+            }
         }
         return Collections.emptyList();
     }
