@@ -187,7 +187,7 @@ public class CombatListener implements Listener {
         }
     }
 
-    @EventHandler(ignoreCancelled = true)
+    @EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerDamage(EntityDamageByEntityEvent e) {
         try {
             if (!(e.getEntity() instanceof Player))
@@ -201,7 +201,7 @@ public class CombatListener implements Listener {
             // If the attack did no damage (other plugin/region cancelled damage but didn't
             // cancel the event), don't start combat
             try {
-                if (e.getDamage() <= 0.0)
+                if (e.getDamage() <= 0.0 || e.getFinalDamage() <= 0.0)
                     return;
             } catch (Throwable ignored) {
             }
