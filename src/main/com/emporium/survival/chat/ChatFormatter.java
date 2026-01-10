@@ -291,6 +291,13 @@ public class ChatFormatter {
             }
         }
 
+        // Replace shards placeholder
+        if (text.contains("%shards%")) {
+            com.emporium.survival.manager.PlayerData pd = plugin.getPlayerDataManager().get(player.getUniqueId());
+            double shards = (pd != null) ? pd.getShards() : 0;
+            text = text.replace("%shards%", abbreviatePrice(shards));
+        }
+
         // Try PlaceholderAPI for advanced placeholders
         try {
             Class<?> papi = Class.forName("me.clip.placeholderapi.PlaceholderAPI");

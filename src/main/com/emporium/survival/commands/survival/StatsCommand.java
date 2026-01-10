@@ -88,8 +88,12 @@ public class StatsCommand implements CommandExecutor, Listener {
         }
         gui.setItem(10, createItem(Material.EMERALD, "&aᴍᴏɴᴇʏ", "&7" + abbreviate(bal)));
 
+        // Fetch PlayerData once
+        PlayerData pd = plugin.getPlayerDataManager().get(target.getUniqueId());
+
         // Slot 11: Shards (Amethyst Shard)
-        gui.setItem(11, createItem(Material.AMETHYST_SHARD, "&aѕʜᴀʀᴅѕ", "&7Soon"));
+        double shards = (pd != null) ? pd.getShards() : 0;
+        gui.setItem(11, createItem(Material.AMETHYST_SHARD, "&aѕʜᴀʀᴅѕ", "&7" + abbreviate(shards)));
 
         // Slot 12: Kills (Diamond Sword)
         int kills = 0;
@@ -144,13 +148,7 @@ public class StatsCommand implements CommandExecutor, Listener {
         gui.setItem(19, createItem(Material.ZOMBIE_HEAD, "&aᴍᴏʙѕ ᴋɪʟʟᴇᴅ", "&7" + abbreviate(mobs)));
 
         // Slot 20: Money Spent (Gold Nugget)
-        double spent = 0;
-        PlayerData pd = plugin.getPlayerDataManager().get(target.getUniqueId());
-        // For offline players, we might need to load it if not cached.
-        // PlayerDataManager currently loads ALL on startup, so get(UUID) should work if
-        // they have played before.
-        if (pd != null)
-            spent = pd.getShopSpent();
+        double spent = (pd != null) ? pd.getShopSpent() : 0;
         gui.setItem(20, createItem(Material.GOLD_NUGGET, "&aᴍᴏɴᴇʏ ѕᴘᴇɴᴛ ᴏɴ ѕʜᴏᴘ", "&7" + abbreviate(spent)));
 
         // Slot 21: Money Made (Iron Nugget)
@@ -206,9 +204,8 @@ public class StatsCommand implements CommandExecutor, Listener {
 
     private String abbreviate(double val) {
         if (val < 1000) {
-            if (val == (long) val)
-                return String.format("%d", (long) val);
-            return String.format("%.2f", val);
+            java.text.DecimalFormat df = new java.text.DecimalFormat("#.##");
+            return df.format(val);
         }
         String[] suffix = new String[] { "K", "M", "B", "T" };
         int idx = -1;
@@ -216,7 +213,8 @@ public class StatsCommand implements CommandExecutor, Listener {
             val /= 1000.0;
             idx++;
         }
-        return String.format("%.2f%s", val, suffix[idx]);
+        java.text.DecimalFormat df = new java.text.DecimalFormat("#.##");
+        return df.format(val) + suffix[idx];
     }
 
     private String toSmallCaps(String input) {

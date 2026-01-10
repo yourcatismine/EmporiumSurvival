@@ -84,6 +84,13 @@ public class EmporiumPlaceholders extends PlaceholderExpansion {
             }
             return "0s";
         }
+        if (identifier.equalsIgnoreCase("shards")) {
+            com.emporium.survival.manager.PlayerDataManager mgr = plugin.getPlayerDataManager();
+            if (mgr == null)
+                return "0";
+            com.emporium.survival.manager.PlayerData pd = mgr.get(uuid);
+            return formatCompact((pd == null) ? 0.0 : pd.getShards());
+        }
         // Build placeholder -> canonical key mapping from config
         java.util.Map<String, String> placeholderMap = new java.util.HashMap<>();
         try {

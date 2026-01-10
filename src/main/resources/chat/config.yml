@@ -147,3 +147,4 @@ command-whitelist:
     - "rdst"
     - "crate"
     - "stats"
+    - "shards"

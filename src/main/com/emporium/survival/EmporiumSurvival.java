@@ -681,6 +681,16 @@ public class EmporiumSurvival extends JavaPlugin {
             } catch (Throwable ignored) {
             }
         }
+        if (getCommand("shards") != null) {
+            com.emporium.survival.commands.survival.economy.admin.ShardsCommand sc = new com.emporium.survival.commands.survival.economy.admin.ShardsCommand(
+                    this);
+            getCommand("shards").setExecutor(sc);
+            getCommand("shards").setTabCompleter(sc);
+            try {
+                pm.registerEvents(sc, this);
+            } catch (Throwable ignored) {
+            }
+        }
         if (getCommand("billford") != null) {
             com.emporium.survival.commands.survival.economy.BillfordCommand bf = new com.emporium.survival.commands.survival.economy.BillfordCommand(
                     this);

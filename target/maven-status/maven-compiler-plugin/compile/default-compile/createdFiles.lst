@@ -4,6 +4,7 @@ com\emporium\survival\listener\CrateProtectionListener.class
 com\emporium\survival\manager\RedstoneManager$ChunkId.class
 com\emporium\survival\EmporiumSurvival$8.class
 com\emporium\survival\commands\survival\economy\BaltopCommand.class
+com\emporium\survival\commands\survival\economy\admin\ShardsCommand.class
 com\spawners\smartspawner\SmartSpawnerPlugin.class
 com\emporium\survival\chat\PrivateMessageListener.class
 com\emporium\survival\listener\RestoreClickListener.class

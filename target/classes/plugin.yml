@@ -78,6 +78,9 @@ commands:
     usage: /economy <give|set|remove> <player> <amount>
     permission: emporium.admin.economy
     permission-message: "You do not have permission"
+  shards:
+    description: Shards management command
+    usage: /shards [player] OR /shards <give|set|remove> ...
   offend:
     description: Offend (admin ban command)
     usage: /offend <player> <reason>
@@ -247,8 +250,6 @@ commands:
   tpa:
     description: Send a teleport request to a player (opens GUI)
     usage: /tpa <player>
-    permission: emporium.tpa
-    permission-message: You do not have permission
   tpacancel:
     description: Cancel your outgoing teleport request
     usage: /tpacancel

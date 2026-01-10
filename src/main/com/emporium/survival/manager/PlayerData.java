@@ -72,4 +72,19 @@ public class PlayerData {
     public void addShopSpent(double v) {
         this.shopSpent += Math.max(0, v);
     }
+
+    // Shards
+    private double shards = 0.0;
+
+    public double getShards() {
+        return shards;
+    }
+
+    public void setShards(double v) {
+        this.shards = Math.max(0, v);
+    }
+
+    public void addShards(double v) {
+        this.shards += Math.max(0, v);
+    }
 }
