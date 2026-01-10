@@ -84,9 +84,16 @@ public class ShardsCommand implements CommandExecutor, TabCompleter, Listener {
             // Otherwise, lookup player
             OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
             if (!target.hasPlayedBefore() && !target.isOnline()) {
-                sender.sendMessage(ChatColor.RED + "Player not found.");
-                if (sender instanceof Player p)
+                String errorMsg = ChatColor.RED + "That user does not exist.";
+                sender.sendMessage(errorMsg);
+                if (sender instanceof Player p) {
                     playErrorSound(p);
+                    try {
+                        p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
+                                new net.md_5.bungee.api.chat.TextComponent(errorMsg));
+                    } catch (Throwable ignored) {
+                    }
+                }
                 return true;
             }
             sendBalanceMessage(sender, target);
@@ -156,9 +163,16 @@ public class ShardsCommand implements CommandExecutor, TabCompleter, Listener {
         // --- SINGLE PLAYER LOGIC ---
         OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
         if (!target.hasPlayedBefore() && !target.isOnline()) {
-            sender.sendMessage(ChatColor.RED + "Player not found.");
-            if (sender instanceof Player p)
+            String errorMsg = ChatColor.RED + "That player does not exist.";
+            sender.sendMessage(errorMsg);
+            if (sender instanceof Player p) {
                 playErrorSound(p);
+                try {
+                    p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
+                            new net.md_5.bungee.api.chat.TextComponent(errorMsg));
+                } catch (Throwable ignored) {
+                }
+            }
             return true;
         }
 

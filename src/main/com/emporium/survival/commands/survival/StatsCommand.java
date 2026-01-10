@@ -59,8 +59,14 @@ public class StatsCommand implements CommandExecutor, Listener {
                 check = Bukkit.getOfflinePlayer(targetName);
             }
             if (check == null || (!check.hasPlayedBefore() && !check.isOnline())) {
-                player.sendMessage(ChatColor.translateAlternateColorCodes('&', "&cThat user does not exist."));
+                String errorMsg = ChatColor.translateAlternateColorCodes('&', "&cThat user does not exist.");
+                player.sendMessage(errorMsg);
                 player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 1f);
+                try {
+                    player.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
+                            new net.md_5.bungee.api.chat.TextComponent(errorMsg));
+                } catch (Throwable ignored) {
+                }
                 return true;
             }
             target = check;
