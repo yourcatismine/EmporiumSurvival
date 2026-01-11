@@ -678,8 +678,9 @@ public class ShopCommand implements CommandExecutor, Listener {
 
         // Give the item
         if (session.keyType != null) {
-            // It's a key - increment count
-            pd.addKey(session.keyType);
+            // It's a key - increment count (normalize key name first)
+            String normalizedKey = plugin.normalizeKeyName(session.keyType);
+            pd.addKey(normalizedKey);
             plugin.getPlayerDataManager().savePlayer(player.getUniqueId());
         } else if (session.spawnerType != null) {
             // It's a spawner - execute spawner command
