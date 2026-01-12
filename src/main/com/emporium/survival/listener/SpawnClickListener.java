@@ -7,7 +7,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.ChatMessageType;
@@ -21,7 +21,7 @@ public class SpawnClickListener implements Listener {
     private final EmporiumSurvival plugin;
 
     private static class TeleportContext {
-        public BukkitRunnable task;
+        public org.bukkit.scheduler.BukkitTask task;
         public int remaining;
         public org.bukkit.Location startLoc;
         public org.bukkit.Location target;

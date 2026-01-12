@@ -8,8 +8,8 @@ import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.plugin.PluginManager;
+import org.bukkit.scheduler.BukkitRunnable;
 
 import com.emporium.survival.commands.admin.ReloadCommand;
 import com.emporium.survival.scheduler.SchedulerAdapter;
@@ -26,7 +26,6 @@ import com.emporium.survival.listener.KeyCountdownListener;
 import com.emporium.survival.link.LinkService;
 import com.emporium.survival.commands.survival.SpawnCommand;
 import com.emporium.survival.listener.SpawnClickListener;
-// gameplay difficulty manager removed
 
 import java.util.List;
 import java.io.File;
@@ -51,7 +50,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 import net.md_5.bungee.api.chat.TextComponent;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.HoverEvent;
@@ -73,17 +72,17 @@ public class EmporiumSurvival extends JavaPlugin {
     private final Queue<UUID> rtpQueue = new LinkedList<>();
     private final Random rtpRandom = new Random();
     private boolean rtpBusy = false;
-    private BukkitRunnable rtpQueueNotifier = null;
+    private org.bukkit.scheduler.BukkitTask rtpQueueNotifier = null;
     // UUID of the player currently holding the Mace (if any)
     private volatile java.util.UUID maceHolder = null;
     // Mace expiry task / remaining seconds
-    private BukkitRunnable maceExpiryTask = null;
+    private org.bukkit.scheduler.BukkitTask maceExpiryTask = null;
     private long maceExpiryRemainingSeconds = 0L;
 
     // Timed events
     private PlayerDataManager playerDataManager;
-    private org.bukkit.scheduler.BukkitRunnable keyCountdownTask;
-    private org.bukkit.scheduler.BukkitRunnable stackingTask;
+    private org.bukkit.scheduler.BukkitTask keyCountdownTask;
+    private org.bukkit.scheduler.BukkitTask stackingTask;
     private com.emporium.survival.manager.CrateManager crateManager;
     private com.emporium.survival.manager.AuctionManager auctionManager;
     private com.emporium.survival.listener.CombatListener combatListener;
@@ -1058,13 +1057,9 @@ public class EmporiumSurvival extends JavaPlugin {
         } catch (Throwable ignored) {
         }
 
-        stackingTask = new BukkitRunnable() {
-            @Override
-            public void run() {
-                stackItems();
-            }
-        };
-        stackingTask.runTaskTimer(this, (long) checkInterval, (long) checkInterval);
+        stackingTask = getSchedulerAdapter().runTaskTimer(() -> {
+            stackItems();
+        }, (long) checkInterval, (long) checkInterval);
     }
 
     public boolean isInCombat(java.util.UUID id) {
@@ -1115,104 +1110,101 @@ public class EmporiumSurvival extends JavaPlugin {
     private void startKeyCountdownTask() {
         long defaultSeconds = getKeyConfig().getLong("keys-countdown.minutes", 0) * 60L
                 + getKeyConfig().getLong("keys-countdown.seconds", 0);
-        keyCountdownTask = new BukkitRunnable() {
-            @Override
-            public void run() {
-                try {
-                    for (Player p : Bukkit.getOnlinePlayers()) {
-                        PlayerData pd = playerDataManager.getOrCreate(p.getUniqueId(), p.getName(), defaultSeconds);
-                        // decrement only if player is online (they are) and countdown > 0
-                        if (pd.getCountdownSeconds() > 0) {
-                            pd.decrementCountdown();
-                            if (pd.getCountdownSeconds() <= 0) {
-                                // award configured key (use normalized name and configurable amount)
-                                int rewardAmount = Math.max(1, getKeyConfig().getInt("keys-countdown.amount", 1));
-                                // reset to configured duration
-                                pd.setCountdownSeconds(defaultSeconds);
-                                // award key uses normalized internal name (strip trailing ' Key' if present)
-                                String rewardKeyRaw = getKeyConfig().getString("keys-countdown.key-reward",
-                                        "Common");
-                                String rewardKeyNorm = normalizeKeyName(rewardKeyRaw);
-                                // store normalized key amount times
-                                for (int i = 0; i < rewardAmount; i++)
-                                    pd.addKey(rewardKeyNorm);
-                                // configurable message (supports {key}, {amount}, {total}, {player})
+        keyCountdownTask = getSchedulerAdapter().runTaskTimer(() -> {
+            try {
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    PlayerData pd = playerDataManager.getOrCreate(p.getUniqueId(), p.getName(), defaultSeconds);
+                    // decrement only if player is online (they are) and countdown > 0
+                    if (pd.getCountdownSeconds() > 0) {
+                        pd.decrementCountdown();
+                        if (pd.getCountdownSeconds() <= 0) {
+                            // award configured key (use normalized name and configurable amount)
+                            int rewardAmount = Math.max(1, getKeyConfig().getInt("keys-countdown.amount", 1));
+                            // reset to configured duration
+                            pd.setCountdownSeconds(defaultSeconds);
+                            // award key uses normalized internal name (strip trailing ' Key' if present)
+                            String rewardKeyRaw = getKeyConfig().getString("keys-countdown.key-reward",
+                                    "Common");
+                            String rewardKeyNorm = normalizeKeyName(rewardKeyRaw);
+                            // store normalized key amount times
+                            for (int i = 0; i < rewardAmount; i++)
+                                pd.addKey(rewardKeyNorm);
+                            // configurable message (supports {key}, {amount}, {total}, {player})
+                            try {
+                                String msgTpl = getKeyConfig().getString("keys-countdown.messages.received",
+                                        "&aYou received {amount}x {key} key! Total {total}.");
+                                String raw = msgTpl.replace("{key}", rewardKeyNorm)
+                                        .replace("{amount}", Integer.toString(rewardAmount))
+                                        .replace("{total}", Integer.toString(pd.getKeys(rewardKeyNorm)))
+                                        .replace("{player}", p.getName());
                                 try {
-                                    String msgTpl = getKeyConfig().getString("keys-countdown.messages.received",
-                                            "&aYou received {amount}x {key} key! Total {total}.");
-                                    String raw = msgTpl.replace("{key}", rewardKeyNorm)
-                                            .replace("{amount}", Integer.toString(rewardAmount))
-                                            .replace("{total}", Integer.toString(pd.getKeys(rewardKeyNorm)))
-                                            .replace("{player}", p.getName());
-                                    try {
-                                        int a = raw.indexOf('[');
-                                        int b = raw.indexOf(']', a);
-                                        if (a >= 0 && b > a) {
-                                            String beforeRaw = raw.substring(0, a);
-                                            String clickableRaw = raw.substring(a, b + 1);
-                                            String afterRaw = raw.substring(b + 1);
-                                            if (beforeRaw.length() >= 2
-                                                    && beforeRaw.charAt(beforeRaw.length() - 2) == '&') {
-                                                String code = beforeRaw.substring(beforeRaw.length() - 2);
-                                                clickableRaw = code + clickableRaw;
-                                                beforeRaw = beforeRaw.substring(0, beforeRaw.length() - 2);
-                                            }
-                                            TextComponent t1 = new TextComponent(
-                                                    org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
-                                            TextComponent t2 = new TextComponent(org.bukkit.ChatColor
-                                                    .translateAlternateColorCodes('&', clickableRaw));
-                                            TextComponent t3 = new TextComponent(
-                                                    org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
-                                            t2.setClickEvent(
-                                                    new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/warp crate"));
-                                            t2.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                                    new ComponentBuilder("Click to teleport").create()));
-                                            try {
-                                                p.spigot().sendMessage(t1, t2, t3);
-                                            } catch (Throwable ignored) {
-                                                p.sendMessage(
-                                                        org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
-                                            }
-                                        } else {
-                                            p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                                    int a = raw.indexOf('[');
+                                    int b = raw.indexOf(']', a);
+                                    if (a >= 0 && b > a) {
+                                        String beforeRaw = raw.substring(0, a);
+                                        String clickableRaw = raw.substring(a, b + 1);
+                                        String afterRaw = raw.substring(b + 1);
+                                        if (beforeRaw.length() >= 2
+                                                && beforeRaw.charAt(beforeRaw.length() - 2) == '&') {
+                                            String code = beforeRaw.substring(beforeRaw.length() - 2);
+                                            clickableRaw = code + clickableRaw;
+                                            beforeRaw = beforeRaw.substring(0, beforeRaw.length() - 2);
                                         }
-                                    } catch (Throwable ignored) {
+                                        TextComponent t1 = new TextComponent(
+                                                org.bukkit.ChatColor.translateAlternateColorCodes('&', beforeRaw));
+                                        TextComponent t2 = new TextComponent(org.bukkit.ChatColor
+                                                .translateAlternateColorCodes('&', clickableRaw));
+                                        TextComponent t3 = new TextComponent(
+                                                org.bukkit.ChatColor.translateAlternateColorCodes('&', afterRaw));
+                                        t2.setClickEvent(
+                                                new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/warp crate"));
+                                        t2.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                                new ComponentBuilder("Click to teleport").create()));
+                                        try {
+                                            p.spigot().sendMessage(t1, t2, t3);
+                                        } catch (Throwable ignored) {
+                                            p.sendMessage(
+                                                    org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
+                                        }
+                                    } else {
                                         p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
                                     }
-                                } catch (Throwable t) {
-                                    p.sendMessage(org.bukkit.ChatColor.GREEN + "You received a " + rewardKeyNorm
-                                            + " key! Total " + pd.getKeys(rewardKeyNorm));
+                                } catch (Throwable ignored) {
+                                    p.sendMessage(org.bukkit.ChatColor.translateAlternateColorCodes('&', raw));
                                 }
-                                // play configured give sound (fallback to villager no)
-                                try {
-                                    String soundCfg = getKeyConfig().getString("keys-countdown.sounds.give",
-                                            getKeyConfig().getString("keys-countdown.reward-sound", ""));
-                                    if (soundCfg != null && !soundCfg.isEmpty()) {
-                                        String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
-                                        enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
+                            } catch (Throwable t) {
+                                p.sendMessage(org.bukkit.ChatColor.GREEN + "You received a " + rewardKeyNorm
+                                        + " key! Total " + pd.getKeys(rewardKeyNorm));
+                            }
+                            // play configured give sound (fallback to villager no)
+                            try {
+                                String soundCfg = getKeyConfig().getString("keys-countdown.sounds.give",
+                                        getKeyConfig().getString("keys-countdown.reward-sound", ""));
+                                if (soundCfg != null && !soundCfg.isEmpty()) {
+                                    String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
+                                    enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
+                                    try {
+                                        org.bukkit.Sound s = org.bukkit.Sound.valueOf(enumName);
+                                        p.playSound(p.getLocation(), s, 1.0f, 1.0f);
+                                    } catch (Throwable t) {
                                         try {
-                                            org.bukkit.Sound s = org.bukkit.Sound.valueOf(enumName);
-                                            p.playSound(p.getLocation(), s, 1.0f, 1.0f);
-                                        } catch (Throwable t) {
-                                            try {
-                                                org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO");
-                                                p.playSound(p.getLocation(), s2, 1.0f, 1.0f);
-                                            } catch (Throwable ignored2) {
-                                            }
+                                            org.bukkit.Sound s2 = org.bukkit.Sound.valueOf("ENTITY_VILLAGER_NO");
+                                            p.playSound(p.getLocation(), s2, 1.0f, 1.0f);
+                                        } catch (Throwable ignored2) {
                                         }
                                     }
-                                } catch (Throwable ignored) {
                                 }
-                                // persist player immediately
-                                playerDataManager.savePlayer(p.getUniqueId());
+                            } catch (Throwable ignored) {
                             }
+                            // persist player immediately
+                            playerDataManager.savePlayer(p.getUniqueId());
                         }
                     }
-                } catch (Throwable ignored) {
                 }
+            } catch (Throwable ignored) {
             }
-        };
-        keyCountdownTask.runTaskTimer(this, 20L, 20L);
+        }, 20L, 20L);
+
     }
 
     // Persistence helpers for mace holder
@@ -1266,52 +1258,86 @@ public class EmporiumSurvival extends JavaPlugin {
         }
     }
 
+    private boolean isFolia() {
+        try {
+            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
+            return true;
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
+    }
+
     private void stackItems() {
+        if (isFolia()) {
+            stackItemsFolia();
+        } else {
+            stackItemsBukkit();
+        }
+    }
+
+    private void stackItemsBukkit() {
         for (World world : Bukkit.getWorlds()) {
             // Get all item entities in the world
             List<Item> items = (List<Item>) world.getEntitiesByClass(Item.class);
+            processItemStacking(items);
+        }
+    }
 
-            // Iterate through items to find merge candidates
-            for (Item mainItem : items) {
-                // Skip if item is already dead/picked up or invalid
-                if (!mainItem.isValid() || mainItem.isDead())
+    private void stackItemsFolia() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            getSchedulerAdapter().runEntityTask(p, () -> {
+                // Scan for items near the player (e.g. 3 chunk radius)
+                List<Entity> nearby = p.getNearbyEntities(48, 48, 48);
+                List<Item> items = new ArrayList<>();
+                for (Entity e : nearby) {
+                    if (e instanceof Item && e.isValid()) {
+                        items.add((Item) e);
+                    }
+                }
+                processItemStacking(items);
+            });
+        }
+    }
+
+    private void processItemStacking(List<Item> items) {
+        // Iterate through items to find merge candidates
+        for (Item mainItem : items) {
+            // Skip if item is already dead/picked up or invalid
+            if (!mainItem.isValid() || mainItem.isDead())
+                continue;
+
+            ItemStack mainStack = mainItem.getItemStack();
+            int maxStackSize = mainStack.getMaxStackSize();
+
+            // If stack is already full, we can't merge *into* it
+            if (mainStack.getAmount() >= maxStackSize)
+                continue;
+
+            // Scan for nearby entities within the config radius
+            List<Entity> nearbyEntities = mainItem.getNearbyEntities(mergeRadius, mergeRadius, mergeRadius);
+
+            for (Entity entity : nearbyEntities) {
+                // Check if the nearby entity is an Item
+                if (!(entity instanceof Item))
                     continue;
 
-                ItemStack mainStack = mainItem.getItemStack();
-                int maxStackSize = mainStack.getMaxStackSize();
+                Item otherItem = (Item) entity;
 
-                // If stack is already full, we can't merge *into* it (but others might merge
-                // into it, handled in their loop)
-                // However, for simplicity, we skip full sources to prevent logic loops
-                if (mainStack.getAmount() >= maxStackSize)
+                // Basic validity checks
+                if (otherItem.equals(mainItem))
+                    continue; // Don't merge with self
+                if (!otherItem.isValid() || otherItem.isDead())
                     continue;
 
-                // Scan for nearby entities within the config radius
-                List<Entity> nearbyEntities = mainItem.getNearbyEntities(mergeRadius, mergeRadius, mergeRadius);
+                ItemStack otherStack = otherItem.getItemStack();
 
-                for (Entity entity : nearbyEntities) {
-                    // Check if the nearby entity is an Item
-                    if (!(entity instanceof Item))
-                        continue;
+                // Check if items are similar (Type, Meta, etc.)
+                if (mainStack.isSimilar(otherStack)) {
+                    attemptMerge(mainItem, otherItem, maxStackSize);
 
-                    Item otherItem = (Item) entity;
-
-                    // Basic validity checks
-                    if (otherItem.equals(mainItem))
-                        continue; // Don't merge with self
-                    if (!otherItem.isValid() || otherItem.isDead())
-                        continue;
-
-                    ItemStack otherStack = otherItem.getItemStack();
-
-                    // Check if items are similar (Type, Meta, etc.)
-                    if (mainStack.isSimilar(otherStack)) {
-                        attemptMerge(mainItem, otherItem, maxStackSize);
-
-                        // If main item becomes full during this inner loop, break inner loop
-                        if (mainItem.getItemStack().getAmount() >= maxStackSize) {
-                            break;
-                        }
+                    // If main item becomes full during this inner loop, break inner loop
+                    if (mainItem.getItemStack().getAmount() >= maxStackSize) {
+                        break;
                     }
                 }
             }
@@ -1398,31 +1424,27 @@ public class EmporiumSurvival extends JavaPlugin {
         int position = rtpQueue.size();
         // Start or ensure the notifier is running so queued players see updates
         if (rtpQueueNotifier == null) {
-            rtpQueueNotifier = new BukkitRunnable() {
-                @Override
-                public void run() {
-                    // Snapshot queue to avoid concurrent modification
-                    List<UUID> snapshot = new ArrayList<>(rtpQueue);
-                    int pos = 1;
-                    for (UUID uid : snapshot) {
-                        Player p = Bukkit.getPlayer(uid);
-                        if (p == null || !p.isOnline()) {
-                            pos++;
-                            continue;
-                        }
-                        String msg = "&7ꜰɪɴᴅɪɴɢ ѕᴀꜰᴇ ʟᴏᴄᴀᴛɪᴏɴѕ ǫᴜᴇᴜᴇ &b#" + pos;
-                        p.spigot().sendMessage(ChatMessageType.ACTION_BAR,
-                                new TextComponent(ChatColor.translateAlternateColorCodes('&', msg)));
+            rtpQueueNotifier = getSchedulerAdapter().runTaskTimer(() -> {
+                // Snapshot queue to avoid concurrent modification
+                List<UUID> snapshot = new ArrayList<>(rtpQueue);
+                int pos = 1;
+                for (UUID uid : snapshot) {
+                    Player p = Bukkit.getPlayer(uid);
+                    if (p == null || !p.isOnline()) {
                         pos++;
+                        continue;
                     }
-                    // if queue becomes empty, cancel this notifier
-                    if (rtpQueue.isEmpty()) {
-                        this.cancel();
-                        rtpQueueNotifier = null;
-                    }
+                    String msg = "§7ꜰɪɴᴅɪɴɢ ѕᴀꜰᴇ ʟᴏᴄᴀᴛɪᴏɴѕ ǫᴜᴇᴜᴇ &b#" + pos;
+                    p.spigot().sendMessage(ChatMessageType.ACTION_BAR,
+                            new TextComponent(ChatColor.translateAlternateColorCodes('&', msg)));
+                    pos++;
                 }
-            };
-            rtpQueueNotifier.runTaskTimer(this, 0L, 20L); // update every 20 ticks (1s)
+                // if queue becomes empty, cancel this notifier
+                if (rtpQueue.isEmpty()) {
+                    rtpQueueNotifier.cancel();
+                    rtpQueueNotifier = null;
+                }
+            }, 0L, 20L); // update every 20 ticks (1s)
         }
         // If not busy, start processing immediately
         if (!rtpBusy) {
@@ -1448,12 +1470,9 @@ public class EmporiumSurvival extends JavaPlugin {
         if (player == null || !player.isOnline()) {
             // Skip and continue
             // schedule next tick to avoid deep recursion
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    processNextRtp();
-                }
-            }.runTask(this);
+            getSchedulerAdapter().runTask(() -> {
+                processNextRtp();
+            });
             return;
         }
 
@@ -1476,12 +1495,9 @@ public class EmporiumSurvival extends JavaPlugin {
         if (targetWorld == null) {
             player.sendMessage(org.bukkit.ChatColor.RED + "Configured RTP world '" + worldName + "' is not loaded.");
             // skip and move on to next in queue
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    processNextRtp();
-                }
-            }.runTask(this);
+            getSchedulerAdapter().runTaskLater(() -> {
+                processNextRtp();
+            }, 1L);
             return;
         }
 
@@ -1532,12 +1548,9 @@ public class EmporiumSurvival extends JavaPlugin {
         if (teleportLoc == null) {
             player.sendMessage("Could not find a safe random location. Try again later.");
             // done with this player; move to next
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    processNextRtp();
-                }
-            }.runTask(this);
+            getSchedulerAdapter().runTask(() -> {
+                processNextRtp();
+            });
             return;
         }
 
@@ -1547,69 +1560,62 @@ public class EmporiumSurvival extends JavaPlugin {
         player.setNoDamageTicks(20 * 4);
 
         int protectionSeconds = getConfig().getInt("settings.rtp.protection-seconds", 10);
+
         protectPlayerForRtp(player.getUniqueId(), protectionSeconds);
 
         // Schedule effect application one tick later and a landing monitor
-        new BukkitRunnable() {
-            @Override
-            public void run() {
+        getSchedulerAdapter().runTaskLater(() -> {
+            if (!player.isOnline()) {
+                // continue with next queued player
+                processNextRtp();
+                return;
+            }
+            player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING,
+                    20 * Math.max(5, protectionSeconds), 0, false, false));
+
+            // Show configured title/subtitle and play sound if configured
+            try {
+                String titleCfg = getConfig().getString("settings.rtp.title.title", "¦cɢᴏᴏᴅʟᴜᴄᴋ");
+                String subtitleCfg = getConfig().getString("settings.rtp.title.subtitle", "{biome} | ¦aᴏᴠᴇʀᴡᴏʀʟᴅ");
+                String soundCfg = getConfig().getString("settings.rtp.title.sound",
+                        "minecraft:entity.zombified_piglin.death");
+
+                // Use the placeholder resolver to support {biome} and %player_mace% etc.
+                String titleText = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&',
+                        resolvePlaceholders(titleCfg, player));
+                String subtitleText = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&',
+                        resolvePlaceholders(subtitleCfg, player));
+
+                // Send title (fadeIn=10, stay=60, fadeOut=10)
+                player.sendTitle(titleText, subtitleText, 10, 60, 10);
+
+                // Play sound if valid
+                if (soundCfg != null && !soundCfg.isEmpty()) {
+                    String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
+                    enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
+                    try {
+                        org.bukkit.Sound sound = org.bukkit.Sound.valueOf(enumName);
+                        player.playSound(player.getLocation(), sound, 1.0f, 1.0f);
+                    } catch (IllegalArgumentException ignored) {
+                        // invalid sound name; ignore
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+
+            getSchedulerAdapter().runTaskTimer(() -> {
                 if (!player.isOnline()) {
-                    // continue with next queued player
                     processNextRtp();
                     return;
                 }
-                player.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING,
-                        20 * Math.max(5, protectionSeconds), 0, false, false));
-
-                // Show configured title/subtitle and play sound if configured
-                try {
-                    String titleCfg = getConfig().getString("settings.rtp.title.title", "&cɢᴏᴏᴅʟᴜᴄᴋ");
-                    String subtitleCfg = getConfig().getString("settings.rtp.title.subtitle", "{biome} | &aᴏᴠᴇʀᴡᴏʀʟᴅ");
-                    String soundCfg = getConfig().getString("settings.rtp.title.sound",
-                            "minecraft:entity.zombified_piglin.death");
-
-                    // Use the placeholder resolver to support {biome} and %player_mace% etc.
-                    String titleText = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&',
-                            resolvePlaceholders(titleCfg, player));
-                    String subtitleText = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&',
-                            resolvePlaceholders(subtitleCfg, player));
-
-                    // Send title (fadeIn=10, stay=60, fadeOut=10)
-                    player.sendTitle(titleText, subtitleText, 10, 60, 10);
-
-                    // Play sound if valid
-                    if (soundCfg != null && !soundCfg.isEmpty()) {
-                        String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
-                        enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
-                        try {
-                            org.bukkit.Sound sound = org.bukkit.Sound.valueOf(enumName);
-                            player.playSound(player.getLocation(), sound, 1.0f, 1.0f);
-                        } catch (IllegalArgumentException ignored) {
-                            // invalid sound name; ignore
-                        }
-                    }
-                } catch (Throwable ignored) {
+                if (player.isOnGround()) {
+                    player.removePotionEffect(PotionEffectType.SLOW_FALLING);
+                    unprotectPlayerForRtp(player.getUniqueId());
+                    // process next player in queue
+                    processNextRtp();
                 }
-
-                new BukkitRunnable() {
-                    @Override
-                    public void run() {
-                        if (!player.isOnline()) {
-                            cancel();
-                            processNextRtp();
-                            return;
-                        }
-                        if (player.isOnGround()) {
-                            player.removePotionEffect(PotionEffectType.SLOW_FALLING);
-                            unprotectPlayerForRtp(player.getUniqueId());
-                            cancel();
-                            // process next player in queue
-                            processNextRtp();
-                        }
-                    }
-                }.runTaskTimer(EmporiumSurvival.this, 2L, 2L);
-            }
-        }.runTaskLater(this, 1L);
+            }, 2L, 2L);
+        }, 1L);
     }
 
     // Find a safe location near x/z with solid ground and 2-block headroom; avoid
@@ -1981,46 +1987,38 @@ public class EmporiumSurvival extends JavaPlugin {
         cancelMaceExpiryTask();
         if (holder == null)
             return;
-        maceExpiryTask = new BukkitRunnable() {
-            @Override
-            public void run() {
-                try {
-                    if (maceHolder == null) {
-                        cancel();
-                        return;
-                    }
-                    Player p = Bukkit.getPlayer(maceHolder);
-                    if (p == null || !p.isOnline()) {
-                        // Keep the tracked holder for display even if they log out; just stop the
-                        // expiry loop.
-                        cancel();
-                        return;
-                    }
-                    if (maceExpiryRemainingSeconds <= 0) {
-                        // destroy mace
-                        removeMaceFromPlayer(p);
-                        try {
-                            p.sendMessage(org.bukkit.ChatColor.RED + "The Mace has self-destructed.");
-                        } catch (Throwable ignored) {
-                        }
-                        try {
-                            p.getWorld().playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f);
-                        } catch (Throwable ignored) {
-                        }
-                        clearMaceHolder();
-                        cancel();
-                        return;
-                    }
-                    // update lore with remaining seconds
-                    applyMaceLoreToPlayer(p, maceExpiryRemainingSeconds);
-                    // decrement by 60 seconds (task runs every minute)
-                    maceExpiryRemainingSeconds = Math.max(0L, maceExpiryRemainingSeconds - 60L);
-                } catch (Throwable ignored) {
+        maceExpiryTask = getSchedulerAdapter().runTaskTimer(() -> {
+            try {
+                if (maceHolder == null) {
+                    return;
                 }
+                Player p = Bukkit.getPlayer(maceHolder);
+                if (p == null || !p.isOnline()) {
+                    // Keep the tracked holder for display even if they log out; just stop the
+                    // expiry loop.
+                    return;
+                }
+                if (maceExpiryRemainingSeconds <= 0) {
+                    // destroy mace
+                    removeMaceFromPlayer(p);
+                    try {
+                        p.sendMessage(org.bukkit.ChatColor.RED + "The Mace has self-destructed.");
+                    } catch (Throwable ignored) {
+                    }
+                    try {
+                        p.getWorld().playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ITEM_BREAK, 1.0f, 1.0f);
+                    } catch (Throwable ignored) {
+                    }
+                    clearMaceHolder();
+                    return;
+                }
+                // update lore with remaining seconds
+                applyMaceLoreToPlayer(p, maceExpiryRemainingSeconds);
+                // decrement by 60 seconds (task runs every minute)
+                maceExpiryRemainingSeconds = Math.max(0L, maceExpiryRemainingSeconds - 60L);
+            } catch (Throwable ignored) {
             }
-        };
-        // run every 60 seconds (1200 ticks)
-        maceExpiryTask.runTaskTimer(this, 0L, 1200L);
+        }, 0L, 1200L); // run every 60 seconds (1200 ticks)
     }
 
     private void cancelMaceExpiryTask() {

@@ -54,7 +54,7 @@ public class UpdateBookListener implements Listener {
 
         // Schedule restoration/clearing one tick later to allow the server to update
         // inventories
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+        plugin.getSchedulerAdapter().runTaskLater(() -> {
             try {
                 boolean hadGivenBook = p.hasMetadata("update_given_book");
 
@@ -122,7 +122,8 @@ public class UpdateBookListener implements Listener {
         // Retry a few times (once per second) and fall back to placing the book in
         // inventory.
         final java.util.List<String> finalPages = pages;
-        new org.bukkit.scheduler.BukkitRunnable() {
+        // Recursive task for retries
+        new Runnable() {
             private int tries = 0;
             private final int maxTries = 15; // ~15 seconds
 
@@ -130,7 +131,6 @@ public class UpdateBookListener implements Listener {
             public void run() {
                 try {
                     if (!p.isOnline()) {
-                        cancel();
                         return;
                     }
 
@@ -155,7 +155,6 @@ public class UpdateBookListener implements Listener {
                             p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_SNARE, 1.0f, 1.0f);
                         } catch (Throwable t) {
                         }
-                        cancel();
                         return;
                     } catch (Throwable openEx) {
                         // not opened yet (likely blocked by auth); retry
@@ -173,13 +172,16 @@ public class UpdateBookListener implements Listener {
                             p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_SNARE, 1.0f, 1.0f);
                         } catch (Throwable t) {
                         }
-                        cancel();
+                        return;
                     }
+
+                    // Re-schedule
+                    plugin.getSchedulerAdapter().runTaskLater(this, 20L);
+
                 } catch (Throwable ignored) {
-                    cancel();
                 }
             }
-        }.runTaskTimer(plugin, 2L, 20L);
+        }.run();
     }
 
     @EventHandler

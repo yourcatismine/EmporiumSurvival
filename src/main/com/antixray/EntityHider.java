@@ -19,13 +19,13 @@ import java.util.ArrayList;
  * Handles hiding entities in underground areas for anti-xray protection
  */
 public class EntityHider implements Listener {
-    
+
     private final Plugin plugin;
     private final Set<UUID> hiddenEntitiesForPlayer = ConcurrentHashMap.newKeySet();
     private boolean entityHidingEnabled = true;
     private int hideBelow = 16;
     private int protectionLevel = 31;
-    
+
     public EntityHider(Plugin plugin) {
         this.plugin = plugin;
         loadSettings();
@@ -33,7 +33,7 @@ public class EntityHider implements Listener {
         // Register this as an event listener
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
-    
+
     /**
      * Load settings from config
      */
@@ -42,14 +42,14 @@ public class EntityHider implements Listener {
         hideBelow = plugin.getConfig().getInt("antixray.hide-below-y", 16);
         protectionLevel = plugin.getConfig().getInt("antixray.protection-y-level", 31);
     }
-    
+
     /**
      * Check if entity hiding is enabled
      */
     public boolean isEntityHidingEnabled() {
         return entityHidingEnabled;
     }
-    
+
     /**
      * Check if entities should be hidden for a player at their current location
      */
@@ -57,15 +57,15 @@ public class EntityHider implements Listener {
         if (!entityHidingEnabled) {
             return false;
         }
-        
+
         Location loc = player.getLocation();
         double playerY = loc.getY();
-        
+
         // Hide entities when player is above protection level
         // and entities are below hideBelow level
         return playerY > protectionLevel;
     }
-    
+
     /**
      * Check if a specific entity should be hidden from a player
      */
@@ -73,14 +73,14 @@ public class EntityHider implements Listener {
         if (!shouldHideEntities(player)) {
             return false;
         }
-        
+
         Location entityLoc = entity.getLocation();
         double entityY = entityLoc.getY();
-        
+
         // Hide entities that are below the hide-below-y level
         return entityY <= hideBelow;
     }
-    
+
     /**
      * Hide entities for a player in their view area
      */
@@ -90,7 +90,7 @@ public class EntityHider implements Listener {
         }
 
         // Use platform-compatible scheduler for proper timing
-        PlatformCompatibility.runTask(plugin, () -> {
+        PlatformCompatibility.runTask(plugin, player.getLocation(), () -> {
             Location playerLoc = player.getLocation();
             int viewDistance = getViewDistance(player);
 
@@ -104,13 +104,13 @@ public class EntityHider implements Listener {
             }
         });
     }
-    
+
     /**
      * Show all hidden entities for a player
      */
     public void showAllEntitiesForPlayer(Player player) {
         // Use platform-compatible scheduler for proper timing
-        PlatformCompatibility.runTask(plugin, () -> {
+        PlatformCompatibility.runTask(plugin, player.getLocation(), () -> {
             Location playerLoc = player.getLocation();
             int viewDistance = getViewDistance(player);
 
@@ -122,7 +122,7 @@ public class EntityHider implements Listener {
             }
         });
     }
-    
+
     /**
      * Update entity visibility for a player based on their current state
      */
@@ -130,16 +130,16 @@ public class EntityHider implements Listener {
         if (!entityHidingEnabled) {
             return;
         }
-        
+
         boolean shouldHide = shouldHideEntities(player);
-        
+
         if (shouldHide) {
             hideEntitiesForPlayer(player);
         } else {
             showAllEntitiesForPlayer(player);
         }
     }
-    
+
     /**
      * Hide a specific entity from a player
      */
@@ -157,13 +157,14 @@ public class EntityHider implements Listener {
                 hiddenEntitiesForPlayer.add(trackingId);
 
                 plugin.getLogger().fine("Hidden entity " + entity.getType() + " at Y=" +
-                    String.format("%.1f", entity.getLocation().getY()) + " from player " + player.getName());
+                        String.format("%.1f", entity.getLocation().getY()) + " from player " + player.getName());
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("Failed to hide entity " + entity.getType() + " from player " + player.getName() + ": " + e.getMessage());
+            plugin.getLogger().warning("Failed to hide entity " + entity.getType() + " from player " + player.getName()
+                    + ": " + e.getMessage());
         }
     }
-    
+
     /**
      * Show a specific entity to a player
      */
@@ -181,36 +182,37 @@ public class EntityHider implements Listener {
                 hiddenEntitiesForPlayer.remove(trackingId);
 
                 plugin.getLogger().fine("Showed entity " + entity.getType() + " at Y=" +
-                    String.format("%.1f", entity.getLocation().getY()) + " to player " + player.getName());
+                        String.format("%.1f", entity.getLocation().getY()) + " to player " + player.getName());
             }
         } catch (Exception e) {
-            plugin.getLogger().warning("Failed to show entity " + entity.getType() + " to player " + player.getName() + ": " + e.getMessage());
+            plugin.getLogger().warning("Failed to show entity " + entity.getType() + " to player " + player.getName()
+                    + ": " + e.getMessage());
         }
     }
-    
+
     /**
      * Get nearby entities for a player
      */
     private List<Entity> getNearbyEntities(Player player, int viewDistance) {
         List<Entity> entities = new ArrayList<>();
-        
+
         try {
             Location center = player.getLocation();
             double radius = viewDistance * 16.0; // Convert chunks to blocks
-            
+
             // Get entities in the area
             entities.addAll(center.getWorld().getNearbyEntities(center, radius, radius, radius));
-            
+
             // Filter out players (we don't want to hide other players)
             entities.removeIf(entity -> entity instanceof Player);
-            
+
         } catch (Exception e) {
             plugin.getLogger().warning("Failed to get nearby entities: " + e.getMessage());
         }
-        
+
         return entities;
     }
-    
+
     /**
      * Get view distance for a player
      */
@@ -223,7 +225,7 @@ public class EntityHider implements Listener {
             return Bukkit.getViewDistance();
         }
     }
-    
+
     /**
      * Clean up hidden entities for a player when they leave
      */
@@ -234,22 +236,22 @@ public class EntityHider implements Listener {
             return uuidStr.startsWith(playerId.toString());
         });
     }
-    
+
     /**
      * Get statistics about hidden entities
      */
     public String getStatistics() {
         return "Hidden entity mappings: " + hiddenEntitiesForPlayer.size();
     }
-    
+
     /**
      * Check if entity hiding is enabled in config
      */
     public boolean isConfigEnabled() {
         return plugin.getConfig().getBoolean("performance.entities.hide-entities", true) &&
-               plugin.getConfig().getBoolean("performance.underground-protection.enabled", true);
+                plugin.getConfig().getBoolean("performance.underground-protection.enabled", true);
     }
-    
+
     /**
      * Refresh entity visibility for all online players
      */
@@ -258,7 +260,7 @@ public class EntityHider implements Listener {
             updateEntityVisibility(player);
         }
     }
-    
+
     /**
      * Handle player movement - update entity visibility if needed
      */
@@ -266,20 +268,20 @@ public class EntityHider implements Listener {
         if (!entityHidingEnabled) {
             return;
         }
-        
+
         double fromY = from.getY();
         double toY = to.getY();
-        
+
         // Check if player crossed the protection threshold
         boolean wasAboveProtection = fromY > protectionLevel;
         boolean isAboveProtection = toY > protectionLevel;
-        
+
         if (wasAboveProtection != isAboveProtection) {
             // Player crossed threshold, update entity visibility
             updateEntityVisibility(player);
         }
     }
-    
+
     /**
      * Handle entity spawn events to immediately hide entities if needed
      */
@@ -298,7 +300,8 @@ public class EntityHider implements Listener {
         }
 
         // Hide entity from all players who should not see it
-        PlatformCompatibility.runTaskLater(plugin, () -> {
+        // Run on the entity's region to ensure safe access
+        PlatformCompatibility.runTaskLater(plugin, entity.getLocation(), () -> {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 if (shouldHideEntity(player, entity)) {
                     hideEntityFromPlayer(player, entity);
@@ -319,8 +322,7 @@ public class EntityHider implements Listener {
 
         hiddenEntitiesForPlayer.removeIf(uuid -> {
             String uuidStr = uuid.toString();
-            return onlinePlayerIds.stream().noneMatch(playerId ->
-                uuidStr.startsWith(playerId.toString()));
+            return onlinePlayerIds.stream().noneMatch(playerId -> uuidStr.startsWith(playerId.toString()));
         });
     }
 }

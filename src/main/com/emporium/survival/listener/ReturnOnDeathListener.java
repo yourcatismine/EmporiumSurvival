@@ -9,7 +9,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerRespawnEvent;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 
 public class ReturnOnDeathListener implements Listener {
     private final EmporiumSurvival plugin;
@@ -32,7 +32,8 @@ public class ReturnOnDeathListener implements Listener {
             try {
                 Location worldSpawn = player.getWorld().getSpawnLocation();
                 // If bed spawn is not equal to the world's spawn, allow bed respawn
-                if (!bedSpawn.getWorld().equals(worldSpawn.getWorld()) || bedSpawn.distanceSquared(worldSpawn) > 0.001) {
+                if (!bedSpawn.getWorld().equals(worldSpawn.getWorld())
+                        || bedSpawn.distanceSquared(worldSpawn) > 0.001) {
                     return;
                 }
                 // otherwise fall through and treat as "no bed"
@@ -43,7 +44,8 @@ public class ReturnOnDeathListener implements Listener {
         }
 
         // Config toggle
-        if (!plugin.getConfig().getBoolean("settings.return-on-death.enabled", true)) return;
+        if (!plugin.getConfig().getBoolean("settings.return-on-death.enabled", true))
+            return;
 
         String worldName = plugin.getConfig().getString("settings.return-on-death.world", null);
         World targetWorld = null;
@@ -53,10 +55,12 @@ public class ReturnOnDeathListener implements Listener {
 
         if (targetWorld == null) {
             // fallback to server default world
-            if (!Bukkit.getWorlds().isEmpty()) targetWorld = Bukkit.getWorlds().get(0);
+            if (!Bukkit.getWorlds().isEmpty())
+                targetWorld = Bukkit.getWorlds().get(0);
         }
 
-        if (targetWorld == null) return; // no world available
+        if (targetWorld == null)
+            return; // no world available
 
         // Use configured custom location if present, otherwise use world's spawn
         Location respawnLoc = targetWorld.getSpawnLocation();
@@ -74,14 +78,12 @@ public class ReturnOnDeathListener implements Listener {
 
         event.setRespawnLocation(respawnLoc);
 
-        // Give kit after respawn; schedule one tick later to ensure inventory is available
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                if (player.isOnline()) {
-                    kitManager.giveReturnKit(player);
-                }
+        // Give kit after respawn; schedule one tick later to ensure inventory is
+        // available
+        plugin.getSchedulerAdapter().runTaskLater(() -> {
+            if (player.isOnline()) {
+                kitManager.giveReturnKit(player);
             }
-        }.runTaskLater(plugin, 1L);
+        }, 1L);
     }
 }

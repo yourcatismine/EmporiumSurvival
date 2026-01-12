@@ -25,7 +25,6 @@ public class flyCommand implements CommandExecutor {
 
     private final EmporiumSurvival plugin;
 
-    // Physics tracking maps
     private final Map<UUID, Double> lastY = new HashMap<>();
     private final Map<UUID, Double> fallPeakY = new HashMap<>();
     // Temporary immunity map: until this timestamp (ms) the player won't take fall
@@ -136,70 +135,67 @@ public class flyCommand implements CommandExecutor {
     }
 
     private void startPhysicsTask() {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                // Iterate only tracked players (those with flight enabled) and run every 2
-                // ticks
-                if (trackedPlayers.isEmpty())
-                    return;
-                // Use iterator to allow safe removals
-                for (UUID id : trackedPlayers.toArray(new UUID[0])) {
-                    Player p = plugin.getServer().getPlayer(id);
-                    if (p == null || !p.isOnline() || p.getGameMode() == GameMode.CREATIVE
-                            || p.getGameMode() == GameMode.SPECTATOR || !p.getAllowFlight()) {
-                        // No longer relevant: remove tracking and clear any stored state for this UUID
-                        trackedPlayers.remove(id);
-                        resetPlayerState(id);
-                        continue;
-                    }
-
-                    Location loc = p.getLocation();
-                    double currentY = loc.getY();
-
-                    // If player has a temporary immunity window, skip damage calculations
-                    long now = System.currentTimeMillis();
-                    Long until = damageImmunityUntil.get(id);
-                    if (until != null && now < until) {
-                        fallPeakY.put(id, currentY);
-                        lastY.put(id, currentY);
-                        continue;
-                    }
-
-                    // If flying -> Safe, keep updating peak to current
-                    if (p.isFlying()) {
-                        fallPeakY.put(id, currentY);
-                        lastY.put(id, currentY);
-                        continue;
-                    }
-
-                    // Physics Calc
-                    double previousY = lastY.getOrDefault(id, currentY);
-                    // Rely on isOnGround() primarily to avoid expensive block lookups
-                    boolean isGrounded = p.isOnGround();
-
-                    if (isGrounded) {
-                        // Landing logic
-                        if (previousY > currentY) {
-                            double peak = fallPeakY.getOrDefault(id, previousY);
-                            double fallDistance = peak - currentY;
-
-                            if (fallDistance > 3.0) {
-                                p.damage(fallDistance - 3.0);
-                            }
-                        }
-                        fallPeakY.put(id, currentY);
-                    } else {
-                        // Air logic
-                        double currentPeak = fallPeakY.getOrDefault(id, currentY);
-                        if (currentY > currentPeak) {
-                            fallPeakY.put(id, currentY);
-                        }
-                    }
-                    lastY.put(id, currentY);
+        plugin.getSchedulerAdapter().runTaskTimer(() -> {
+            // Iterate only tracked players (those with flight enabled) and run every 2
+            // ticks
+            if (trackedPlayers.isEmpty())
+                return;
+            // Use iterator to allow safe removals
+            for (UUID id : trackedPlayers.toArray(new UUID[0])) {
+                Player p = plugin.getServer().getPlayer(id);
+                if (p == null || !p.isOnline() || p.getGameMode() == GameMode.CREATIVE
+                        || p.getGameMode() == GameMode.SPECTATOR || !p.getAllowFlight()) {
+                    // No longer relevant: remove tracking and clear any stored state for this UUID
+                    trackedPlayers.remove(id);
+                    resetPlayerState(id);
+                    continue;
                 }
+
+                Location loc = p.getLocation();
+                double currentY = loc.getY();
+
+                // If player has a temporary immunity window, skip damage calculations
+                long now = System.currentTimeMillis();
+                Long until = damageImmunityUntil.get(id);
+                if (until != null && now < until) {
+                    fallPeakY.put(id, currentY);
+                    lastY.put(id, currentY);
+                    continue;
+                }
+
+                // If flying -> Safe, keep updating peak to current
+                if (p.isFlying()) {
+                    fallPeakY.put(id, currentY);
+                    lastY.put(id, currentY);
+                    continue;
+                }
+
+                // Physics Calc
+                double previousY = lastY.getOrDefault(id, currentY);
+                // Rely on isOnGround() primarily to avoid expensive block lookups
+                boolean isGrounded = p.isOnGround();
+
+                if (isGrounded) {
+                    // Landing logic
+                    if (previousY > currentY) {
+                        double peak = fallPeakY.getOrDefault(id, previousY);
+                        double fallDistance = peak - currentY;
+
+                        if (fallDistance > 3.0) {
+                            p.damage(fallDistance - 3.0);
+                        }
+                    }
+                    fallPeakY.put(id, currentY);
+                } else {
+                    // Air logic
+                    double currentPeak = fallPeakY.getOrDefault(id, currentY);
+                    if (currentY > currentPeak) {
+                        fallPeakY.put(id, currentY);
+                    }
+                }
+                lastY.put(id, currentY);
             }
-        }.runTaskTimer(plugin, 1L, 1L);
+        }, 1L, 1L);
     }
 
     private void playSoundFromConfig(Player p, String soundCfg) {

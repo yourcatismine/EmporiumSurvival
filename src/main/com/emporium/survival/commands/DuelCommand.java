@@ -22,7 +22,7 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 
 import java.util.*;
 
@@ -32,15 +32,15 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
     // players currently in the duel queue
     private final Set<UUID> queue = Collections.synchronizedSet(new HashSet<>());
     // per-player queue timers for actionbar/sound
-    private final Map<UUID, BukkitRunnable> queueTimers = Collections.synchronizedMap(new HashMap<>());
+    private final Map<UUID, org.bukkit.scheduler.BukkitTask> queueTimers = Collections.synchronizedMap(new HashMap<>());
     // per-duel timers: player -> timeout task (same task stored for both players)
-    private final Map<UUID, BukkitRunnable> duelTimers = Collections.synchronizedMap(new HashMap<>());
+    private final Map<UUID, org.bukkit.scheduler.BukkitTask> duelTimers = Collections.synchronizedMap(new HashMap<>());
     // pending challenges: targetUUID -> challengerUUID
     private final Map<UUID, UUID> pending = Collections.synchronizedMap(new HashMap<>());
     // preconfirm map: challengerUUID -> targetUUID (GUI confirmation by requester)
     private final Map<UUID, UUID> preconfirm = Collections.synchronizedMap(new HashMap<>());
     // pending timeout tasks to cancel if accepted/denied
-    private final Map<UUID, BukkitRunnable> timeouts = Collections.synchronizedMap(new HashMap<>());
+    private final Map<UUID, org.bukkit.scheduler.BukkitTask> timeouts = Collections.synchronizedMap(new HashMap<>());
     // active duels: player -> opponent
     private final Map<UUID, UUID> activeDuels = Collections.synchronizedMap(new HashMap<>());
     // recent matched pairs to avoid repeated awarding (removed - points feature
@@ -107,7 +107,7 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
     }
 
     // Register a per-duel timeout task for both players
-    private void registerDuelTimer(UUID a, UUID b, BukkitRunnable task) {
+    private void registerDuelTimer(UUID a, UUID b, org.bukkit.scheduler.BukkitTask task) {
         try {
             cancelDuelTimer(a);
             cancelDuelTimer(b);
@@ -119,7 +119,7 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
 
     private void cancelDuelTimer(UUID id) {
         try {
-            BukkitRunnable t = duelTimers.remove(id);
+            org.bukkit.scheduler.BukkitTask t = duelTimers.remove(id);
             if (t != null)
                 t.cancel();
         } catch (Throwable ignored) {
@@ -152,41 +152,37 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
                 }
             }
 
-            BukkitRunnable task = new BukkitRunnable() {
-                int sec = 0;
-
-                @Override
-                public void run() {
+            final int[] secWrapper = { 0 };
+            org.bukkit.scheduler.BukkitTask task = plugin.getSchedulerAdapter().runTaskTimer(() -> {
+                try {
+                    secWrapper[0]++;
+                    int sec = secWrapper[0];
+                    String time = String.format("%02d:%02d", sec / 60, sec % 60);
+                    String msg = translate(fmt).replace("{TIME}", time);
                     try {
-                        sec++;
-                        String time = String.format("%02d:%02d", sec / 60, sec % 60);
-                        String msg = translate(fmt).replace("{TIME}", time);
-                        try {
-                            p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(msg));
-                        } catch (Throwable ignored) {
-                        }
-                        // tick sound
-                        try {
-                            p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 0.8f, 1.0f);
-                        } catch (Throwable ex) {
-                            try {
-                                p.playSound(p.getLocation(), tickSound, 0.8f, 1.0f);
-                            } catch (Throwable ignored) {
-                            }
-                        }
+                        p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(msg));
                     } catch (Throwable ignored) {
                     }
+                    // tick sound
+                    try {
+                        p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 0.8f, 1.0f);
+                    } catch (Throwable ex) {
+                        try {
+                            p.playSound(p.getLocation(), tickSound, 0.8f, 1.0f);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                } catch (Throwable ignored) {
                 }
-            };
+            }, 0L, 20L);
             queueTimers.put(id, task);
-            task.runTaskTimer(plugin, 0L, 20L);
         } catch (Throwable ignored) {
         }
     }
 
     private void stopQueueTimer(UUID id) {
         try {
-            BukkitRunnable t = queueTimers.remove(id);
+            org.bukkit.scheduler.BukkitTask t = queueTimers.remove(id);
             if (t != null)
                 t.cancel();
             Player p = Bukkit.getPlayer(id);
@@ -578,7 +574,7 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
                 }
                 // finalize accept
                 pending.remove(targetId);
-                BukkitRunnable t = timeouts.remove(targetId);
+                org.bukkit.scheduler.BukkitTask t = timeouts.remove(targetId);
                 if (t != null)
                     t.cancel();
                 challenger.sendMessage(ChatColor.GREEN + p.getName() + " accepted your duel request!");
@@ -633,7 +629,7 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 pending.remove(targetId);
-                BukkitRunnable t = timeouts.remove(targetId);
+                org.bukkit.scheduler.BukkitTask t = timeouts.remove(targetId);
                 if (t != null)
                     t.cancel();
                 if (challenger != null && challenger.isOnline())
@@ -775,27 +771,23 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
                 }
             }
             // schedule timeout
-            BukkitRunnable task = new BukkitRunnable() {
-                @Override
-                public void run() {
-                    try {
-                        if (pending.remove(tid) != null) {
-                            timeouts.remove(tid);
-                            Player ch = Bukkit.getPlayer(requester.getUniqueId());
-                            if (ch != null && ch.isOnline())
-                                ch.sendMessage(ChatColor.RED + "Your duel request to "
-                                        + (target != null ? target.getName() : "player") + " has expired.");
-                            Player tnow = Bukkit.getPlayer(tid);
-                            if (tnow != null && tnow.isOnline())
-                                tnow.sendMessage(
-                                        ChatColor.RED + "Duel request from " + requester.getName() + " has expired.");
-                        }
-                    } catch (Throwable ignored) {
+            org.bukkit.scheduler.BukkitTask task = plugin.getSchedulerAdapter().runTaskLater(() -> {
+                try {
+                    if (pending.remove(tid) != null) {
+                        timeouts.remove(tid);
+                        Player ch = Bukkit.getPlayer(requester.getUniqueId());
+                        if (ch != null && ch.isOnline())
+                            ch.sendMessage(ChatColor.RED + "Your duel request to "
+                                    + (target != null ? target.getName() : "player") + " has expired.");
+                        Player tnow = Bukkit.getPlayer(tid);
+                        if (tnow != null && tnow.isOnline())
+                            tnow.sendMessage(
+                                    ChatColor.RED + "Duel request from " + requester.getName() + " has expired.");
                     }
+                } catch (Throwable ignored) {
                 }
-            };
+            }, 20L * 30);
             timeouts.put(tid, task);
-            task.runTaskLater(plugin, 20L * 30);
             try {
                 p.closeInventory();
             } catch (Throwable ignored) {
@@ -810,7 +802,7 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         UUID fromId = pending.remove(targetId);
-        BukkitRunnable t = timeouts.remove(targetId);
+        org.bukkit.scheduler.BukkitTask t = timeouts.remove(targetId);
         if (t != null)
             t.cancel();
         Player challenger = Bukkit.getPlayer(fromId);
@@ -1076,154 +1068,150 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
             final String actB = actionB;
             final String subFinal = subtitle;
 
-            new BukkitRunnable() {
-                int tick = 0;
+            final int[] tickWrapper = { 0 };
+            final org.bukkit.scheduler.BukkitTask[] countdownTask = new org.bukkit.scheduler.BukkitTask[1];
 
-                @Override
-                public void run() {
-                    try {
-                        int remaining = cd - tick;
-                        if (remaining > 0) {
-                            String tA = translate(cfmt).replace("{N}", String.valueOf(remaining));
-                            String tB = tA;
-                            try {
-                                a.sendTitle(tA, subFinal, 0, 20, 0);
-                            } catch (Throwable ignored) {
-                            }
-                            try {
-                                b.sendTitle(tB, subFinal, 0, 20, 0);
-                            } catch (Throwable ignored) {
-                            }
-                            try {
-                                a.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(translate(actA)));
-                            } catch (Throwable ignored) {
-                            }
-                            try {
-                                b.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(translate(actB)));
-                            } catch (Throwable ignored) {
-                            }
-                            // play tripwire click per countdown tick
-                            try {
-                                a.playSound(a.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f);
-                            } catch (Throwable ex) {
-                                try {
-                                    a.playSound(a.getLocation(), "minecraft:block.tripwire.click_on", 1.0f, 1.0f);
-                                } catch (Throwable ignored) {
-                                }
-                            }
-                            try {
-                                b.playSound(b.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f);
-                            } catch (Throwable ex) {
-                                try {
-                                    b.playSound(b.getLocation(), "minecraft:block.tripwire.click_on", 1.0f, 1.0f);
-                                } catch (Throwable ignored) {
-                                }
-                            }
-                        } else {
-                            String good = translate(gTitle);
-                            try {
-                                a.sendTitle(good, subFinal, 5, 40, 5);
-                            } catch (Throwable ignored) {
-                            }
-                            try {
-                                b.sendTitle(good, subFinal, 5, 40, 5);
-                            } catch (Throwable ignored) {
-                            }
-                            // one last actionbar
-                            try {
-                                a.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(translate(actA)));
-                            } catch (Throwable ignored) {
-                            }
-                            try {
-                                b.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(translate(actB)));
-                            } catch (Throwable ignored) {
-                            }
-                            try {
-                                frozen.remove(a.getUniqueId());
-                            } catch (Throwable ignored) {
-                            }
-                            try {
-                                frozen.remove(b.getUniqueId());
-                            } catch (Throwable ignored) {
-                            }
-                            // play elder guardian ambient when GOODLUCK shows
-                            try {
-                                a.playSound(a.getLocation(), org.bukkit.Sound.ENTITY_ELDER_GUARDIAN_AMBIENT, 1.0f,
-                                        1.0f);
-                            } catch (Throwable ex) {
-                                try {
-                                    a.playSound(a.getLocation(), "minecraft:entity.elder_guardian.ambient", 1.0f, 1.0f);
-                                } catch (Throwable ignored) {
-                                }
-                            }
-                            try {
-                                b.playSound(b.getLocation(), org.bukkit.Sound.ENTITY_ELDER_GUARDIAN_AMBIENT, 1.0f,
-                                        1.0f);
-                            } catch (Throwable ex) {
-                                try {
-                                    b.playSound(b.getLocation(), "minecraft:entity.elder_guardian.ambient", 1.0f, 1.0f);
-                                } catch (Throwable ignored) {
-                                }
-                            }
-                            this.cancel();
+            countdownTask[0] = plugin.getSchedulerAdapter().runTaskTimer(() -> {
+                try {
+                    int tick = tickWrapper[0];
+                    int remaining = cd - tick;
+                    if (remaining > 0) {
+                        String tA = translate(cfmt).replace("{N}", String.valueOf(remaining));
+                        String tB = tA;
+                        try {
+                            a.sendTitle(tA, subFinal, 0, 20, 0);
+                        } catch (Throwable ignored) {
                         }
-                    } catch (Throwable ignored) {
+                        try {
+                            b.sendTitle(tB, subFinal, 0, 20, 0);
+                        } catch (Throwable ignored) {
+                        }
+                        try {
+                            a.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(translate(actA)));
+                        } catch (Throwable ignored) {
+                        }
+                        try {
+                            b.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(translate(actB)));
+                        } catch (Throwable ignored) {
+                        }
+                        // play tripwire click per countdown tick
+                        try {
+                            a.playSound(a.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f);
+                        } catch (Throwable ex) {
+                            try {
+                                a.playSound(a.getLocation(), "minecraft:block.tripwire.click_on", 1.0f, 1.0f);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        try {
+                            b.playSound(b.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f);
+                        } catch (Throwable ex) {
+                            try {
+                                b.playSound(b.getLocation(), "minecraft:block.tripwire.click_on", 1.0f, 1.0f);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    } else {
+                        String good = translate(gTitle);
+                        try {
+                            a.sendTitle(good, subFinal, 5, 40, 5);
+                        } catch (Throwable ignored) {
+                        }
+                        try {
+                            b.sendTitle(good, subFinal, 5, 40, 5);
+                        } catch (Throwable ignored) {
+                        }
+                        // one last actionbar
+                        try {
+                            a.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(translate(actA)));
+                        } catch (Throwable ignored) {
+                        }
+                        try {
+                            b.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(translate(actB)));
+                        } catch (Throwable ignored) {
+                        }
+                        try {
+                            frozen.remove(a.getUniqueId());
+                        } catch (Throwable ignored) {
+                        }
+                        try {
+                            frozen.remove(b.getUniqueId());
+                        } catch (Throwable ignored) {
+                        }
+                        // play elder guardian ambient when GOODLUCK shows
+                        try {
+                            a.playSound(a.getLocation(), org.bukkit.Sound.ENTITY_ELDER_GUARDIAN_AMBIENT, 1.0f,
+                                    1.0f);
+                        } catch (Throwable ex) {
+                            try {
+                                a.playSound(a.getLocation(), "minecraft:entity.elder_guardian.ambient", 1.0f, 1.0f);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        try {
+                            b.playSound(b.getLocation(), org.bukkit.Sound.ENTITY_ELDER_GUARDIAN_AMBIENT, 1.0f,
+                                    1.0f);
+                        } catch (Throwable ex) {
+                            try {
+                                b.playSound(b.getLocation(), "minecraft:entity.elder_guardian.ambient", 1.0f, 1.0f);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        if (countdownTask[0] != null)
+                            countdownTask[0].cancel();
                     }
-                    tick++;
+                } catch (Throwable ignored) {
                 }
-            }.runTaskTimer(plugin, 0L, 20L);
+                tickWrapper[0]++;
+            }, 0L, 20L);
 
             // schedule a silent match timeout (default 3 minutes)
             try {
                 int matchSeconds = Math.max(60, loadCfg().getInt("ui.matchTimeoutSeconds", 180));
                 UUID aId = a.getUniqueId();
                 UUID bId = b.getUniqueId();
-                BukkitRunnable timeout = new BukkitRunnable() {
-                    @Override
-                    public void run() {
-                        try {
-                            // if duel still active, end it silently as a draw/timeout
-                            UUID oppA = activeDuels.get(aId);
-                            UUID oppB = activeDuels.get(bId);
-                            if (oppA != null && oppA.equals(bId) && oppB != null && oppB.equals(aId)) {
-                                // cleanup
-                                try {
-                                    frozen.remove(aId);
-                                } catch (Throwable ignored) {
-                                }
-                                try {
-                                    frozen.remove(bId);
-                                } catch (Throwable ignored) {
-                                }
-                                try {
-                                    activeDuels.remove(aId);
-                                } catch (Throwable ignored) {
-                                }
-                                try {
-                                    activeDuels.remove(bId);
-                                } catch (Throwable ignored) {
-                                }
-                                // cancel stored timers
-                                try {
-                                    cancelDuelTimersForPair(aId, bId);
-                                } catch (Throwable ignored) {
-                                }
-                                // notify both players
-                                Player pa = Bukkit.getPlayer(aId);
-                                Player pb = Bukkit.getPlayer(bId);
-                                if (pa != null && pa.isOnline()) {
-                                    pa.sendMessage(ChatColor.YELLOW + "Duel ended: time expired.");
-                                }
-                                if (pb != null && pb.isOnline()) {
-                                    pb.sendMessage(ChatColor.YELLOW + "Duel ended: time expired.");
-                                }
+                org.bukkit.scheduler.BukkitTask timeout = plugin.getSchedulerAdapter().runTaskLater(() -> {
+                    try {
+                        // if duel still active, end it silently as a draw/timeout
+                        UUID oppA = activeDuels.get(aId);
+                        UUID oppB = activeDuels.get(bId);
+                        if (oppA != null && oppA.equals(bId) && oppB != null && oppB.equals(aId)) {
+                            // cleanup
+                            try {
+                                frozen.remove(aId);
+                            } catch (Throwable ignored) {
                             }
-                        } catch (Throwable ignored) {
+                            try {
+                                frozen.remove(bId);
+                            } catch (Throwable ignored) {
+                            }
+                            try {
+                                activeDuels.remove(aId);
+                            } catch (Throwable ignored) {
+                            }
+                            try {
+                                activeDuels.remove(bId);
+                            } catch (Throwable ignored) {
+                            }
+                            // cancel stored timers
+                            try {
+                                cancelDuelTimersForPair(aId, bId);
+                            } catch (Throwable ignored) {
+                            }
+                            // notify both players
+                            Player pa = Bukkit.getPlayer(aId);
+                            Player pb = Bukkit.getPlayer(bId);
+                            if (pa != null && pa.isOnline()) {
+                                pa.sendMessage(ChatColor.YELLOW + "Duel ended: time expired.");
+                            }
+                            if (pb != null && pb.isOnline()) {
+                                pb.sendMessage(ChatColor.YELLOW + "Duel ended: time expired.");
+                            }
                         }
+                    } catch (Throwable ignored) {
                     }
-                };
+                }, matchSeconds * 20L);
                 registerDuelTimer(aId, bId, timeout);
-                timeout.runTaskLater(plugin, matchSeconds * 20L);
             } catch (Throwable ignored) {
             }
 
@@ -1251,7 +1239,7 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         UUID fromId = pending.remove(targetId);
-        BukkitRunnable t = timeouts.remove(targetId);
+        org.bukkit.scheduler.BukkitTask t = timeouts.remove(targetId);
         if (t != null)
             t.cancel();
         Player challenger = Bukkit.getPlayer(fromId);

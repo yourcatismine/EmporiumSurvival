@@ -12,7 +12,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.Location;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 
 import java.util.*;
 
@@ -22,7 +22,7 @@ public class WarpCommand implements CommandExecutor, TabCompleter {
     private final WarpManager warpManager;
 
     private static class TeleportContext {
-        public BukkitRunnable task;
+        public org.bukkit.scheduler.BukkitTask task;
         public Location target;
         public int remaining;
     }
@@ -97,54 +97,51 @@ public class WarpCommand implements CommandExecutor, TabCompleter {
         TeleportContext ctx = new TeleportContext();
         ctx.remaining = Math.max(0, seconds);
         ctx.target = tgt;
-        ctx.task = new BukkitRunnable() {
-            @Override
-            public void run() {
+        ctx.task = plugin.getSchedulerAdapter().runTaskTimer(() -> {
+            try {
+                if (!p.isOnline()) {
+                    cancelPending(p.getUniqueId(), false);
+                    return;
+                }
+                if (ctx.remaining <= 0) {
+                    // perform teleport
+                    pending.remove(p.getUniqueId());
+                    try {
+                        p.teleport(ctx.target);
+                    } catch (Throwable ignored) {
+                    }
+                    // clear actionbar
+                    try {
+                        p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(""));
+                    } catch (Throwable ignored) {
+                    }
+                    try {
+                        p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
+                    } catch (Throwable ignored) {
+                    }
+                    if (ctx.task != null)
+                        ctx.task.cancel();
+                    return;
+                }
+                // actionbar message
+                String tpl = "&fTeleporting in &a{seconds}s";
+                String msg = tpl.replace("{seconds}", Integer.toString(ctx.remaining));
+                msg = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', msg);
                 try {
-                    if (!p.isOnline()) {
-                        cancelPending(p.getUniqueId(), false);
-                        return;
-                    }
-                    if (ctx.remaining <= 0) {
-                        // perform teleport
-                        pending.remove(p.getUniqueId());
-                        try {
-                            p.teleport(ctx.target);
-                        } catch (Throwable ignored) {
-                        }
-                        // clear actionbar
-                        try {
-                            p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(""));
-                        } catch (Throwable ignored) {
-                        }
-                        try {
-                            p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 1.0f, 1.0f);
-                        } catch (Throwable ignored) {
-                        }
-                        this.cancel();
-                        return;
-                    }
-                    // actionbar message
-                    String tpl = "&fTeleporting in &a{seconds}s";
-                    String msg = tpl.replace("{seconds}", Integer.toString(ctx.remaining));
-                    msg = net.md_5.bungee.api.ChatColor.translateAlternateColorCodes('&', msg);
-                    try {
-                        p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(msg));
-                    } catch (Throwable ignored) {
-                    }
-                    // tick sound
-                    try {
-                        if (tickSound != null)
-                            p.playSound(p.getLocation(), tickSound, 1.0f, 1.0f);
-                    } catch (Throwable ignored) {
-                    }
-                    ctx.remaining--;
+                    p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(msg));
                 } catch (Throwable ignored) {
                 }
+                // tick sound
+                try {
+                    if (tickSound != null)
+                        p.playSound(p.getLocation(), tickSound, 1.0f, 1.0f);
+                } catch (Throwable ignored) {
+                }
+                ctx.remaining--;
+            } catch (Throwable ignored) {
             }
-        };
+        }, 0L, 20L);
         pending.put(p.getUniqueId(), ctx);
-        ctx.task.runTaskTimer(plugin, 0L, 20L);
         return true;
     }
 

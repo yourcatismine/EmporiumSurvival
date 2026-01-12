@@ -14,7 +14,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 
 import java.io.File;
 import java.util.HashSet;
@@ -33,7 +33,7 @@ public class MathematicsQuestions implements Listener {
     private volatile int currentAnswer;
     private volatile boolean active = false;
     private final Set<UUID> answeredPlayers = new HashSet<>();
-    private BukkitRunnable countdownTask;
+    private org.bukkit.scheduler.BukkitTask countdownTask;
     private int countdownRemaining = 0;
 
     public MathematicsQuestions(JavaPlugin plugin) {
@@ -58,15 +58,12 @@ public class MathematicsQuestions implements Listener {
     private void startScheduler() {
         long minutes = cfg.getLong("interval_minutes", 10);
         long ticks = Math.max(1, minutes * 60 * 20);
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                try {
-                    startEvent();
-                } catch (Exception ignored) {
-                }
+        ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskTimer(() -> {
+            try {
+                startEvent();
+            } catch (Exception ignored) {
             }
-        }.runTaskTimer(plugin, 20L, ticks);
+        }, 20L, ticks);
     }
 
     private void startEvent() {
@@ -85,25 +82,23 @@ public class MathematicsQuestions implements Listener {
         } catch (Throwable ignored) {
         }
 
-        countdownTask = new BukkitRunnable() {
-            @Override
-            public void run() {
-                if (countdownRemaining <= 0) {
-                    // time's up — if nobody answered, reveal the answer
-                    if (answeredPlayers.isEmpty()) {
-                        showNoAnswer();
-                    }
-                    endEvent();
-                    cancel();
-                    return;
+        countdownTask = ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskTimer(() -> {
+            if (countdownRemaining <= 0) {
+                // time's up — if nobody answered, reveal the answer
+                if (answeredPlayers.isEmpty()) {
+                    showNoAnswer();
                 }
-                playTickSounds();
-                sendActionbarAll(replacePlaceholders(cfg.getString("actionbar", "&fTime Remaining : &a{countdown}"),
-                        "{countdown}", String.valueOf(countdownRemaining)));
-                countdownRemaining--;
+                endEvent();
+                if (countdownTask != null)
+                    countdownTask.cancel();
+                return;
             }
-        };
-        countdownTask.runTaskTimer(plugin, 0L, 20L);
+            playTickSounds();
+            sendActionbarAll(replacePlaceholders(cfg.getString("actionbar", "&fTime Remaining : &a{countdown}"),
+                    "{countdown}", String.valueOf(countdownRemaining)));
+            countdownRemaining--;
+        }, 0L, 20L);
+
     }
 
     private void endEvent() {

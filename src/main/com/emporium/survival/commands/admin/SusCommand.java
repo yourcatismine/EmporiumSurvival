@@ -15,7 +15,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
@@ -32,29 +32,37 @@ public class SusCommand implements CommandExecutor, Listener {
 
     // Data Storage
     private final Map<UUID, SuspectData> susDataMap = new HashMap<>();
-    
+
     // Pagination Storage
     private final Map<UUID, Integer> playerPageMap = new HashMap<>();
 
     public SusCommand(JavaPlugin plugin) {
         this.plugin = plugin;
-        
+
         // 1. Initialize Log Hook
         injectLog4jHook();
-        
+
         // 2. Start Auto-Clear (120s)
         startAutoClearTask();
     }
 
     private void startAutoClearTask() {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
+        if (plugin instanceof com.emporium.survival.EmporiumSurvival) {
+            ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskTimer(() -> {
                 if (!susDataMap.isEmpty()) {
                     susDataMap.clear();
                 }
-            }
-        }.runTaskTimer(plugin, 2400L, 2400L); 
+            }, 2400L, 2400L);
+        } else {
+            new org.bukkit.scheduler.BukkitRunnable() {
+                @Override
+                public void run() {
+                    if (!susDataMap.isEmpty()) {
+                        susDataMap.clear();
+                    }
+                }
+            }.runTaskTimer(plugin, 2400L, 2400L);
+        }
     }
 
     // --- 1. LOG HOOK (Reflection) ---
@@ -64,30 +72,29 @@ public class SusCommand implements CommandExecutor, Listener {
             Class<?> loggerClass = Class.forName("org.apache.logging.log4j.core.Logger");
             Class<?> filterInterface = Class.forName("org.apache.logging.log4j.core.Filter");
             Class<?> resultEnum = Class.forName("org.apache.logging.log4j.core.Filter$Result");
-            
+
             Object rootLogger = logManagerClass.getMethod("getRootLogger").invoke(null);
 
             Object dynamicFilter = Proxy.newProxyInstance(
-                getClass().getClassLoader(),
-                new Class<?>[]{filterInterface},
-                new InvocationHandler() {
-                    @Override
-                    public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-                        if (method.getName().equals("filter") && args.length > 0) {
-                            Object logEvent = args[0];
-                            if (logEvent != null) {
-                                Method getMessageMethod = logEvent.getClass().getMethod("getMessage");
-                                Object messageObject = getMessageMethod.invoke(logEvent);
-                                Method getFormattedMsg = messageObject.getClass().getMethod("getFormattedMessage");
-                                String rawMessage = (String) getFormattedMsg.invoke(messageObject);
-                                
-                                handleLogMessage(rawMessage);
+                    getClass().getClassLoader(),
+                    new Class<?>[] { filterInterface },
+                    new InvocationHandler() {
+                        @Override
+                        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
+                            if (method.getName().equals("filter") && args.length > 0) {
+                                Object logEvent = args[0];
+                                if (logEvent != null) {
+                                    Method getMessageMethod = logEvent.getClass().getMethod("getMessage");
+                                    Object messageObject = getMessageMethod.invoke(logEvent);
+                                    Method getFormattedMsg = messageObject.getClass().getMethod("getFormattedMessage");
+                                    String rawMessage = (String) getFormattedMsg.invoke(messageObject);
+
+                                    handleLogMessage(rawMessage);
+                                }
                             }
+                            return Enum.valueOf((Class<Enum>) resultEnum, "NEUTRAL");
                         }
-                        return Enum.valueOf((Class<Enum>) resultEnum, "NEUTRAL");
-                    }
-                }
-            );
+                    });
 
             Method addFilterMethod = loggerClass.getMethod("addFilter", filterInterface);
             addFilterMethod.invoke(rootLogger, dynamicFilter);
@@ -103,10 +110,17 @@ public class SusCommand implements CommandExecutor, Listener {
         Bukkit.getLogger().addHandler(new java.util.logging.Handler() {
             @Override
             public void publish(java.util.logging.LogRecord record) {
-                if (record.getMessage() != null) handleLogMessage(record.getMessage());
+                if (record.getMessage() != null)
+                    handleLogMessage(record.getMessage());
             }
-            @Override public void flush() {}
-            @Override public void close() throws SecurityException {}
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() throws SecurityException {
+            }
         });
     }
 
@@ -116,9 +130,9 @@ public class SusCommand implements CommandExecutor, Listener {
 
         // Matrix
         if (clean.contains("Matrix") || clean.contains("[Matrix]")) {
-            if (clean.contains("using") || clean.contains("tried") || clean.contains("failed") || 
-                clean.contains("combat") || clean.contains("abnormally") || clean.contains("tring") || 
-                clean.contains("kicked") || clean.contains("speed")) {
+            if (clean.contains("using") || clean.contains("tried") || clean.contains("failed") ||
+                    clean.contains("combat") || clean.contains("abnormally") || clean.contains("tring") ||
+                    clean.contains("kicked") || clean.contains("speed")) {
                 parseLog(clean, "Matrix");
             }
         }
@@ -140,39 +154,45 @@ public class SusCommand implements CommandExecutor, Listener {
     private void addViolation(Player p, String ac, String msg) {
         susDataMap.putIfAbsent(p.getUniqueId(), new SuspectData(p.getName()));
         SuspectData data = susDataMap.get(p.getUniqueId());
-        
+
         data.totalFlags++;
         data.lastFlagTime = System.currentTimeMillis();
-        
-        String check = "Check"; 
+
+        String check = "Check";
         if (ac.equals("Vulcan") && msg.contains("failed")) {
-             int idx = msg.indexOf("failed");
-             if (idx != -1 && idx + 7 < msg.length()) {
-                 String sub = msg.substring(idx + 7);
-                 check = sub.split(" ")[0];
-             }
-        } 
-        else if (ac.equals("Matrix")) {
-             Pattern pattern = Pattern.compile("\\(([^)]+)\\)");
-             Matcher matcher = pattern.matcher(msg);
-             if (matcher.find()) {
-                 check = matcher.group(1); 
-             } else {
-                 if (msg.contains("combat")) check = "KillAura";
-                 else if (msg.contains("speed")) check = "Speed";
-                 else if (msg.contains("abnormally")) check = "Move";
-                 else if (msg.contains("tring")) check = "Delay";
-                 else if (msg.contains("bridge")) check = "Scaffold";
-                 else if (msg.contains("reach")) check = "Reach";
-                 else check = "Matrix";
-             }
+            int idx = msg.indexOf("failed");
+            if (idx != -1 && idx + 7 < msg.length()) {
+                String sub = msg.substring(idx + 7);
+                check = sub.split(" ")[0];
+            }
+        } else if (ac.equals("Matrix")) {
+            Pattern pattern = Pattern.compile("\\(([^)]+)\\)");
+            Matcher matcher = pattern.matcher(msg);
+            if (matcher.find()) {
+                check = matcher.group(1);
+            } else {
+                if (msg.contains("combat"))
+                    check = "KillAura";
+                else if (msg.contains("speed"))
+                    check = "Speed";
+                else if (msg.contains("abnormally"))
+                    check = "Move";
+                else if (msg.contains("tring"))
+                    check = "Delay";
+                else if (msg.contains("bridge"))
+                    check = "Scaffold";
+                else if (msg.contains("reach"))
+                    check = "Reach";
+                else
+                    check = "Matrix";
+            }
         }
-        
+
         data.latestCheck = check;
     }
 
     // --- 3. GUI SYSTEM (PAGINATION) ---
-    
+
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!sender.hasPermission("emporium.admin.sus")) {
@@ -203,9 +223,11 @@ public class SusCommand implements CommandExecutor, Listener {
         int itemsPerPage = 45;
         int totalItems = onlineSuspects.size();
         int totalPages = (int) Math.ceil((double) totalItems / itemsPerPage);
-        
-        if (page < 0) page = 0;
-        if (totalPages > 0 && page >= totalPages) page = totalPages - 1;
+
+        if (page < 0)
+            page = 0;
+        if (totalPages > 0 && page >= totalPages)
+            page = totalPages - 1;
 
         int startIndex = page * itemsPerPage;
         int endIndex = Math.min(startIndex + itemsPerPage, totalItems);
@@ -218,16 +240,19 @@ public class SusCommand implements CommandExecutor, Listener {
             }
         }
 
-        gui.setItem(49, createButton(Material.NETHER_STAR, ChatColor.AQUA + toSmallCaps("refresh"), ChatColor.GRAY + "Click to reload"));
+        gui.setItem(49, createButton(Material.NETHER_STAR, ChatColor.AQUA + toSmallCaps("refresh"),
+                ChatColor.GRAY + "Click to reload"));
 
         // Previous Button - Only show if we are on Page 1 (Index 1) or higher
         if (page > 0) {
-            gui.setItem(45, createButton(Material.ARROW, ChatColor.GREEN + "ᴘʀᴇᴠɪᴏᴜѕ", ChatColor.WHITE + "Click to previous"));
+            gui.setItem(45,
+                    createButton(Material.ARROW, ChatColor.GREEN + "ᴘʀᴇᴠɪᴏᴜѕ", ChatColor.WHITE + "Click to previous"));
         }
 
         // Next Button - Only show if we are NOT on the last page
         if (page < totalPages - 1) {
-            gui.setItem(53, createButton(Material.ARROW, ChatColor.GREEN + "ɴᴇхᴛ ᴘᴀɢᴇ", ChatColor.WHITE + "Click to next"));
+            gui.setItem(53,
+                    createButton(Material.ARROW, ChatColor.GREEN + "ɴᴇхᴛ ᴘᴀɢᴇ", ChatColor.WHITE + "Click to next"));
         }
 
         viewer.openInventory(gui);
@@ -240,9 +265,9 @@ public class SusCommand implements CommandExecutor, Listener {
         if (meta != null) {
             meta.setOwningPlayer(p);
             meta.setDisplayName(ChatColor.RED + p.getName());
-            
+
             long secondsAgo = (System.currentTimeMillis() - data.lastFlagTime) / 1000;
-            
+
             List<String> lore = new ArrayList<>();
             lore.add(ChatColor.GRAY + "Flag: " + ChatColor.LIGHT_PURPLE + data.latestCheck);
             lore.add(ChatColor.GRAY + "Total Flags: " + ChatColor.WHITE + data.totalFlags);
@@ -250,7 +275,7 @@ public class SusCommand implements CommandExecutor, Listener {
             lore.add(ChatColor.GRAY + "Last: " + secondsAgo + "s ago");
             lore.add("");
             lore.add(ChatColor.YELLOW + "Click to Teleport");
-            
+
             meta.setLore(lore);
             head.setItemMeta(meta);
         }
@@ -270,9 +295,11 @@ public class SusCommand implements CommandExecutor, Listener {
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
-        if (!event.getView().getTitle().equals(GUI_TITLE)) return;
+        if (!event.getView().getTitle().equals(GUI_TITLE))
+            return;
         event.setCancelled(true);
-        if (event.getCurrentItem() == null || event.getCurrentItem().getType() == Material.AIR) return;
+        if (event.getCurrentItem() == null || event.getCurrentItem().getType() == Material.AIR)
+            return;
 
         Player admin = (Player) event.getWhoClicked();
         ItemStack item = event.getCurrentItem();
@@ -281,20 +308,18 @@ public class SusCommand implements CommandExecutor, Listener {
         if (item.getType() == Material.NETHER_STAR) {
             openSusGUI(admin, currentPage);
             // No message sent on refresh
-        }
-        else if (item.getType() == Material.ARROW && item.getItemMeta().getDisplayName().contains("ᴘʀᴇᴠɪᴏᴜѕ")) {
+        } else if (item.getType() == Material.ARROW && item.getItemMeta().getDisplayName().contains("ᴘʀᴇᴠɪᴏᴜѕ")) {
             openSusGUI(admin, currentPage - 1);
-        }
-        else if (item.getType() == Material.ARROW && item.getItemMeta().getDisplayName().contains("ɴᴇхᴛ ᴘᴀɢᴇ")) {
+        } else if (item.getType() == Material.ARROW && item.getItemMeta().getDisplayName().contains("ɴᴇхᴛ ᴘᴀɢᴇ")) {
             openSusGUI(admin, currentPage + 1);
-        }
-        else if (item.getType() == Material.PLAYER_HEAD) {
+        } else if (item.getType() == Material.PLAYER_HEAD) {
             SkullMeta meta = (SkullMeta) item.getItemMeta();
             if (meta != null && meta.getOwningPlayer() != null) {
                 Player target = meta.getOwningPlayer().getPlayer();
                 if (target != null && target.isOnline()) {
                     admin.teleport(target);
-                    admin.sendMessage(PREFIX + ChatColor.YELLOW + toSmallCaps("teleported to") + " " + target.getName());
+                    admin.sendMessage(
+                            PREFIX + ChatColor.YELLOW + toSmallCaps("teleported to") + " " + target.getName());
                 }
             }
         }
@@ -306,12 +331,15 @@ public class SusCommand implements CommandExecutor, Listener {
         int totalFlags = 0;
         String latestCheck = "None";
         long lastFlagTime = System.currentTimeMillis();
-        public SuspectData(String name) { this.name = name; }
+
+        public SuspectData(String name) {
+            this.name = name;
+        }
     }
 
     private String toSmallCaps(String input) {
         String normal = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        String small  = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ";
+        String small = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ";
         StringBuilder builder = new StringBuilder();
         for (char c : input.toCharArray()) {
             int index = normal.indexOf(c);

@@ -121,7 +121,7 @@ public class HideNameCommand implements CommandExecutor, Listener {
             evt.setJoinMessage(null); // Hide join message to be safe
 
             // Wait 5 ticks for login to finish, then apply the visual hack
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+            plugin.getSchedulerAdapter().runTaskLater(() -> {
                 String obf = ChatColor.MAGIC + "xyza";
                 p.setDisplayName(obf);
                 p.setPlayerListName(obf);
@@ -132,7 +132,7 @@ public class HideNameCommand implements CommandExecutor, Listener {
         // 2. IF OTHERS ARE HIDDEN (Apply existing hides to the new joiner)
         // We wait a bit longer (10 ticks) to ensure the client is ready for packet
         // updates
-        plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+        plugin.getSchedulerAdapter().runTaskLater(() -> {
             String obf = ChatColor.MAGIC + "xyza";
 
             for (UUID hiddenId : hiddenPlayers.keySet()) {
@@ -171,7 +171,7 @@ public class HideNameCommand implements CommandExecutor, Listener {
             // 3. SAFETY: Revert profile to REAL name after a short delay
             // Give the server a tick or two to flush the packets so clients receive
             // the fake name before we restore the real profile.
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> setGameProfileName(target, realName), 2L);
+            plugin.getSchedulerAdapter().runTaskLater(() -> setGameProfileName(target, realName), 2L);
         }
     }
 
@@ -192,7 +192,7 @@ public class HideNameCommand implements CommandExecutor, Listener {
             observer.showPlayer(plugin, target);
 
             // 3. SAFETY: Revert profile to REAL name after a short delay
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> setGameProfileName(target, realName), 2L);
+            plugin.getSchedulerAdapter().runTaskLater(() -> setGameProfileName(target, realName), 2L);
         }
     }
 

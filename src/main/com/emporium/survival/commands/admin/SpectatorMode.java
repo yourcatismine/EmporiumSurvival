@@ -12,7 +12,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 
 import java.util.HashSet;
 import java.util.Set;
@@ -32,7 +32,7 @@ public class SpectatorMode implements CommandExecutor, Listener {
     // --- FONT HELPER ---
     private String toSmallCaps(String input) {
         String normal = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        String small  = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ";
+        String small = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘꞯʀꜱᴛᴜᴠᴡxʏᴢ";
         StringBuilder builder = new StringBuilder();
         for (char c : input.toCharArray()) {
             int index = normal.indexOf(c);
@@ -43,7 +43,8 @@ public class SpectatorMode implements CommandExecutor, Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-        if (!(sender instanceof Player)) return true;
+        if (!(sender instanceof Player))
+            return true;
         Player player = (Player) sender;
 
         if (!player.hasPermission("emporium.admin.gsmp")) {
@@ -97,41 +98,56 @@ public class SpectatorMode implements CommandExecutor, Listener {
     public void onJoin(PlayerJoinEvent event) {
         Player joinedPlayer = event.getPlayer();
 
-        // 1. If the JOINING player is a staff member who was in spectator, ensure they stay hidden
+        // 1. If the JOINING player is a staff member who was in spectator, ensure they
+        // stay hidden
         if (spectators.contains(joinedPlayer.getUniqueId())) {
-             // Re-hide them from everyone just in case
-             for (Player online : Bukkit.getOnlinePlayers()) {
-                 if (!online.hasPermission("emporium.admin.gsmp")) {
-                     online.hidePlayer(plugin, joinedPlayer);
-                 }
-             }
-             return; 
+            // Re-hide them from everyone just in case
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                if (!online.hasPermission("emporium.admin.gsmp")) {
+                    online.hidePlayer(plugin, joinedPlayer);
+                }
+            }
+            return;
         }
 
         // 2. THE BUG FIX:
         // We run this task 10 ticks (0.5 seconds) LATER.
         // This ensures the player is fully connected and their Tab List is built
         // BEFORE we try to remove the spectators from it.
-        new BukkitRunnable() {
-            @Override
-            public void run() {
+        if (plugin instanceof com.emporium.survival.EmporiumSurvival) {
+            ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskLater(() -> {
                 // Iterate through all active silent spectators
                 for (UUID uuid : spectators) {
                     Player hiddenStaff = Bukkit.getPlayer(uuid);
-                    
                     // If staff is online and the new player shouldn't see them...
                     if (hiddenStaff != null && !joinedPlayer.hasPermission("emporium.admin.gsmp")) {
                         joinedPlayer.hidePlayer(plugin, hiddenStaff);
                     }
                 }
-            }
-        }.runTaskLater(plugin, 10L); // 10 Ticks delay
+            }, 10L);
+        } else {
+            new org.bukkit.scheduler.BukkitRunnable() {
+                @Override
+                public void run() {
+                    // Iterate through all active silent spectators
+                    for (UUID uuid : spectators) {
+                        Player hiddenStaff = Bukkit.getPlayer(uuid);
+
+                        // If staff is online and the new player shouldn't see them...
+                        if (hiddenStaff != null && !joinedPlayer.hasPermission("emporium.admin.gsmp")) {
+                            joinedPlayer.hidePlayer(plugin, hiddenStaff);
+                        }
+                    }
+                }
+            }.runTaskLater(plugin, 10L); // 10 Ticks delay
+        }
     }
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        // Optional: Remove them from the list if they quit, or keep them for when they rejoin.
-        // Usually, it's safer to remove them to prevent memory leaks, 
+        // Optional: Remove them from the list if they quit, or keep them for when they
+        // rejoin.
+        // Usually, it's safer to remove them to prevent memory leaks,
         // but if you want them to STAY silent on rejoin, remove this line.
         spectators.remove(event.getPlayer().getUniqueId());
     }

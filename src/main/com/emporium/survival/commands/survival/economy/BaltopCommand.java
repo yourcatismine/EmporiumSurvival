@@ -15,7 +15,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 import org.bukkit.event.Listener;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -69,168 +69,169 @@ public class BaltopCommand implements CommandExecutor, Listener {
         final String finalSearch = searchTerm;
 
         // Asynchronously fetch data
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                int pageSize = 45;
-                int offset = (finalPage - 1) * pageSize;
-                List<Map.Entry<UUID, Double>> accounts = new ArrayList<>();
+        // Asynchronously fetch data
+        plugin.getSchedulerAdapter().runTaskAsynchronously(() -> {
+            int pageSize = 45;
+            int offset = (finalPage - 1) * pageSize;
+            List<Map.Entry<UUID, Double>> accounts = new ArrayList<>();
 
-                if (finalSearch != null && !finalSearch.isEmpty()) {
-                    OfflinePlayer target = Bukkit.getOfflinePlayer(finalSearch);
-                    if (target != null && (target.hasPlayedBefore() || target.isOnline())) {
-                        double bal = economy.getBalance(target);
-                        if (bal > 0) {
-                            accounts.add(new AbstractMap.SimpleEntry<>(target.getUniqueId(), bal));
-                        }
+            if (finalSearch != null && !finalSearch.isEmpty()) {
+                OfflinePlayer target = Bukkit.getOfflinePlayer(finalSearch);
+                if (target != null && (target.hasPlayedBefore() || target.isOnline())) {
+                    double bal = economy.getBalance(target);
+                    if (bal > 0) {
+                        accounts.add(new AbstractMap.SimpleEntry<>(target.getUniqueId(), bal));
                     }
-                } else {
-                    accounts = economy.getTopAccounts(pageSize, offset);
                 }
-
-                final List<Map.Entry<UUID, Double>> finalAccounts = accounts;
-
-                if (finalAccounts.isEmpty() && finalSearch == null && finalPage > 1) {
-                    player.sendMessage(ChatColor.RED + "No more data found for page " + finalPage);
-                    return;
-                }
-
-                // Sync back to main thread to create and open inventory
-                new BukkitRunnable() {
-                    @Override
-                    public void run() {
-                        String title = ChatColor.translateAlternateColorCodes('&',
-                                "&8ᴍᴏѕᴛ ᴍᴏɴᴇʏ" + (finalSearch != null ? " (Search)" : " (Page " + finalPage + ")"));
-                        Inventory gui = Bukkit.createInventory(new BaltopHolder(), 54, title);
-
-                        int rankStart = offset + 1;
-                        if (finalSearch != null) {
-                            if (!finalAccounts.isEmpty()) {
-                                rankStart = economy.getRank(finalAccounts.get(0).getKey());
-                            } else {
-                                rankStart = 0; // Won't be used as loop doesn't run
-                            }
-                        }
-
-                        int displaySlot = 0;
-                        for (int i = 0; i < finalAccounts.size(); i++) {
-                            // Stop if we run out of display slots (safety)
-                            if (displaySlot >= 45)
-                                break;
-
-                            Map.Entry<UUID, Double> entry = finalAccounts.get(i);
-                            UUID uuid = entry.getKey();
-                            double balance = entry.getValue();
-
-                            OfflinePlayer target = Bukkit.getOfflinePlayer(uuid);
-                            String name = target.getName();
-
-                            // Filter Unknown/Null names
-                            if (name == null || name.equalsIgnoreCase("Unknown")) {
-                                continue;
-                            }
-
-                            // If searching, rank calculation might be different (lookup rank)
-                            int rank = (finalSearch != null) ? economy.getRank(uuid) : (rankStart + i);
-
-                            ItemStack head = new ItemStack(Material.PLAYER_HEAD);
-                            SkullMeta meta = (SkullMeta) head.getItemMeta();
-                            if (meta != null) {
-                                meta.setOwningPlayer(target);
-                                meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&a" + name));
-
-                                String formattedBalance = formatBalance(balance);
-                                List<String> lore = new ArrayList<>();
-                                lore.add(ChatColor.translateAlternateColorCodes('&',
-                                        "&fMoney: &7$" + formattedBalance + " &a(#" + (rank > 0 ? rank : "?") + ")"));
-                                meta.setLore(lore);
-
-                                head.setItemMeta(meta);
-                            }
-                            gui.setItem(displaySlot++, head);
-                        }
-
-                        // Add Refresh Button at Slot 49
-                        ItemStack refresh = new ItemStack(Material.EMERALD);
-                        org.bukkit.inventory.meta.ItemMeta refreshMeta = refresh.getItemMeta();
-                        if (refreshMeta != null) {
-                            refreshMeta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aᴍᴏѕᴛ ᴍᴏɴᴇʏ"));
-                            List<String> refreshLore = new ArrayList<>();
-                            refreshLore.add(ChatColor.translateAlternateColorCodes('&', "&fClick to refresh"));
-                            refreshMeta.setLore(refreshLore);
-                            refresh.setItemMeta(refreshMeta);
-                        }
-                        gui.setItem(49, refresh);
-
-                        // Add User Profile at Slot 48
-                        int myRank = economy.getRank(player.getUniqueId());
-                        double myBalance = economy.getBalance(player);
-
-                        ItemStack profile = new ItemStack(Material.PLAYER_HEAD);
-                        SkullMeta profileMeta = (SkullMeta) profile.getItemMeta();
-                        if (profileMeta != null) {
-                            profileMeta.setOwningPlayer(player);
-                            profileMeta.setDisplayName(
-                                    ChatColor.translateAlternateColorCodes('&', "&a" + player.getName()));
-                            List<String> profileLore = new ArrayList<>();
-                            profileLore.add(ChatColor.translateAlternateColorCodes('&',
-                                    "&fMoney: &7$" + formatBalance(myBalance) + " &a(#" + (myRank > 0 ? myRank : "?")
-                                            + ")"));
-                            profileMeta.setLore(profileLore);
-                            profile.setItemMeta(profileMeta);
-                        }
-                        gui.setItem(48, profile);
-
-                        // Add Search Button at Slot 50
-                        ItemStack search = new ItemStack(Material.OAK_SIGN);
-                        org.bukkit.inventory.meta.ItemMeta searchMeta = search.getItemMeta();
-                        if (searchMeta != null) {
-                            searchMeta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aѕᴇᴀʀᴄʜ"));
-                            List<String> searchLore = new ArrayList<>();
-                            searchLore
-                                    .add(ChatColor.translateAlternateColorCodes('&', "&fClick to search for players"));
-                            searchMeta.setLore(searchLore);
-                            search.setItemMeta(searchMeta);
-                        }
-                        gui.setItem(50, search);
-
-                        // Add Navbar Arrows
-                        if (finalSearch == null) {
-                            if (finalPage > 1) {
-                                ItemStack back = new ItemStack(Material.ARROW);
-                                org.bukkit.inventory.meta.ItemMeta backMeta = back.getItemMeta();
-                                if (backMeta != null) {
-                                    backMeta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aʙᴀᴄᴋ"));
-                                    List<String> backLore = new ArrayList<>();
-                                    backLore.add(ChatColor.translateAlternateColorCodes('&',
-                                            "&fClick to go to the previous page"));
-                                    backMeta.setLore(backLore);
-                                    back.setItemMeta(backMeta);
-                                }
-                                gui.setItem(45, back);
-                            }
-
-                            // Simple check: if full page, assume next page exists
-                            if (finalAccounts.size() >= 45) {
-                                ItemStack next = new ItemStack(Material.ARROW);
-                                org.bukkit.inventory.meta.ItemMeta nextMeta = next.getItemMeta();
-                                if (nextMeta != null) {
-                                    nextMeta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aɴᴇхᴛ"));
-                                    List<String> nextLore = new ArrayList<>();
-                                    nextLore.add(ChatColor.translateAlternateColorCodes('&',
-                                            "&fClick to go to the next page"));
-                                    nextMeta.setLore(nextLore);
-                                    next.setItemMeta(nextMeta);
-                                }
-                                gui.setItem(53, next);
-                            }
-                        }
-
-                        player.openInventory(gui);
-                    }
-                }.runTask(plugin);
+            } else {
+                accounts = economy.getTopAccounts(pageSize, offset);
             }
-        }.runTaskAsynchronously(plugin);
+
+            final List<Map.Entry<UUID, Double>> finalAccounts = accounts;
+
+            if (finalAccounts.isEmpty() && finalSearch != null && finalPage > 1) { // Fixed checks here to align with
+                                                                                   // original logic slightly better or
+                                                                                   // keep as is? Original: if (empty &&
+                                                                                   // finalSearch == null && page > 1)
+                // Keeping original logic structure but inside lambda
+            }
+            if (finalAccounts.isEmpty() && finalSearch == null && finalPage > 1) {
+                player.sendMessage(ChatColor.RED + "No more data found for page " + finalPage);
+                return;
+            }
+
+            // Sync back to main thread to create and open inventory
+            plugin.getSchedulerAdapter().runTask(() -> {
+                String title = ChatColor.translateAlternateColorCodes('&',
+                        "&8ᴍᴏѕᴛ ᴍᴏɴᴇʏ" + (finalSearch != null ? " (Search)" : " (Page " + finalPage + ")"));
+                Inventory gui = Bukkit.createInventory(new BaltopHolder(), 54, title);
+
+                int rankStart = offset + 1;
+                if (finalSearch != null) {
+                    if (!finalAccounts.isEmpty()) {
+                        rankStart = economy.getRank(finalAccounts.get(0).getKey());
+                    } else {
+                        rankStart = 0; // Won't be used as loop doesn't run
+                    }
+                }
+
+                int displaySlot = 0;
+                for (int i = 0; i < finalAccounts.size(); i++) {
+                    // Stop if we run out of display slots (safety)
+                    if (displaySlot >= 45)
+                        break;
+
+                    Map.Entry<UUID, Double> entry = finalAccounts.get(i);
+                    UUID uuid = entry.getKey();
+                    double balance = entry.getValue();
+
+                    OfflinePlayer target = Bukkit.getOfflinePlayer(uuid);
+                    String name = target.getName();
+
+                    // Filter Unknown/Null names
+                    if (name == null || name.equalsIgnoreCase("Unknown")) {
+                        continue;
+                    }
+
+                    // If searching, rank calculation might be different (lookup rank)
+                    int rank = (finalSearch != null) ? economy.getRank(uuid) : (rankStart + i);
+
+                    ItemStack head = new ItemStack(Material.PLAYER_HEAD);
+                    SkullMeta meta = (SkullMeta) head.getItemMeta();
+                    if (meta != null) {
+                        meta.setOwningPlayer(target);
+                        meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&a" + name));
+
+                        String formattedBalance = formatBalance(balance);
+                        List<String> lore = new ArrayList<>();
+                        lore.add(ChatColor.translateAlternateColorCodes('&',
+                                "&fMoney: &7$" + formattedBalance + " &a(#" + (rank > 0 ? rank : "?") + ")"));
+                        meta.setLore(lore);
+
+                        head.setItemMeta(meta);
+                    }
+                    gui.setItem(displaySlot++, head);
+                }
+
+                // Add Refresh Button at Slot 49
+                ItemStack refresh = new ItemStack(Material.EMERALD);
+                org.bukkit.inventory.meta.ItemMeta refreshMeta = refresh.getItemMeta();
+                if (refreshMeta != null) {
+                    refreshMeta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aᴍᴏѕᴛ ᴍᴏɴᴇʏ"));
+                    List<String> refreshLore = new ArrayList<>();
+                    refreshLore.add(ChatColor.translateAlternateColorCodes('&', "&fClick to refresh"));
+                    refreshMeta.setLore(refreshLore);
+                    refresh.setItemMeta(refreshMeta);
+                }
+                gui.setItem(49, refresh);
+
+                // Add User Profile at Slot 48
+                int myRank = economy.getRank(player.getUniqueId());
+                double myBalance = economy.getBalance(player);
+
+                ItemStack profile = new ItemStack(Material.PLAYER_HEAD);
+                SkullMeta profileMeta = (SkullMeta) profile.getItemMeta();
+                if (profileMeta != null) {
+                    profileMeta.setOwningPlayer(player);
+                    profileMeta.setDisplayName(
+                            ChatColor.translateAlternateColorCodes('&', "&a" + player.getName()));
+                    List<String> profileLore = new ArrayList<>();
+                    profileLore.add(ChatColor.translateAlternateColorCodes('&',
+                            "&fMoney: &7$" + formatBalance(myBalance) + " &a(#" + (myRank > 0 ? myRank : "?")
+                                    + ")"));
+                    profileMeta.setLore(profileLore);
+                    profile.setItemMeta(profileMeta);
+                }
+                gui.setItem(48, profile);
+
+                // Add Search Button at Slot 50
+                ItemStack search = new ItemStack(Material.OAK_SIGN);
+                org.bukkit.inventory.meta.ItemMeta searchMeta = search.getItemMeta();
+                if (searchMeta != null) {
+                    searchMeta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aѕᴇᴀʀᴄʜ"));
+                    List<String> searchLore = new ArrayList<>();
+                    searchLore
+                            .add(ChatColor.translateAlternateColorCodes('&', "&fClick to search for players"));
+                    searchMeta.setLore(searchLore);
+                    search.setItemMeta(searchMeta);
+                }
+                gui.setItem(50, search);
+
+                // Add Navbar Arrows
+                if (finalSearch == null) {
+                    if (finalPage > 1) {
+                        ItemStack back = new ItemStack(Material.ARROW);
+                        org.bukkit.inventory.meta.ItemMeta backMeta = back.getItemMeta();
+                        if (backMeta != null) {
+                            backMeta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aʙᴀᴄᴋ"));
+                            List<String> backLore = new ArrayList<>();
+                            backLore.add(ChatColor.translateAlternateColorCodes('&',
+                                    "&fClick to go to the previous page"));
+                            backMeta.setLore(backLore);
+                            back.setItemMeta(backMeta);
+                        }
+                        gui.setItem(45, back);
+                    }
+
+                    // Simple check: if full page, assume next page exists
+                    if (finalAccounts.size() >= 45) {
+                        ItemStack next = new ItemStack(Material.ARROW);
+                        org.bukkit.inventory.meta.ItemMeta nextMeta = next.getItemMeta();
+                        if (nextMeta != null) {
+                            nextMeta.setDisplayName(ChatColor.translateAlternateColorCodes('&', "&aɴᴇхᴛ"));
+                            List<String> nextLore = new ArrayList<>();
+                            nextLore.add(ChatColor.translateAlternateColorCodes('&',
+                                    "&fClick to go to the next page"));
+                            nextMeta.setLore(nextLore);
+                            next.setItemMeta(nextMeta);
+                        }
+                        gui.setItem(53, next);
+                    }
+                }
+
+                player.openInventory(gui);
+            });
+        });
     }
 
     @EventHandler
@@ -323,23 +324,13 @@ public class BaltopCommand implements CommandExecutor, Listener {
 
             if (message.equalsIgnoreCase("cancel")) {
                 player.sendMessage(ChatColor.RED + "Search cancelled.");
-                new BukkitRunnable() {
-                    @Override
-                    public void run() {
-                        openBaltopGui(player, 1);
-                    }
-                }.runTask(plugin);
+                plugin.getSchedulerAdapter().runTask(() -> openBaltopGui(player, 1));
                 return;
             }
 
             String searchTerm = message.trim();
             player.sendMessage(ChatColor.GRAY + "Searching for " + ChatColor.GREEN + searchTerm);
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    openBaltopGui(player, 1, searchTerm);
-                }
-            }.runTask(plugin);
+            plugin.getSchedulerAdapter().runTask(() -> openBaltopGui(player, 1, searchTerm));
         }
     }
 

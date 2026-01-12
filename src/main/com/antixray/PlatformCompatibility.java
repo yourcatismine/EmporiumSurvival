@@ -139,6 +139,31 @@ public class PlatformCompatibility {
     }
 
     /**
+     * Run a task later at a specific location (region-aware for Folia)
+     */
+    public static void runTaskLater(Plugin plugin, Location location, Runnable task, long delay) {
+        if (isFolia() && hasRegionScheduler()) {
+            try {
+                // Use Folia's RegionScheduler with delay
+                Object regionScheduler = Bukkit.class.getMethod("getRegionScheduler").invoke(null);
+                Method runDelayedMethod = regionScheduler.getClass().getMethod("runDelayed", Plugin.class,
+                        Location.class, Consumer.class, long.class);
+                runDelayedMethod.invoke(regionScheduler, plugin, location,
+                        (Consumer<Object>) scheduledTask -> task.run(),
+                        delay);
+            } catch (Exception e) {
+                plugin.getLogger().warning(
+                        "Failed to use Folia RegionScheduler for delayed task, falling back to Bukkit scheduler: "
+                                + e.getMessage());
+                ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskLater(task, delay);
+            }
+        } else {
+            // For Paper/Spigot, just run the task normally
+            ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskLater(task, delay);
+        }
+    }
+
+    /**
      * Check if current thread owns the region for the given location
      * For Folia: Uses Bukkit.isOwnedByCurrentRegion()
      * For Paper/Spigot: Always returns true (single-threaded)

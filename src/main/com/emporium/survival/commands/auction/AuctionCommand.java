@@ -78,150 +78,300 @@ public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
         try {
             org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
             if (pl != null) {
-                Bukkit.getScheduler().runTaskTimer(pl, () -> {
-                    try {
-                        for (java.util.Map.Entry<Inventory, List<Integer>> e : trackedInventoryIds.entrySet()) {
-                            Inventory inv = e.getKey();
-                            List<Integer> ids = e.getValue();
-                            if (inv == null || ids == null || inv.getViewers().isEmpty())
-                                continue;
+                if (pl instanceof com.emporium.survival.EmporiumSurvival) {
+                    ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter().runTaskTimer(() -> {
+                        try {
+                            for (java.util.Map.Entry<Inventory, List<Integer>> e : trackedInventoryIds.entrySet()) {
+                                Inventory inv = e.getKey();
+                                List<Integer> ids = e.getValue();
+                                if (inv == null || ids == null || inv.getViewers().isEmpty())
+                                    continue;
 
-                            for (int i = 0; i < ids.size(); i++) {
-                                try {
-                                    if (i >= inv.getSize())
-                                        break;
-
-                                    Integer id = ids.get(i);
-                                    if (id == null)
-                                        continue;
-
-                                    // Find the auction item by ID
-                                    AuctionItem ai = findAuctionById(id);
-                                    if (ai == null)
-                                        continue;
-
-                                    ItemStack disp = createDisplayItem(ai);
+                                for (int i = 0; i < ids.size(); i++) {
                                     try {
-                                        boolean isYourItemsInv = false;
-                                        for (org.bukkit.entity.HumanEntity he : inv.getViewers()) {
-                                            try {
-                                                if (!(he instanceof Player))
-                                                    continue;
-                                                String openTitle = null;
+                                        if (i >= inv.getSize())
+                                            break;
+
+                                        Integer id = ids.get(i);
+                                        if (id == null)
+                                            continue;
+
+                                        // Find the auction item by ID
+                                        AuctionItem ai = findAuctionById(id);
+                                        if (ai == null)
+                                            continue;
+
+                                        ItemStack disp = createDisplayItem(ai);
+                                        try {
+                                            boolean isYourItemsInv = false;
+                                            for (org.bukkit.entity.HumanEntity he : inv.getViewers()) {
                                                 try {
-                                                    openTitle = he.getOpenInventory().getTitle();
+                                                    if (!(he instanceof Player))
+                                                        continue;
+                                                    String openTitle = null;
+                                                    try {
+                                                        openTitle = he.getOpenInventory().getTitle();
+                                                    } catch (Exception ignored) {
+                                                    }
+                                                    if (openTitle != null && (openTitle.contains("ʏᴏᴜʀ ɪᴛᴇᴍѕ")
+                                                            || openTitle.contains("Your Items"))) {
+                                                        isYourItemsInv = true;
+                                                        break;
+                                                    }
                                                 } catch (Exception ignored) {
                                                 }
-                                                if (openTitle != null && (openTitle.contains("ʏᴏᴜʀ ɪᴛᴇᴍѕ")
-                                                        || openTitle.contains("Your Items"))) {
-                                                    isYourItemsInv = true;
-                                                    break;
-                                                }
-                                            } catch (Exception ignored) {
                                             }
+                                            if (isYourItemsInv) {
+                                                ItemMeta dm = disp.getItemMeta();
+                                                java.util.List<String> lore = (dm != null && dm.hasLore())
+                                                        ? new ArrayList<>(dm.getLore())
+                                                        : new ArrayList<>();
+                                                if (lore == null)
+                                                    lore = new ArrayList<>();
+                                                String hint = color("&7(click to cancel)");
+                                                if (lore.isEmpty() || !lore.get(lore.size() - 1).equals(hint)) {
+                                                    lore.add(hint);
+                                                    if (dm != null) {
+                                                        dm.setLore(lore);
+                                                        disp.setItemMeta(dm);
+                                                    }
+                                                }
+                                            }
+                                        } catch (Exception ignored) {
                                         }
-                                        if (isYourItemsInv) {
-                                            ItemMeta dm = disp.getItemMeta();
-                                            java.util.List<String> lore = (dm != null && dm.hasLore())
-                                                    ? new ArrayList<>(dm.getLore())
-                                                    : new ArrayList<>();
-                                            if (lore == null)
-                                                lore = new ArrayList<>();
-                                            String hint = color("&7(click to cancel)");
-                                            if (lore.isEmpty() || !lore.get(lore.size() - 1).equals(hint)) {
-                                                lore.add(hint);
-                                                if (dm != null) {
-                                                    dm.setLore(lore);
-                                                    disp.setItemMeta(dm);
-                                                }
-                                            }
+
+                                        ItemStack current = inv.getItem(i);
+                                        if (current != null && current.getType() != Material.AIR) {
+                                            inv.setItem(i, disp);
                                         }
                                     } catch (Exception ignored) {
                                     }
-
-                                    ItemStack current = inv.getItem(i);
-                                    if (current != null && current.getType() != Material.AIR) {
-                                        inv.setItem(i, disp);
-                                    }
-                                } catch (Exception ignored) {
                                 }
                             }
-                        }
-                        // Update live "ago" timers for transactions GUIs
-                        for (java.util.Map.Entry<Inventory, List<Long>> e2 : trackedTransactionTimes.entrySet()) {
-                            Inventory inv = e2.getKey();
-                            List<Long> times = e2.getValue();
-                            if (inv == null || times == null || inv.getViewers().isEmpty())
-                                continue;
-                            long now = System.currentTimeMillis();
-                            for (int i = 0; i < times.size(); i++) {
-                                try {
-                                    if (i >= inv.getSize())
-                                        break;
-                                    ItemStack it = inv.getItem(i);
-                                    if (it == null || it.getType() == Material.AIR)
-                                        continue;
-                                    ItemMeta im = it.getItemMeta();
-                                    if (im == null)
-                                        continue;
-                                    java.util.List<String> lore = (im.hasLore() ? new ArrayList<>(im.getLore())
-                                            : new ArrayList<>());
-                                    if (lore == null)
-                                        lore = new ArrayList<>();
-                                    long then = times.get(i);
-                                    long elapsed = Math.max(0L, now - then);
-                                    String timeStr = formatDuration(elapsed) + " ago";
-                                    if (!lore.isEmpty()) {
-                                        // replace last line with live time
-                                        if (lore.size() >= 1) {
-                                            lore.set(lore.size() - 1, color("&a" + timeStr));
+                            // Update live "ago" timers for transactions GUIs
+                            for (java.util.Map.Entry<Inventory, List<Long>> e2 : trackedTransactionTimes.entrySet()) {
+                                Inventory inv = e2.getKey();
+                                List<Long> times = e2.getValue();
+                                if (inv == null || times == null || inv.getViewers().isEmpty())
+                                    continue;
+                                long now = System.currentTimeMillis();
+                                for (int i = 0; i < times.size(); i++) {
+                                    try {
+                                        if (i >= inv.getSize())
+                                            break;
+                                        ItemStack it = inv.getItem(i);
+                                        if (it == null || it.getType() == Material.AIR)
+                                            continue;
+                                        ItemMeta im = it.getItemMeta();
+                                        if (im == null)
+                                            continue;
+                                        java.util.List<String> lore = (im.hasLore() ? new ArrayList<>(im.getLore())
+                                                : new ArrayList<>());
+                                        if (lore == null)
+                                            lore = new ArrayList<>();
+                                        long then = times.get(i);
+                                        long elapsed = Math.max(0L, now - then);
+                                        String timeStr = formatDuration(elapsed) + " ago";
+                                        if (!lore.isEmpty()) {
+                                            // replace last line with live time
+                                            if (lore.size() >= 1) {
+                                                lore.set(lore.size() - 1, color("&a" + timeStr));
+                                            } else {
+                                                lore.add(color("&a" + timeStr));
+                                            }
                                         } else {
                                             lore.add(color("&a" + timeStr));
                                         }
-                                    } else {
-                                        lore.add(color("&a" + timeStr));
+                                        im.setLore(lore);
+                                        it.setItemMeta(im);
+                                        inv.setItem(i, it);
+                                    } catch (Exception ignored) {
                                     }
-                                    im.setLore(lore);
-                                    it.setItemMeta(im);
-                                    inv.setItem(i, it);
-                                } catch (Exception ignored) {
                                 }
                             }
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }, 20L, 20L);
-                // Scheduled prune of expired transactions for all player files (hourly)
-                Bukkit.getScheduler().runTaskTimer(pl, () -> {
-                    try {
-                        long expiration = 0L;
-                        try {
-                            expiration = auctionManager.getExpirationMillis();
                         } catch (Exception ignored) {
                         }
-                        java.io.File dir = new java.io.File(pl.getDataFolder(), "economy/auction/transactions");
-                        if (dir.exists() && dir.isDirectory()) {
-                            java.io.File[] files = dir.listFiles((d, name) -> name.toLowerCase().endsWith(".db"));
-                            if (files != null) {
-                                for (java.io.File f : files) {
+                    }, 20L, 20L);
+                } else {
+                    Bukkit.getScheduler().runTaskTimer(pl, () -> {
+                        // Fallback logic
+                        try {
+                            for (java.util.Map.Entry<Inventory, List<Integer>> e : trackedInventoryIds.entrySet()) {
+                                Inventory inv = e.getKey();
+                                List<Integer> ids = e.getValue();
+                                if (inv == null || ids == null || inv.getViewers().isEmpty())
+                                    continue;
+
+                                for (int i = 0; i < ids.size(); i++) {
                                     try {
-                                        String name = f.getName();
-                                        if (!name.toLowerCase().endsWith(".db"))
+                                        if (i >= inv.getSize())
+                                            break;
+
+                                        Integer id = ids.get(i);
+                                        if (id == null)
                                             continue;
-                                        String uuidStr = name.substring(0, name.length() - 3);
+
+                                        AuctionItem ai = findAuctionById(id);
+                                        if (ai == null)
+                                            continue;
+
+                                        ItemStack disp = createDisplayItem(ai);
                                         try {
-                                            java.util.UUID u = java.util.UUID.fromString(uuidStr);
-                                            TransactionsDB.loadAndPruneTransactions(pl, u, expiration);
+                                            boolean isYourItemsInv = false;
+                                            for (org.bukkit.entity.HumanEntity he : inv.getViewers()) {
+                                                try {
+                                                    if (!(he instanceof Player))
+                                                        continue;
+                                                    String openTitle = null;
+                                                    try {
+                                                        openTitle = he.getOpenInventory().getTitle();
+                                                    } catch (Exception ignored) {
+                                                    }
+                                                    if (openTitle != null && (openTitle.contains("ʏᴏᴜʀ ɪᴛᴇᴍѕ")
+                                                            || openTitle.contains("Your Items"))) {
+                                                        isYourItemsInv = true;
+                                                        break;
+                                                    }
+                                                } catch (Exception ignored) {
+                                                }
+                                            }
+                                            if (isYourItemsInv) {
+                                                ItemMeta dm = disp.getItemMeta();
+                                                java.util.List<String> lore = (dm != null && dm.hasLore())
+                                                        ? new ArrayList<>(dm.getLore())
+                                                        : new ArrayList<>();
+                                                if (lore == null)
+                                                    lore = new ArrayList<>();
+                                                String hint = color("&7(click to cancel)");
+                                                if (lore.isEmpty() || !lore.get(lore.size() - 1).equals(hint)) {
+                                                    lore.add(hint);
+                                                    if (dm != null) {
+                                                        dm.setLore(lore);
+                                                        disp.setItemMeta(dm);
+                                                    }
+                                                }
+                                            }
                                         } catch (Exception ignored) {
+                                        }
+
+                                        ItemStack current = inv.getItem(i);
+                                        if (current != null && current.getType() != Material.AIR) {
+                                            inv.setItem(i, disp);
                                         }
                                     } catch (Exception ignored) {
                                     }
                                 }
                             }
+                            // Update live "ago" timers for transactions GUIs
+                            for (java.util.Map.Entry<Inventory, List<Long>> e2 : trackedTransactionTimes.entrySet()) {
+                                Inventory inv = e2.getKey();
+                                List<Long> times = e2.getValue();
+                                if (inv == null || times == null || inv.getViewers().isEmpty())
+                                    continue;
+                                long now = System.currentTimeMillis();
+                                for (int i = 0; i < times.size(); i++) {
+                                    try {
+                                        if (i >= inv.getSize())
+                                            break;
+                                        ItemStack it = inv.getItem(i);
+                                        if (it == null || it.getType() == Material.AIR)
+                                            continue;
+                                        ItemMeta im = it.getItemMeta();
+                                        if (im == null)
+                                            continue;
+                                        java.util.List<String> lore = (im.hasLore() ? new ArrayList<>(im.getLore())
+                                                : new ArrayList<>());
+                                        if (lore == null)
+                                            lore = new ArrayList<>();
+                                        long then = times.get(i);
+                                        long elapsed = Math.max(0L, now - then);
+                                        String timeStr = formatDuration(elapsed) + " ago";
+                                        if (!lore.isEmpty()) {
+                                            // replace last line with live time
+                                            if (lore.size() >= 1) {
+                                                lore.set(lore.size() - 1, color("&a" + timeStr));
+                                            } else {
+                                                lore.add(color("&a" + timeStr));
+                                            }
+                                        } else {
+                                            lore.add(color("&a" + timeStr));
+                                        }
+                                        im.setLore(lore);
+                                        it.setItemMeta(im);
+                                        inv.setItem(i, it);
+                                    } catch (Exception ignored) {
+                                    }
+                                }
+                            }
+                        } catch (Exception ignored) {
                         }
-                    } catch (Exception ignored) {
-                    }
-                }, 20L, 72000L);
+                    }, 20L, 20L);
+                }
+                // Scheduled prune of expired transactions for all player files (hourly)
+                // Scheduled prune of expired transactions for all player files (hourly)
+                if (pl instanceof com.emporium.survival.EmporiumSurvival) {
+                    ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter().runTaskTimer(() -> {
+                        try {
+                            long expiration = 0L;
+                            try {
+                                expiration = auctionManager.getExpirationMillis();
+                            } catch (Exception ignored) {
+                            }
+                            java.io.File dir = new java.io.File(pl.getDataFolder(), "economy/auction/transactions");
+                            if (dir.exists() && dir.isDirectory()) {
+                                java.io.File[] files = dir.listFiles((d, name) -> name.toLowerCase().endsWith(".db"));
+                                if (files != null) {
+                                    for (java.io.File f : files) {
+                                        try {
+                                            String name = f.getName();
+                                            if (!name.toLowerCase().endsWith(".db"))
+                                                continue;
+                                            String uuidStr = name.substring(0, name.length() - 3);
+                                            try {
+                                                java.util.UUID u = java.util.UUID.fromString(uuidStr);
+                                                TransactionsDB.loadAndPruneTransactions(pl, u, expiration);
+                                            } catch (Exception ignored) {
+                                            }
+                                        } catch (Exception ignored) {
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }, 20L, 72000L);
+                } else {
+                    Bukkit.getScheduler().runTaskTimer(pl, () -> {
+                        try {
+                            long expiration = 0L;
+                            try {
+                                expiration = auctionManager.getExpirationMillis();
+                            } catch (Exception ignored) {
+                            }
+                            java.io.File dir = new java.io.File(pl.getDataFolder(), "economy/auction/transactions");
+                            if (dir.exists() && dir.isDirectory()) {
+                                java.io.File[] files = dir.listFiles((d, name) -> name.toLowerCase().endsWith(".db"));
+                                if (files != null) {
+                                    for (java.io.File f : files) {
+                                        try {
+                                            String name = f.getName();
+                                            if (!name.toLowerCase().endsWith(".db"))
+                                                continue;
+                                            String uuidStr = name.substring(0, name.length() - 3);
+                                            try {
+                                                java.util.UUID u = java.util.UUID.fromString(uuidStr);
+                                                TransactionsDB.loadAndPruneTransactions(pl, u, expiration);
+                                            } catch (Exception ignored) {
+                                            }
+                                        } catch (Exception ignored) {
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }, 20L, 72000L);
+                }
             }
         } catch (Exception ignored) {
         }
@@ -1079,10 +1229,11 @@ public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
                     activeSearchContexts.remove(player.getUniqueId());
                 } catch (Exception ignored) {
                 }
-                if (pl != null) {
-                    Bukkit.getScheduler().runTask(pl, () -> openAuctionGUI(player, 1));
+                if (pl instanceof com.emporium.survival.EmporiumSurvival) {
+                    ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter()
+                            .runTask(() -> openAuctionGUI(player, 1));
                 } else {
-                    openAuctionGUI(player, 1);
+                    Bukkit.getScheduler().runTask(pl, () -> openAuctionGUI(player, 1));
                 }
                 return;
             }
@@ -1106,12 +1257,18 @@ public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
             } catch (Exception ignored) {
             }
             if (ctx != null && ctx.equalsIgnoreCase("transactions")) {
-                if (pl != null)
+                if (pl instanceof com.emporium.survival.EmporiumSurvival)
+                    ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter()
+                            .runTask(() -> openTransactionsGUI(player, 1, searchTerm));
+                else if (pl != null)
                     Bukkit.getScheduler().runTask(pl, () -> openTransactionsGUI(player, 1, searchTerm));
                 else
                     openTransactionsGUI(player, 1, searchTerm);
             } else {
-                if (pl != null)
+                if (pl instanceof com.emporium.survival.EmporiumSurvival)
+                    ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter()
+                            .runTask(() -> openAuctionGUI(player, 1, searchTerm));
+                else if (pl != null)
                     Bukkit.getScheduler().runTask(pl, () -> openAuctionGUI(player, 1, searchTerm));
                 else
                     openAuctionGUI(player, 1, searchTerm);
@@ -1313,7 +1470,10 @@ public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
                 }
                 try {
                     org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
-                    if (pl != null)
+                    if (pl instanceof com.emporium.survival.EmporiumSurvival)
+                        ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter()
+                                .runTaskLater(() -> isNavigating.remove(p.getUniqueId()), 6L);
+                    else if (pl != null)
                         Bukkit.getScheduler().runTaskLater(pl, () -> isNavigating.remove(p.getUniqueId()), 6L);
                 } catch (Exception ignored) {
                 }
@@ -1330,7 +1490,10 @@ public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
                 }
                 try {
                     org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
-                    if (pl != null)
+                    if (pl instanceof com.emporium.survival.EmporiumSurvival)
+                        ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter()
+                                .runTaskLater(() -> isNavigating.remove(p.getUniqueId()), 6L);
+                    else if (pl != null)
                         Bukkit.getScheduler().runTaskLater(pl, () -> isNavigating.remove(p.getUniqueId()), 6L);
                 } catch (Exception ignored) {
                 }
@@ -1601,7 +1764,14 @@ public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
                     } catch (Exception ignored) {
                     }
                     org.bukkit.plugin.Plugin pl = auctionManager.getPlugin();
-                    if (pl != null) {
+                    if (pl instanceof com.emporium.survival.EmporiumSurvival) {
+                        ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter().runTaskLater(() -> {
+                            try {
+                                openYourItemsGUI(p, 1);
+                            } catch (Exception ignored) {
+                            }
+                        }, 1L);
+                    } else if (pl != null) {
                         Bukkit.getScheduler().runTaskLater(pl, () -> {
                             try {
                                 openYourItemsGUI(p, 1);
@@ -1647,7 +1817,14 @@ public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
             }
 
             org.bukkit.plugin.Plugin pl = Bukkit.getPluginManager().getPlugin("EmporiumSurvival");
-            if (pl != null) {
+            if (pl instanceof com.emporium.survival.EmporiumSurvival) {
+                ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter().runTaskLater(() -> {
+                    try {
+                        openAuctionGUI(p, 1);
+                    } catch (Exception ignored) {
+                    }
+                }, 1L);
+            } else if (pl != null) {
                 Bukkit.getScheduler().runTaskLater(pl, () -> {
                     try {
                         openAuctionGUI(p, 1);
@@ -1683,31 +1860,61 @@ public class AuctionCommand implements CommandExecutor, Listener, TabCompleter {
             return;
         }
 
-        Bukkit.getScheduler().runTaskLater(pl, () -> {
-            try {
-                String openTitle = null;
+        if (pl instanceof com.emporium.survival.EmporiumSurvival) {
+            ((com.emporium.survival.EmporiumSurvival) pl).getSchedulerAdapter().runTaskLater(() -> {
                 try {
-                    openTitle = p.getOpenInventory().getTitle();
+                    String openTitle = null;
+                    try {
+                        openTitle = p.getOpenInventory().getTitle();
+                    } catch (Exception ignored) {
+                    }
+                    if (openTitle == null
+                            || (!openTitle.startsWith(ChatColor.DARK_GRAY + "ᴀᴜᴄᴛɪᴏɴ")
+                                    && !openTitle.contains("ᴀᴜᴄᴛɪᴏɴ"))) {
+                        sortPreferences.remove(p.getUniqueId());
+                        filterPreferences.remove(p.getUniqueId());
+                        // If the player closed the auction GUI completely, clear any stored search
+                        // state
+                        try {
+                            activeSearches.remove(p.getUniqueId());
+                        } catch (Exception ignored) {
+                        }
+                        try {
+                            activeSearchContexts.remove(p.getUniqueId());
+                        } catch (Exception ignored) {
+                        }
+                    }
                 } catch (Exception ignored) {
                 }
-                if (openTitle == null
-                        || (!openTitle.startsWith(ChatColor.DARK_GRAY + "ᴀᴜᴄᴛɪᴏɴ") && !openTitle.contains("ᴀᴜᴄᴛɪᴏɴ"))) {
-                    sortPreferences.remove(p.getUniqueId());
-                    filterPreferences.remove(p.getUniqueId());
-                    // If the player closed the auction GUI completely, clear any stored search
-                    // state
+            }, 1L);
+        } else {
+            Bukkit.getScheduler().runTaskLater(pl, () -> {
+                try {
+                    String openTitle = null;
                     try {
-                        activeSearches.remove(p.getUniqueId());
+                        openTitle = p.getOpenInventory().getTitle();
                     } catch (Exception ignored) {
                     }
-                    try {
-                        activeSearchContexts.remove(p.getUniqueId());
-                    } catch (Exception ignored) {
+                    if (openTitle == null
+                            || (!openTitle.startsWith(ChatColor.DARK_GRAY + "ᴀᴜᴄᴛɪᴏɴ")
+                                    && !openTitle.contains("ᴀᴜᴄᴛɪᴏɴ"))) {
+                        sortPreferences.remove(p.getUniqueId());
+                        filterPreferences.remove(p.getUniqueId());
+                        // If the player closed the auction GUI completely, clear any stored search
+                        // state
+                        try {
+                            activeSearches.remove(p.getUniqueId());
+                        } catch (Exception ignored) {
+                        }
+                        try {
+                            activeSearchContexts.remove(p.getUniqueId());
+                        } catch (Exception ignored) {
+                        }
                     }
+                } catch (Exception ignored) {
                 }
-            } catch (Exception ignored) {
-            }
-        }, 1L);
+            }, 1L);
+        }
     }
 
     private void playSound(Player p, Sound s) {

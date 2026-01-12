@@ -23,7 +23,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
 import org.bukkit.inventory.PlayerInventory;
-import org.bukkit.scheduler.BukkitScheduler;
+import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.Particle;
 import org.bukkit.inventory.meta.Damageable;
 
@@ -100,9 +100,9 @@ public final class AmethystItem {
 
     // Call this in your Main class onDisable() to prevent ghost tasks
     public static void shutdown() {
-        if (loreTaskId != -1) {
-            Bukkit.getScheduler().cancelTask(loreTaskId);
-            loreTaskId = -1;
+        if (loreTask != null) {
+            loreTask.cancel();
+            loreTask = null;
         }
     }
 
@@ -747,37 +747,55 @@ public final class AmethystItem {
         item.setItemMeta(meta);
     }
 
-    private static int loreTaskId = -1;
+    private static BukkitTask loreTask = null;
 
     private static void startLoreUpdater() {
         if (plugin == null)
             return;
-        if (loreTaskId != -1) {
-            Bukkit.getScheduler().cancelTask(loreTaskId); // Cancel old task if exists
+        if (loreTask != null) {
+            loreTask.cancel(); // Cancel old task if exists
         }
-        BukkitScheduler sched = Bukkit.getScheduler();
-        loreTaskId = sched.scheduleSyncRepeatingTask(plugin, () -> {
-            long now = System.currentTimeMillis();
+        if (plugin instanceof com.emporium.survival.EmporiumSurvival) {
+            loreTask = ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskTimer(() -> {
+                long now = System.currentTimeMillis();
 
-            // Process each online player's items
-            for (Player p : Bukkit.getOnlinePlayers()) {
-                UUID owner = p.getUniqueId();
+                // Process each online player's items
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    UUID owner = p.getUniqueId();
 
-                // Calculate elapsed time since last update for this player
-                long lastUpdate = playerLastUpdate.getOrDefault(owner, now);
-                long elapsed = now - lastUpdate;
-                playerLastUpdate.put(owner, now);
+                    // Calculate elapsed time since last update for this player
+                    long lastUpdate = playerLastUpdate.getOrDefault(owner, now);
+                    long elapsed = now - lastUpdate;
+                    playerLastUpdate.put(owner, now);
 
-                // Update items in player's inventory
-                updatePlayerItems(p, p.getInventory(), elapsed);
+                    // Update items in player's inventory
+                    updatePlayerItems(p, p.getInventory(), elapsed);
 
-                // Update items in player's ender chest
-                org.bukkit.inventory.Inventory ender = p.getEnderChest();
-                if (ender != null) {
-                    updateContainerItems(ender, owner, elapsed, p);
+                    // Update items in player's ender chest
+                    org.bukkit.inventory.Inventory ender = p.getEnderChest();
+                    if (ender != null) {
+                        updateContainerItems(ender, owner, elapsed, p);
+                    }
                 }
-            }
-        }, 20L * 60L, 20L * 60L); // Run every minute
+            }, 20L * 60L, 20L * 60L); // Run every minute
+        } else {
+            // Fallback
+            loreTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+                long now = System.currentTimeMillis();
+                // ... same logic ...
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    UUID owner = p.getUniqueId();
+                    long lastUpdate = playerLastUpdate.getOrDefault(owner, now);
+                    long elapsed = now - lastUpdate;
+                    playerLastUpdate.put(owner, now);
+                    updatePlayerItems(p, p.getInventory(), elapsed);
+                    org.bukkit.inventory.Inventory ender = p.getEnderChest();
+                    if (ender != null) {
+                        updateContainerItems(ender, owner, elapsed, p);
+                    }
+                }
+            }, 20L * 60L, 20L * 60L);
+        }
     }
 
     // Helper method to update items in player inventory

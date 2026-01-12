@@ -44,7 +44,7 @@ public class ChatListener implements Listener {
         final String finalMessage = message;
         final Player sender = player;
 
-        plugin.getSchedulerAdapter().runTask(() -> {
+        plugin.getSchedulerAdapter().runEntityTask(sender, () -> {
             // Create hover-enabled components
             net.md_5.bungee.api.chat.BaseComponent[] components = formatter.formatWithHover(sender, finalMessage);
 

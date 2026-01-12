@@ -32,7 +32,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.potion.PotionEffect;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 
 import java.io.File;
 import java.util.HashSet;
@@ -103,29 +103,26 @@ public class SurvivalDefense implements Listener {
     // SECURITY SCANNER (OP/CREATIVE)
     // =========================================================================
     private void startSecurityScanner() {
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                // Use a copy to avoid concurrent modification issues when kicking
-                for (Player player : new java.util.ArrayList<>(Bukkit.getOnlinePlayers())) {
-                    // Check OP
-                    if (player.isOp() && !operatorWhitelist.contains(player.getName())) {
-                        player.setOp(false);
-                        if (offendPlugin != null) {
-                            offendPlugin.systemBan(player, "Illegal Operator Status", "SYSTEM");
-                        }
-                    }
-                    // Check Creative
-                    if ((player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR)
-                            && !creativeWhitelist.contains(player.getName())) {
-                        player.setGameMode(GameMode.SURVIVAL);
-                        String kickMsg = org.bukkit.ChatColor.translateAlternateColorCodes('&',
-                                "&cYou have been kicked.\n&fReason: Illegal Creative Mode");
-                        player.kickPlayer(kickMsg);
+        ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskTimer(() -> {
+            // Use a copy to avoid concurrent modification issues when kicking
+            for (Player player : new java.util.ArrayList<>(Bukkit.getOnlinePlayers())) {
+                // Check OP
+                if (player.isOp() && !operatorWhitelist.contains(player.getName())) {
+                    player.setOp(false);
+                    if (offendPlugin != null) {
+                        offendPlugin.systemBan(player, "Illegal Operator Status", "SYSTEM");
                     }
                 }
+                // Check Creative
+                if ((player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR)
+                        && !creativeWhitelist.contains(player.getName())) {
+                    player.setGameMode(GameMode.SURVIVAL);
+                    String kickMsg = org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                            "&cYou have been kicked.\n&fReason: Illegal Creative Mode");
+                    player.kickPlayer(kickMsg);
+                }
             }
-        }.runTaskTimer(plugin, 60L, 20L);
+        }, 60L, 20L);
     }
 
     // =========================================================================
@@ -343,12 +340,9 @@ public class SurvivalDefense implements Listener {
                 ItemStack item = event.getPacket().getItemModifier().readSafely(0);
                 if (isIllegal(item)) {
                     event.getPacket().getItemModifier().write(0, new ItemStack(Material.AIR));
-                    new BukkitRunnable() {
-                        @Override
-                        public void run() {
-                            wipePlayerInventory(player, "Creative Mode Packet Exploit");
-                        }
-                    }.runTask(plugin);
+                    ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(() -> {
+                        wipePlayerInventory(player, "Creative Mode Packet Exploit");
+                    });
                 }
             }
         });

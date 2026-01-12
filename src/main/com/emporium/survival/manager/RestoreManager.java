@@ -9,7 +9,7 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 
 import java.io.File;
 import java.util.ArrayList;
@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RestoreManager {
 
     private final Plugin plugin;
-    private BukkitRunnable task = null;
+    private org.bukkit.scheduler.BukkitTask task = null;
     private List<Map<String, Object>> savedBlocks = null;
     private String currentRegionName = null;
     private final File saveDir;
@@ -108,7 +108,8 @@ public class RestoreManager {
         final int maxZ = Math.max(l1.getBlockZ(), l2.getBlockZ());
         final org.bukkit.World world = l1.getWorld();
 
-        new BukkitRunnable() {
+        // Recursive task approach to allow natural termination
+        new Runnable() {
             int x = minX, y = minY, z = minZ;
             final List<Map<String, Object>> captured = new ArrayList<>();
 
@@ -121,10 +122,8 @@ public class RestoreManager {
                         x++;
                     }
                     if (x > maxX) {
-                        // Done capturing
                         finishSave(p, fName, captured);
-                        this.cancel();
-                        return;
+                        return; // Done, don't schedule next tick
                     }
 
                     // Capture block
@@ -151,45 +150,38 @@ public class RestoreManager {
                         y++;
                     }
                 }
+                // Schedule next tick
+                ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskLater(this, 1L);
             }
-        }.runTaskTimer(plugin, 1L, 1L);
+        }.run();
     }
 
     private void finishSave(Player p, String name, List<Map<String, Object>> blocks) {
         p.sendMessage("§aCapture complete (" + blocks.size() + " blocks). Saving to disk...");
         // Write to disk async
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                try {
-                    File out = new File(saveDir, name + ".yml");
-                    if (!out.getParentFile().exists())
-                        out.getParentFile().mkdirs();
-                    YamlConfiguration yc = new YamlConfiguration();
-                    yc.set("savedBy", p.getName());
-                    yc.set("savedAt", System.currentTimeMillis());
-                    yc.set("blocks", blocks);
-                    yc.save(out);
+        ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskAsynchronously(() -> {
+            try {
+                File out = new File(saveDir, name + ".yml");
+                if (!out.getParentFile().exists())
+                    out.getParentFile().mkdirs();
+                YamlConfiguration yc = new YamlConfiguration();
+                yc.set("savedBy", p.getName());
+                yc.set("savedAt", System.currentTimeMillis());
+                yc.set("blocks", blocks);
+                yc.save(out);
 
-                    // Update memory cache on main thread
-                    new BukkitRunnable() {
-                        @Override
-                        public void run() {
-                            RestoreManager.this.savedBlocks = blocks;
-                            RestoreManager.this.currentRegionName = name;
-                            p.sendMessage("§aRegion saved successfully to " + out.getName());
-                        }
-                    }.runTask(plugin);
-                } catch (Throwable t) {
-                    new BukkitRunnable() {
-                        @Override
-                        public void run() {
-                            p.sendMessage("§cFailed to write file: " + t.getMessage());
-                        }
-                    }.runTask(plugin);
-                }
+                // Update memory cache on main thread
+                ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(() -> {
+                    RestoreManager.this.savedBlocks = blocks;
+                    RestoreManager.this.currentRegionName = name;
+                    p.sendMessage("§aRegion saved successfully to " + out.getName());
+                });
+            } catch (Throwable t) {
+                ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(() -> {
+                    p.sendMessage("§cFailed to write file: " + t.getMessage());
+                });
             }
-        }.runTaskAsynchronously(plugin);
+        });
     }
 
     // =========================================================================
@@ -214,30 +206,24 @@ public class RestoreManager {
 
         currentRegionName = regionName;
         // Trigger async load to populate cache
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                try {
-                    YamlConfiguration yc = YamlConfiguration.loadConfiguration(f);
-                    List<?> o = yc.getList("blocks");
-                    if (o != null) {
-                        @SuppressWarnings("unchecked")
-                        List<Map<String, Object>> list = (List<Map<String, Object>>) o;
-                        // update cache on main thread
-                        new BukkitRunnable() {
-                            @Override
-                            public void run() {
-                                savedBlocks = list;
-                                plugin.getLogger().info(
-                                        "Region " + regionName + " loaded into memory: " + list.size() + " blocks.");
-                            }
-                        }.runTask(plugin);
-                    }
-                } catch (Throwable t) {
-                    t.printStackTrace();
+        ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskAsynchronously(() -> {
+            try {
+                YamlConfiguration yc = YamlConfiguration.loadConfiguration(f);
+                List<?> o = yc.getList("blocks");
+                if (o != null) {
+                    @SuppressWarnings("unchecked")
+                    List<Map<String, Object>> list = (List<Map<String, Object>>) o;
+                    // update cache on main thread
+                    ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(() -> {
+                        savedBlocks = list;
+                        plugin.getLogger().info(
+                                "Region " + regionName + " loaded into memory: " + list.size() + " blocks.");
+                    });
                 }
+            } catch (Throwable t) {
+                t.printStackTrace();
             }
-        }.runTaskAsynchronously(plugin);
+        });
 
         return true;
     }
@@ -255,7 +241,7 @@ public class RestoreManager {
         final List<Map<String, Object>> queue = new ArrayList<>(savedBlocks);
         final int total = queue.size();
 
-        task = new BukkitRunnable() {
+        task = ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskTimer(new Runnable() {
             int index = 0;
 
             @Override
@@ -298,12 +284,13 @@ public class RestoreManager {
 
                 if (index >= total) {
                     // plugin.getLogger().info("Restore finished.");
-                    this.cancel();
-                    RestoreManager.this.task = null;
+                    if (RestoreManager.this.task != null) {
+                        RestoreManager.this.task.cancel();
+                        RestoreManager.this.task = null;
+                    }
                 }
             }
-        };
-        task.runTaskTimer(plugin, 1L, 1L);
+        }, 1L, 1L);
     }
 
     public synchronized boolean startAutoRestore(long minutes) {
@@ -312,21 +299,17 @@ public class RestoreManager {
         stopAutoRestore(); // clear old
 
         long ticks = Math.max(1L, minutes * 60L * 20L);
-        task = new BukkitRunnable() {
-            @Override
-            public void run() {
-                // Check if a restore task is already running (batch processing)
-                // If so, let it finish. If not, start new one.
-                // Actually restoreOnce handles its own internal task.
-                // But current architecture uses 'task' field for both auto-timer AND
-                // batch-processor?
-                // Conflict! We need separate fields.
+        task = ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskTimer(() -> {
+            // Check if a restore task is already running (batch processing)
+            // If so, let it finish. If not, start new one.
+            // Actually restoreOnce handles its own internal task.
+            // But current architecture uses 'task' field for both auto-timer AND
+            // batch-processor?
+            // Conflict! We need separate fields.
 
-                // Let's call internalRestore() which creates a ephemeral batch task.
-                restoreOnce();
-            }
-        };
-        task.runTaskTimer(plugin, ticks, ticks);
+            // Let's call internalRestore() which creates a ephemeral batch task.
+            restoreOnce();
+        }, ticks, ticks);
         return true;
     }
 

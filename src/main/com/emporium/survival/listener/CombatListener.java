@@ -15,7 +15,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
-import org.bukkit.scheduler.BukkitRunnable;
+// BukkitRunnable import removed
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.io.File;
@@ -27,7 +27,7 @@ public class CombatListener implements Listener {
     private final EmporiumSurvival plugin;
     private final Set<UUID> inCombat = Collections.synchronizedSet(new HashSet<>());
     private final Map<UUID, Integer> remaining = Collections.synchronizedMap(new HashMap<>());
-    private final Map<UUID, BukkitRunnable> tasks = Collections.synchronizedMap(new HashMap<>());
+    private final Map<UUID, CombatTask> tasks = Collections.synchronizedMap(new HashMap<>());
 
     public CombatListener(EmporiumSurvival plugin) {
         this.plugin = plugin;
@@ -97,7 +97,7 @@ public class CombatListener implements Listener {
 
             CombatTask task = new CombatTask(p, seconds, tickSound, endSound);
             tasks.put(id, task);
-            task.runTaskTimer(plugin, 0L, 20L); // Run every second
+            task.setTask(plugin.getSchedulerAdapter().runTaskTimer(task, 0L, 20L)); // Run every second
         } catch (Throwable ignored) {
         }
     }
@@ -115,7 +115,7 @@ public class CombatListener implements Listener {
         }
     }
 
-    private class CombatTask extends BukkitRunnable {
+    private class CombatTask implements Runnable {
         private final Player p;
         private int sec;
         private final String tickSound; // Unused in original logic but kept for params
@@ -123,6 +123,7 @@ public class CombatListener implements Listener {
 
         // Caching config strings to avoid lookup per tick
         private final String msgTemplate;
+        private org.bukkit.scheduler.BukkitTask self;
 
         CombatTask(Player p, int seconds, String tickSound, String endSound) {
             this.p = p;
@@ -134,6 +135,19 @@ public class CombatListener implements Listener {
 
         public void reset(int seconds) {
             this.sec = seconds;
+        }
+
+        public void setTask(org.bukkit.scheduler.BukkitTask task) {
+            this.self = task;
+        }
+
+        public boolean isCancelled() {
+            return self != null && self.isCancelled();
+        }
+
+        public void cancel() {
+            if (self != null)
+                self.cancel();
         }
 
         @Override
@@ -259,7 +273,7 @@ public class CombatListener implements Listener {
                 markKilled(id);
                 // cleanup
                 inCombat.remove(id);
-                BukkitRunnable t = tasks.remove(id);
+                CombatTask t = tasks.remove(id);
                 if (t != null)
                     t.cancel();
                 remaining.remove(id);
@@ -275,7 +289,7 @@ public class CombatListener implements Listener {
             UUID id = p.getUniqueId();
             if (inCombat.contains(id)) {
                 inCombat.remove(id);
-                BukkitRunnable t = tasks.remove(id);
+                CombatTask t = tasks.remove(id);
                 if (t != null)
                     t.cancel();
                 remaining.remove(id);
@@ -296,7 +310,7 @@ public class CombatListener implements Listener {
             if (inCombat.contains(id)) {
                 inCombat.remove(id);
             }
-            BukkitRunnable t = tasks.remove(id);
+            CombatTask t = tasks.remove(id);
             if (t != null)
                 t.cancel();
             remaining.remove(id);
