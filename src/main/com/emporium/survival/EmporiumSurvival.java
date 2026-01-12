@@ -206,6 +206,7 @@ public class EmporiumSurvival extends JavaPlugin {
         loadKeyConfig();
         loadStoreConfig();
         loadDeathMessagesConfig();
+        loadRestoreConfig();
         // Load persisted ignores
         try {
             com.emporium.survival.manager.IgnoreManager.load(getDataFolder());

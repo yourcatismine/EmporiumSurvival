@@ -15,14 +15,16 @@ public class DatabaseManager {
 
     public DatabaseManager(EmporiumSurvival plugin) {
         File offendDir = new File(plugin.getDataFolder(), "offend");
-        if (!offendDir.exists()) offendDir.mkdirs();
-        
+        if (!offendDir.exists())
+            offendDir.mkdirs();
+
         File dbDir = new File(offendDir, "database");
-        if (!dbDir.exists()) dbDir.mkdirs();
+        if (!dbDir.exists())
+            dbDir.mkdirs();
 
         File dbFile = new File(dbDir, "bannedplayers.db");
         this.url = "jdbc:sqlite:" + dbFile.getAbsolutePath();
-        
+
         try {
             Class.forName("org.sqlite.JDBC");
             initTables();
@@ -35,15 +37,22 @@ public class DatabaseManager {
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
             stmt.execute("CREATE TABLE IF NOT EXISTS active_bans (" +
                     "uuid TEXT PRIMARY KEY, " +
-                    "player_name TEXT, " + 
+                    "player_name TEXT, " +
                     "ban_id TEXT, " +
                     "reason_key TEXT, " +
                     "display_reason TEXT, " +
                     "offense_count INTEGER, " +
                     "banned_on LONG, " +
                     "expires_at LONG, " +
-                    "banned_by TEXT" + 
+                    "banned_by TEXT" +
                     ")");
+
+            // Migration: Ensure 'reason_key' exists for older databases
+            try {
+                stmt.execute("ALTER TABLE active_bans ADD COLUMN reason_key TEXT");
+            } catch (SQLException ignored) {
+                // Column likely already exists
+            }
 
             stmt.execute("CREATE TABLE IF NOT EXISTS history (" +
                     "uuid TEXT, " +
@@ -63,7 +72,8 @@ public class DatabaseManager {
 
     // --- Ban Operations ---
 
-    public void addBan(UUID uuid, String playerName, String banId, String reasonKey, String displayReason, int count, long bannedOn, long expiresAt, String bannedBy) {
+    public void addBan(UUID uuid, String playerName, String banId, String reasonKey, String displayReason, int count,
+            long bannedOn, long expiresAt, String bannedBy) {
         String sql = "INSERT OR REPLACE INTO active_bans (uuid, player_name, ban_id, reason_key, display_reason, offense_count, banned_on, expires_at, banned_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, uuid.toString());
@@ -76,7 +86,9 @@ public class DatabaseManager {
             pstmt.setLong(8, expiresAt);
             pstmt.setString(9, bannedBy);
             pstmt.executeUpdate();
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     public boolean isBanned(UUID uuid) {
@@ -93,7 +105,9 @@ public class DatabaseManager {
                     return false;
                 }
             }
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return false;
     }
 
@@ -102,7 +116,9 @@ public class DatabaseManager {
         try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, uuid.toString());
             pstmt.executeUpdate();
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     public BanInfo getBanInfo(UUID uuid) {
@@ -111,17 +127,22 @@ public class DatabaseManager {
             pstmt.setString(1, uuid.toString());
             ResultSet rs = pstmt.executeQuery();
             if (rs.next()) {
-                return new BanInfo(
-                    rs.getString("ban_id"),
-                    rs.getString("player_name"),
-                    rs.getString("display_reason"),
-                    rs.getInt("offense_count"),
-                    rs.getLong("banned_on"),
-                    rs.getLong("expires_at"),
-                    rs.getString("banned_by")
-                );
+                if (rs.next()) {
+                    return new BanInfo(
+                            rs.getString("uuid"),
+                            rs.getString("ban_id"),
+                            rs.getString("player_name"),
+                            rs.getString("reason_key"),
+                            rs.getString("display_reason"),
+                            rs.getInt("offense_count"),
+                            rs.getLong("banned_on"),
+                            rs.getLong("expires_at"),
+                            rs.getString("banned_by"));
+                }
             }
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return null;
     }
 
@@ -131,18 +152,60 @@ public class DatabaseManager {
             pstmt.setString(1, banId);
             ResultSet rs = pstmt.executeQuery();
             if (rs.next()) {
-                return new BanInfo(
-                    rs.getString("ban_id"),
-                    rs.getString("player_name"),
-                    rs.getString("display_reason"),
-                    rs.getInt("offense_count"),
-                    rs.getLong("banned_on"),
-                    rs.getLong("expires_at"),
-                    rs.getString("banned_by")
-                );
+                if (rs.next()) {
+                    return new BanInfo(
+                            rs.getString("uuid"),
+                            rs.getString("ban_id"),
+                            rs.getString("player_name"),
+                            rs.getString("reason_key"),
+                            rs.getString("display_reason"),
+                            rs.getInt("offense_count"),
+                            rs.getLong("banned_on"),
+                            rs.getLong("expires_at"),
+                            rs.getString("banned_by"));
+                }
             }
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return null;
+    }
+
+    public BanInfo getBanInfoByName(String name) {
+        // Case-insensitive search
+        String sql = "SELECT * FROM active_bans WHERE player_name COLLATE NOCASE = ?";
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, name);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) {
+                return new BanInfo(
+                        rs.getString("uuid"),
+                        rs.getString("ban_id"),
+                        rs.getString("player_name"),
+                        rs.getString("reason_key"),
+                        rs.getString("display_reason"),
+                        rs.getInt("offense_count"),
+                        rs.getLong("banned_on"),
+                        rs.getLong("expires_at"),
+                        rs.getString("banned_by"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            Bukkit.getConsoleSender()
+                    .sendMessage(org.bukkit.ChatColor.RED + "[Offend] DB Error in getBanInfoByName: " + e.getMessage());
+        }
+        return null;
+    }
+
+    public void removeBan(String name) {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn
+                        .prepareStatement("DELETE FROM active_bans WHERE player_name COLLATE NOCASE = ?")) {
+            ps.setString(1, name);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     public List<String> getBannedPlayerNames() {
@@ -152,9 +215,12 @@ public class DatabaseManager {
             ResultSet rs = pstmt.executeQuery();
             while (rs.next()) {
                 String name = rs.getString("player_name");
-                if (name != null) names.add(name);
+                if (name != null)
+                    names.add(name);
             }
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return names;
     }
 
@@ -166,8 +232,11 @@ public class DatabaseManager {
             pstmt.setString(1, uuid.toString());
             pstmt.setString(2, reasonKey);
             ResultSet rs = pstmt.executeQuery();
-            if (rs.next()) return rs.getInt("count");
-        } catch (SQLException e) { e.printStackTrace(); }
+            if (rs.next())
+                return rs.getInt("count");
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return 0;
     }
 
@@ -179,25 +248,42 @@ public class DatabaseManager {
             pstmt.setString(2, reasonKey);
             pstmt.setInt(3, count);
             pstmt.executeUpdate();
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void resetOffenseCount(String uuid, String reasonKey) {
+        String sql = "DELETE FROM history WHERE uuid = ? AND reason_key = ?";
+        try (Connection conn = getConnection(); PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            pstmt.setString(1, uuid);
+            pstmt.setString(2, reasonKey);
+            pstmt.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     public static class BanInfo {
+        public String uuid; // Added
         public String id;
         public String playerName;
+        public String reasonKey; // Added
         public String reason;
         public int count;
         public long date;
         public long expire;
         public String bannedBy;
 
-        public BanInfo(String id, String name, String r, int c, long d, long e, String by) {
-            this.id = id; 
+        public BanInfo(String uuid, String id, String name, String rKey, String r, int c, long d, long e, String by) {
+            this.uuid = uuid;
+            this.id = id;
             this.playerName = name;
-            this.reason = r; 
-            this.count = c; 
-            this.date = d; 
-            this.expire = e; 
+            this.reasonKey = rKey;
+            this.reason = r;
+            this.count = c;
+            this.date = d;
+            this.expire = e;
             this.bannedBy = by;
         }
     }

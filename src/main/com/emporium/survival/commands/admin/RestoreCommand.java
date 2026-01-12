@@ -49,10 +49,8 @@ public class RestoreCommand implements CommandExecutor, TabCompleter {
             boolean ok = manager.saveRegionFromWorldEdit(p, name);
             if (!ok)
                 ok = manager.saveRegionFromPositions(p, name);
-            if (ok) {
-                p.sendMessage(ChatColor.GREEN + "Saved region as '" + name + "'. Use /regrestore load " + name
-                        + " to load it.");
-            } else {
+            // Success messages are handled by manager asynchronously
+            if (!ok) {
                 p.sendMessage(ChatColor.RED
                         + "Failed to save region. Use WorldEdit/FAWE selection or set positions with /regrestore pos1 and /regrestore pos2 or by clicking.");
             }

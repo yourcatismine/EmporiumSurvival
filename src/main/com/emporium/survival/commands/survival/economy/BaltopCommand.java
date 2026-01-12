@@ -112,16 +112,26 @@ public class BaltopCommand implements CommandExecutor, Listener {
                             }
                         }
 
+                        int displaySlot = 0;
                         for (int i = 0; i < finalAccounts.size(); i++) {
+                            // Stop if we run out of display slots (safety)
+                            if (displaySlot >= 45)
+                                break;
+
                             Map.Entry<UUID, Double> entry = finalAccounts.get(i);
                             UUID uuid = entry.getKey();
                             double balance = entry.getValue();
 
+                            OfflinePlayer target = Bukkit.getOfflinePlayer(uuid);
+                            String name = target.getName();
+
+                            // Filter Unknown/Null names
+                            if (name == null || name.equalsIgnoreCase("Unknown")) {
+                                continue;
+                            }
+
                             // If searching, rank calculation might be different (lookup rank)
                             int rank = (finalSearch != null) ? economy.getRank(uuid) : (rankStart + i);
-
-                            OfflinePlayer target = Bukkit.getOfflinePlayer(uuid);
-                            String name = target.getName() != null ? target.getName() : "Unknown";
 
                             ItemStack head = new ItemStack(Material.PLAYER_HEAD);
                             SkullMeta meta = (SkullMeta) head.getItemMeta();
@@ -137,7 +147,7 @@ public class BaltopCommand implements CommandExecutor, Listener {
 
                                 head.setItemMeta(meta);
                             }
-                            gui.setItem(i, head);
+                            gui.setItem(displaySlot++, head);
                         }
 
                         // Add Refresh Button at Slot 49

@@ -78,7 +78,8 @@ public class EmporiumVaultEconomy implements Economy {
         if (conn == null)
             return results;
         try (PreparedStatement ps = conn
-                .prepareStatement("SELECT uuid, balance FROM balances ORDER BY balance DESC LIMIT ? OFFSET ?")) {
+                .prepareStatement(
+                        "SELECT uuid, balance FROM balances WHERE balance > 0 ORDER BY balance DESC LIMIT ? OFFSET ?")) {
             ps.setInt(1, limit);
             ps.setInt(2, offset);
             try (ResultSet rs = ps.executeQuery()) {

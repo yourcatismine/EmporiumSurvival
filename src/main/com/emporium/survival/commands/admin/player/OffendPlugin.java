@@ -144,17 +144,29 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
 
             String input = args[0];
 
-            // ASYNC Processing for Checkban
+            // ASYNC Processing
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 DatabaseManager.BanInfo info = null;
-                OfflinePlayer target = Bukkit.getOfflinePlayer(input);
-                if (target.hasPlayedBefore() || target.isOnline()) {
-                    info = dbManager.getBanInfo(target.getUniqueId());
+
+                // 1. Try online player first (Fast)
+                Player online = Bukkit.getPlayer(input);
+                if (online != null) {
+                    info = dbManager.getBanInfo(online.getUniqueId());
+                } else {
+                    // 2. Try Local DB by Name (Fast, no API call)
+                    info = dbManager.getBanInfoByName(input);
                 }
+
+                // 3. Try Local DB by ID
                 if (info == null) {
                     String cleanId = input.replace("#", "");
                     info = dbManager.getBanInfoById(cleanId);
                 }
+
+                // Note: We deliberately DO NOT call Bukkit.getOfflinePlayer(input) here.
+                // If they aren't online and aren't in our ban DB, they aren't banned.
+                // Calling getOfflinePlayer causes the "Couldn't find profile" error for invalid
+                // names.
 
                 DatabaseManager.BanInfo finalInfo = info;
                 Bukkit.getScheduler().runTask(plugin, () -> {
@@ -188,7 +200,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
         }
 
         // === UNBAN ===
-        if (command.getName().equalsIgnoreCase("unban")) {
+        else if (command.getName().equalsIgnoreCase("unban")) {
             if (!sender.hasPermission("emporium.admin.unban")) {
                 sender.sendMessage(ChatColor.RED + "No permission.");
                 return true;
@@ -200,106 +212,178 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
 
             String targetName = args[0];
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
-                if (dbManager.isBanned(target.getUniqueId())) {
-                    dbManager.removeBan(target.getUniqueId());
+                DatabaseManager.BanInfo info = dbManager.getBanInfoByName(targetName);
+                if (info != null) {
+                    // Safe unban by name (verified in DB)
+                    dbManager.removeBan(info.playerName);
+
+                    // Reset offense count for the specific reason
+                    if (info.uuid != null && info.reasonKey != null) {
+                        dbManager.resetOffenseCount(info.uuid, info.reasonKey);
+                    }
+
                     Bukkit.getScheduler().runTask(plugin, () -> sender
-                            .sendMessage(ChatColor.GREEN + "Successfully unbanned " + ChatColor.YELLOW + targetName));
+                            .sendMessage(
+                                    ChatColor.GREEN + "Successfully unbanned " + ChatColor.YELLOW + info.playerName));
                 } else {
+                    // Player not found in active bans by name.
+                    // Fallback: Check if user provided a valid UUID directly?
+                    try {
+                        UUID u = UUID.fromString(targetName);
+                        DatabaseManager.BanInfo uuidInfo = dbManager.getBanInfo(u);
+                        if (uuidInfo != null) {
+                            dbManager.removeBan(u);
+
+                            if (uuidInfo.reasonKey != null) {
+                                dbManager.resetOffenseCount(u.toString(), uuidInfo.reasonKey);
+                            }
+
+                            Bukkit.getScheduler().runTask(plugin, () -> sender
+                                    .sendMessage(
+                                            ChatColor.GREEN + "Successfully unbanned UUID " + ChatColor.YELLOW + u));
+                            return;
+                        }
+                    } catch (IllegalArgumentException ignored) {
+                    }
+
+                    // Report failure without attempting API lookup
                     Bukkit.getScheduler().runTask(plugin,
-                            () -> sender.sendMessage(ChatColor.RED + targetName + " is not banned."));
+                            () -> sender.sendMessage(ChatColor.RED + "No active ban found for '" + targetName + "'."));
                 }
             });
             return true;
         }
 
         // === OFFEND (BAN) ===
-        if (!sender.hasPermission("emporium.admin.offend")) {
-            sender.sendMessage(ChatColor.RED + "No permission.");
-            return true;
-        }
-        if (args.length < 2) {
-            sender.sendMessage(ChatColor.RED + "Usage: /offend <player> <reason>");
-            return true;
-        }
-
-        String targetName = args[0];
-        String reasonKey = args[1];
-
-        if (!getOffendConfig().contains("reasons." + reasonKey)) {
-            sender.sendMessage(ChatColor.RED + "Reason '" + reasonKey + "' not found.");
-            return true;
-        }
-
-        OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
-        UUID targetUUID = target.getUniqueId();
-
-        // --- ASYNC OPTIMIZATION STARTS HERE ---
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-
-            // 1. Read & Calculate (Background Thread)
-            int currentCount = dbManager.getOffenseCount(targetUUID, reasonKey);
-            int newCount = currentCount + 1;
-
-            // 2. Write New Count (Background Thread)
-            dbManager.setOffenseCount(targetUUID, reasonKey, newCount);
-
-            // 3. Logic config
-            String path = "reasons." + reasonKey;
-            String rawDuration = getOffendConfig().getString(path + ".offenses." + newCount);
-            if (rawDuration == null) {
-                int maxDefined = 0;
-                if (getOffendConfig().getConfigurationSection(path + ".offenses") != null) {
-                    for (String key : getOffendConfig().getConfigurationSection(path + ".offenses").getKeys(false)) {
-                        try {
-                            int num = Integer.parseInt(key);
-                            if (num > maxDefined)
-                                maxDefined = num;
-                        } catch (Exception ignored) {
-                        }
-                    }
-                    rawDuration = getOffendConfig().getString(path + ".offenses." + maxDefined);
-                }
+        else if (command.getName().equalsIgnoreCase("offend")) {
+            if (!sender.hasPermission("emporium.admin.offend")) {
+                sender.sendMessage(ChatColor.RED + "No permission.");
+                return true;
             }
-            if (rawDuration == null)
-                rawDuration = "30d";
+            if (args.length < 2) {
+                sender.sendMessage(ChatColor.RED + "Usage: /offend <player> <reason>");
+                return true;
+            }
 
-            String displayReason = getOffendConfig().getString(path + ".display_reason", "Banned");
-            boolean wipeData = getOffendConfig().getBoolean(path + ".delete_data", false);
-            long expiresAt = parseDuration(rawDuration);
-            String banId = String.valueOf(new Random().nextInt(900) + 100);
+            String targetName = args[0];
+            String reasonKey = args[1];
 
-            // 4. Write Ban to DB (Background Thread - The heaviest part)
-            dbManager.addBan(targetUUID, targetName, banId, reasonKey, displayReason, newCount,
-                    System.currentTimeMillis(), expiresAt, sender.getName());
+            if (!getOffendConfig().contains("reasons." + reasonKey)) {
+                sender.sendMessage(ChatColor.RED + "Reason '" + reasonKey + "' not found.");
+                return true;
+            }
 
-            // 5. Switch back to Main Thread for Kick & Effects
-            String finalRawDuration = rawDuration; // For lambda
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (wipeData)
-                    wipePlayerData(target);
+            // Try online player first (fast, sync, no lookup lag)
+            Player onlineTarget = Bukkit.getPlayer(targetName);
+            if (onlineTarget != null) {
+                // For online players, getName() is always correct/current
+                processOffend(sender, onlineTarget, onlineTarget.getName(), reasonKey);
+                return true;
+            }
 
-                if (target.isOnline()) {
-                    String kickMsg = ChatColor.translateAlternateColorCodes('&',
-                            "&cYou have been banned.\n&fReason: " + displayReason);
-                    ((Player) target).kickPlayer(kickMsg);
+            // Async lookup for offline player
+            sender.sendMessage(ChatColor.GRAY + "Looking up player '" + targetName + "'...");
+            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+                try {
+                    OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
+                    if (!target.hasPlayedBefore() && !target.isOnline()) {
+                        sender.sendMessage(
+                                ChatColor.YELLOW + "Warning: " + targetName + " has never played on this server.");
+                    }
+                    // Pass targetName from args to preserve casing user typed
+                    processOffend(sender, target, targetName, reasonKey);
+                } catch (Throwable t) {
+                    sender.sendMessage(ChatColor.RED + "Error resolving player: " + t.getMessage());
                 }
-
-                String readableDuration = finalRawDuration.endsWith("d") ? finalRawDuration.replace("d", " Day")
-                        : finalRawDuration;
-                String msg1 = getOffendConfig().getString("messages.admin_line_1", "&cPunished. Offense: %count%");
-                String msg2 = getOffendConfig().getString("messages.admin_line_2", "&cBanned %player% for %duration%");
-
-                sender.sendMessage(
-                        ChatColor.translateAlternateColorCodes('&', msg1.replace("%count%", String.valueOf(newCount))));
-                sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg2
-                        .replace("%player%", targetName)
-                        .replace("%duration%", readableDuration)
-                        .replace("%reason%", displayReason)));
             });
+            return true;
+        }
+
+        return false;
+    }
+
+    private void processOffend(CommandSender sender, OfflinePlayer target, String displayTargetName, String reasonKey) {
+        // Enforce Async for DB operations (this method should be called from async or
+        // wrapped in async if not)
+        // Since we call this from both sync(online) and async(offline), we need to
+        // ensure thread safety
+        // But `Bukkit.getPlayer` returns Player which is safe, but DB ops must be
+        // async.
+        // Let's ensure this runs on async thread.
+
+        if (Bukkit.isPrimaryThread()) {
+            Bukkit.getScheduler().runTaskAsynchronously(plugin,
+                    () -> processOffend(sender, target, displayTargetName, reasonKey));
+            return;
+        }
+
+        UUID targetUUID = target.getUniqueId();
+        // Use the display name passed in (either legitimate online name, or manual
+        // offline override)
+        String targetName = displayTargetName != null ? displayTargetName
+                : (target.getName() != null ? target.getName() : "Unknown");
+
+        // 1. Read & Calculate (Background Thread)
+        int currentCount = dbManager.getOffenseCount(targetUUID, reasonKey);
+        int newCount = currentCount + 1;
+
+        // 2. Write New Count (Background Thread)
+        dbManager.setOffenseCount(targetUUID, reasonKey, newCount);
+
+        // 3. Logic config
+        String path = "reasons." + reasonKey;
+        String rawDuration = getOffendConfig().getString(path + ".offenses." + newCount);
+        if (rawDuration == null) {
+            int maxDefined = 0;
+            if (getOffendConfig().getConfigurationSection(path + ".offenses") != null) {
+                for (String key : getOffendConfig().getConfigurationSection(path + ".offenses").getKeys(false)) {
+                    try {
+                        int num = Integer.parseInt(key);
+                        if (num > maxDefined)
+                            maxDefined = num;
+                    } catch (Exception ignored) {
+                    }
+                }
+                rawDuration = getOffendConfig().getString(path + ".offenses." + maxDefined);
+            }
+        }
+        if (rawDuration == null)
+            rawDuration = "30d";
+
+        String displayReason = getOffendConfig().getString(path + ".display_reason", "Banned");
+        boolean wipeData = getOffendConfig().getBoolean(path + ".delete_data", false);
+        long expiresAt = parseDuration(rawDuration);
+        String banId = String.valueOf(new Random().nextInt(900) + 100);
+
+        // 4. Write Ban to DB (Background Thread - The heaviest part)
+        dbManager.addBan(targetUUID, targetName, banId, reasonKey, displayReason, newCount,
+                System.currentTimeMillis(), expiresAt, sender.getName());
+
+        // 5. Switch back to Main Thread for Kick & Effects
+        String finalRawDuration = rawDuration; // For lambda
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (wipeData)
+                wipePlayerData(target);
+
+            if (target.isOnline()) {
+                String kickMsg = ChatColor.translateAlternateColorCodes('&',
+                        "&cYou have been banned.\n&fReason: " + displayReason);
+                ((Player) target).kickPlayer(kickMsg);
+            }
+
+            String readableDuration = finalRawDuration.endsWith("d") ? finalRawDuration.replace("d", " Day")
+                    : finalRawDuration;
+            String msg1 = getOffendConfig().getString("messages.admin_line_1", "&cPunished. Offense: %count%");
+            String msg2 = getOffendConfig().getString("messages.admin_line_2", "&cBanned %player% for %duration%");
+
+            sender.sendMessage(
+                    ChatColor.translateAlternateColorCodes('&', msg1.replace("%count%", String.valueOf(newCount))));
+            sender.sendMessage(ChatColor.translateAlternateColorCodes('&', msg2
+                    .replace("%player%", targetName)
+                    .replace("%duration%", readableDuration)
+                    .replace("%reason%", displayReason)));
         });
 
-        return true;
     }
 
     private long parseDuration(String str) {

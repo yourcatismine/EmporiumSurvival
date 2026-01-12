@@ -5,6 +5,7 @@ com\emporium\survival\manager\RedstoneManager$ChunkId.class
 com\emporium\survival\EmporiumSurvival$8.class
 com\emporium\survival\commands\survival\economy\BaltopCommand.class
 com\emporium\survival\commands\survival\economy\admin\ShardsCommand.class
+com\emporium\survival\manager\RestoreManager$2.class
 com\spawners\smartspawner\SmartSpawnerPlugin.class
 com\emporium\survival\chat\PrivateMessageListener.class
 com\emporium\survival\listener\RestoreClickListener.class
@@ -32,6 +33,7 @@ com\emporium\survival\EmporiumSurvival$2.class
 com\emporium\survival\manager\CrateManager$PlacedCrate.class
 com\lunarclient\apollo\Apollo.class
 com\spawners\smartspawner\SmartSpawnerPlugin$SmartSpawnerHolder.class
+com\emporium\survival\manager\RestoreManager$3.class
 com\emporium\survival\commands\survival\NightVisionCommand.class
 com\emporium\survival\commands\survival\economy\BalanceCommand.class
 com\emporium\survival\commands\settings\SettingsCommand.class
@@ -81,6 +83,7 @@ com\emporium\survival\commands\DuelCommand.class
 com\emporium\survival\commands\admin\player\InventoryLookUp$LookupType.class
 com\emporium\survival\listener\CrateProtectionListener$ConfirmContext.class
 com\emporium\survival\commands\survival\TpaCommand.class
+com\emporium\survival\manager\RestoreManager$3$1.class
 com\emporium\survival\placeholder\PAPIHook.class
 com\emporium\survival\listener\ReturnOnDeathListener$1.class
 com\emporium\survival\commands\survival\economy\BillfordCommand.class
@@ -103,11 +106,13 @@ com\emporium\survival\listener\UpdateBookListener$1.class
 com\emporium\survival\manager\PlayerDataManager.class
 com\emporium\survival\commands\premium\milk_plus_rank\RepairCommand.class
 com\emporium\survival\listener\UpdateBookListener.class
+com\emporium\survival\manager\RestoreManager$5.class
 com\emporium\survival\commands\premium\milk_rank\BottleXpStore.class
 com\emporium\survival\listener\SpawnClickListener.class
 com\emporium\survival\listener\DuelListener.class
 com\emporium\survival\commands\survival\IgnoreCommand.class
 com\emporium\survival\commands\survival\SpawnCommand.class
+com\emporium\survival\manager\RestoreManager$2$1.class
 com\emporium\survival\commands\survival\economy\ShopCommand$BuyingSession.class
 com\emporium\survival\manager\SpawnManager.class
 com\emporium\survival\listener\RTPProtectionListener.class
@@ -115,6 +120,7 @@ com\emporium\survival\commands\admin\SpectatorMode$1.class
 com\emporium\survival\manager\RestoreManager.class
 com\antixray\PlatformCompatibility$FoliaTaskWrapper.class
 com\emporium\survival\manager\TeleportManager$1.class
+com\emporium\survival\manager\RestoreManager$4.class
 com\emporium\survival\link\LinkService$GenerateHandler.class
 com\emporium\survival\commands\discord\DiscordCommand.class
 com\lunarclient\apollo\Apollo$ModuleManager.class
@@ -175,6 +181,7 @@ com\emporium\survival\commands\survival\TpaCommand$2.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp$LookupType.class
 com\emporium\survival\commands\survival\economy\BaltopCommand$2.class
 com\emporium\survival\mathematics\MathematicsQuestions$1.class
+com\emporium\survival\manager\RestoreManager$2$2.class
 com\emporium\survival\commands\DuelCommand$2.class
 com\emporium\survival\commands\admin\player\InventoryLookUp$LookupHolder.class
 com\emporium\survival\commands\admin\player\EnderChestLookUp.class
