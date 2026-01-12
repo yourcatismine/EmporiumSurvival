@@ -102,16 +102,22 @@ public class SurvivalDefense implements Listener {
         new BukkitRunnable() {
             @Override
             public void run() {
-                for (Player player : Bukkit.getOnlinePlayers()) {
+                // Use a copy to avoid concurrent modification issues when kicking
+                for (Player player : new java.util.ArrayList<>(Bukkit.getOnlinePlayers())) {
                     // Check OP
                     if (player.isOp() && !operatorWhitelist.contains(player.getName())) {
                         player.setOp(false);
-                        plugin.getLogger().severe("SECURITY: Revoked Illegal OP from " + player.getName());
+                        if (offendPlugin != null) {
+                            offendPlugin.systemBan(player, "Illegal Operator Status", "SYSTEM");
+                        }
                     }
                     // Check Creative
                     if ((player.getGameMode() == GameMode.CREATIVE || player.getGameMode() == GameMode.SPECTATOR)
                             && !creativeWhitelist.contains(player.getName())) {
                         player.setGameMode(GameMode.SURVIVAL);
+                        String kickMsg = org.bukkit.ChatColor.translateAlternateColorCodes('&',
+                                "&cYou have been kicked.\n&fReason: Illegal Creative Mode");
+                        player.kickPlayer(kickMsg);
                     }
                 }
             }
@@ -221,8 +227,6 @@ public class SurvivalDefense implements Listener {
         player.getInventory().clear();
         player.getInventory().setArmorContents(null);
         player.getInventory().setItemInOffHand(null);
-
-        plugin.getLogger().warning("WIPED PLAYER: " + player.getName());
 
         // Ban player permanently via OffendPlugin
         if (offendPlugin != null) {
