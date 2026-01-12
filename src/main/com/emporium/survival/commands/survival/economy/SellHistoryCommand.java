@@ -124,7 +124,7 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
     private List<AggEntry> loadAggregatedHistory(UUID uid) {
         List<AggEntry> out = new ArrayList<>();
         try {
-            File histDir = new File(plugin.getDataFolder(), "economy/sell");
+            File histDir = new File(plugin.getDataFolder(), "economy/sell/history");
             if (!histDir.exists())
                 return out;
             File f = new File(histDir, uid.toString() + "-history.db");
@@ -278,7 +278,7 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
             if (p != null)
                 dataFolder = p.getDataFolder();
 
-            File f = new File(dataFolder, "economy/sell/" + uid.toString() + "-history.db");
+            File f = new File(dataFolder, "economy/sell/history/" + uid.toString() + "-history.db");
             if (!f.exists())
                 return 0.0;
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);

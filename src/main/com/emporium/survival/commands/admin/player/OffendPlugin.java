@@ -466,7 +466,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             // 4. Wipe Sell History (SellHistoryCommand)
             try {
                 File sellFile = new File(plugin.getDataFolder(),
-                        "economy/sell/" + target.getUniqueId() + "-history.db");
+                        "economy/sell/history/" + target.getUniqueId() + "-history.db");
                 if (sellFile.exists()) {
                     sellFile.delete();
                 }

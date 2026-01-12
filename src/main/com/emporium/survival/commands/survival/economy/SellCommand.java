@@ -221,9 +221,9 @@ public class SellCommand implements CommandExecutor, Listener {
                     }
 
                     // Record sold items into per-player history (save to
-                    // plugin/economy/sell/{uuid}-history.db)
+                    // plugin/economy/sell/history/{uuid}-history.db)
                     try {
-                        File histDir = new File(plugin.getDataFolder(), "economy/sell");
+                        File histDir = new File(plugin.getDataFolder(), "economy/sell/history");
                         if (!histDir.exists())
                             histDir.mkdirs();
                         File hf = new File(histDir, player.getUniqueId().toString() + "-history.db");
