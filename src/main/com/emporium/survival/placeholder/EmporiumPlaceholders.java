@@ -163,9 +163,7 @@ public class EmporiumPlaceholders extends PlaceholderExpansion {
             return String.format("%.1f", value / 1_000_000.0).replaceAll("\\.0", "") + "m";
         if (abs >= 1_000.0)
             return String.format("%.1f", value / 1_000.0).replaceAll("\\.0", "") + "k";
-        if (value == (long) value)
-            return String.format("%.0f", value);
-        return String.format("%.2f", value).replaceAll("(?:\\.0+)$", "");
+        return String.valueOf((long) value);
     }
 
     private String formatPlaytime(long ticks) {

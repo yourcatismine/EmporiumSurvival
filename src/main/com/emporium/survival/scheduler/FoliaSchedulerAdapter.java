@@ -5,6 +5,7 @@ import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitTask;
+import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 
 import java.util.concurrent.TimeUnit;
 
@@ -22,37 +23,40 @@ public class FoliaSchedulerAdapter implements SchedulerAdapter {
     @Override
     public BukkitTask runTask(Runnable task) {
         // On Folia, use the global region scheduler for global tasks
-        Bukkit.getGlobalRegionScheduler().run(plugin, scheduledTask -> task.run());
-        return new FoliaBukkitTaskWrapper(); // Return a dummy wrapper for compatibility
+        ScheduledTask st = Bukkit.getGlobalRegionScheduler().run(plugin, scheduledTask -> task.run());
+        return new FoliaBukkitTaskWrapper(st);
     }
 
     @Override
     public BukkitTask runTaskLater(Runnable task, long delay) {
-        Bukkit.getGlobalRegionScheduler().runDelayed(plugin, scheduledTask -> task.run(), delay);
-        return new FoliaBukkitTaskWrapper();
+        long d = Math.max(1L, delay);
+        ScheduledTask st = Bukkit.getGlobalRegionScheduler().runDelayed(plugin, scheduledTask -> task.run(), d);
+        return new FoliaBukkitTaskWrapper(st);
     }
 
     @Override
     public BukkitTask runTaskTimer(Runnable task, long delay, long period) {
-        Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, scheduledTask -> task.run(), delay, period);
-        return new FoliaBukkitTaskWrapper();
+        long d = Math.max(1L, delay);
+        long p = Math.max(1L, period);
+        ScheduledTask st = Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, scheduledTask -> task.run(), d, p);
+        return new FoliaBukkitTaskWrapper(st);
     }
 
     @Override
     public BukkitTask runTaskAsynchronously(Runnable task) {
-        Bukkit.getAsyncScheduler().runNow(plugin, scheduledTask -> task.run());
-        return new FoliaBukkitTaskWrapper();
+        ScheduledTask st = Bukkit.getAsyncScheduler().runNow(plugin, scheduledTask -> task.run());
+        return new FoliaBukkitTaskWrapper(st);
     }
 
     @Override
     public BukkitTask runTaskTimerAsynchronously(Runnable task, long delay, long period) {
         // Folia async scheduler uses time units, convert ticks to milliseconds (1 tick
         // = 50ms)
-        long delayMs = delay * 50;
-        long periodMs = period * 50;
-        Bukkit.getAsyncScheduler().runAtFixedRate(plugin, scheduledTask -> task.run(),
+        long delayMs = Math.max(1, delay) * 50;
+        long periodMs = Math.max(1, period) * 50;
+        ScheduledTask st = Bukkit.getAsyncScheduler().runAtFixedRate(plugin, scheduledTask -> task.run(),
                 delayMs, periodMs, TimeUnit.MILLISECONDS);
-        return new FoliaBukkitTaskWrapper();
+        return new FoliaBukkitTaskWrapper(st);
     }
 
     @Override
@@ -78,20 +82,27 @@ public class FoliaSchedulerAdapter implements SchedulerAdapter {
     @Override
     public void runEntityTaskLater(Entity entity, Runnable task, long delay) {
         // On Folia, run a delayed task on the entity's scheduler
-        entity.getScheduler().runDelayed(plugin, scheduledTask -> task.run(), null, delay);
+        long d = Math.max(1L, delay);
+        entity.getScheduler().runDelayed(plugin, scheduledTask -> task.run(), null, d);
     }
 
     @Override
     public void runLocationTaskLater(Location location, Runnable task, long delay) {
         // On Folia, run a delayed task on the region scheduler for this location
-        Bukkit.getRegionScheduler().runDelayed(plugin, location, scheduledTask -> task.run(), delay);
+        long d = Math.max(1L, delay);
+        Bukkit.getRegionScheduler().runDelayed(plugin, location, scheduledTask -> task.run(), d);
     }
 
     /**
      * Wrapper class to provide BukkitTask compatibility for Folia's ScheduledTask
      * This is a minimal implementation for basic compatibility
      */
-    private static class FoliaBukkitTaskWrapper implements BukkitTask {
+    private class FoliaBukkitTaskWrapper implements BukkitTask {
+        private final ScheduledTask task;
+
+        public FoliaBukkitTaskWrapper(ScheduledTask task) {
+            this.task = task;
+        }
 
         @Override
         public int getTaskId() {
@@ -100,22 +111,22 @@ public class FoliaSchedulerAdapter implements SchedulerAdapter {
 
         @Override
         public Plugin getOwner() {
-            return null;
+            return plugin;
         }
 
         @Override
         public boolean isSync() {
-            return true;
+            return true; // Approximation
         }
 
         @Override
         public boolean isCancelled() {
-            return false;
+            return task.isCancelled(); // ScheduledTask has isCancelled()
         }
 
         @Override
         public void cancel() {
-            // No-op, Folia tasks need to be cancelled via their ScheduledTask reference
+            task.cancel();
         }
     }
 }
