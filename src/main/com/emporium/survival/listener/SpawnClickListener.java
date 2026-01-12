@@ -29,38 +29,85 @@ public class SpawnClickListener implements Listener {
 
     private final Map<UUID, TeleportContext> pending = new HashMap<>();
 
-    public SpawnClickListener(EmporiumSurvival plugin) { this.plugin = plugin; }
+    public SpawnClickListener(EmporiumSurvival plugin) {
+        this.plugin = plugin;
+    }
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent e) {
-        if (e.getView() == null || e.getView().getTitle() == null) return;
-        if (!e.getView().getTitle().equals(SpawnCommand.GUI_TITLE)) return;
+        if (e.getView() == null || e.getView().getTitle() == null)
+            return;
+        if (!e.getView().getTitle().equals(SpawnCommand.GUI_TITLE))
+            return;
 
         // prevent moving items out of GUI
         e.setCancelled(true);
 
-        if (!(e.getWhoClicked() instanceof Player)) return;
+        if (!(e.getWhoClicked() instanceof Player))
+            return;
         Player p = (Player) e.getWhoClicked();
 
         // determine configured spawns
         java.util.List<String> names = new java.util.ArrayList<>();
         if (plugin != null && plugin.getSpawnManager() != null) {
-            try { names.addAll(plugin.getSpawnManager().listSpawns()); } catch (Throwable ignored) {}
+            try {
+                names.addAll(plugin.getSpawnManager().listSpawns());
+            } catch (Throwable ignored) {
+            }
         }
 
         int idx = e.getRawSlot();
+
+        // Handle Random Spawn Click (Slot 49)
+        if (idx == 49) {
+            if (plugin.getTeleportManager() != null && !names.isEmpty()) {
+                try {
+                    p.closeInventory();
+                } catch (Throwable ignored) {
+                }
+                try {
+                    p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f);
+                } catch (Throwable ignored) {
+                }
+
+                // Pick random spawn
+                String randomName = names.get(new java.util.Random().nextInt(names.size()));
+                org.bukkit.Location tgt = null;
+                try {
+                    tgt = plugin.getSpawnManager().getSpawn(randomName);
+                } catch (Throwable ignored) {
+                }
+                if (tgt == null)
+                    tgt = p.getWorld().getSpawnLocation();
+
+                plugin.getTeleportManager().startCountdown(p, tgt, 5, "Random Spawn");
+            }
+            return;
+        }
+
         if (idx >= 0 && idx < names.size()) {
             // start centralized countdown via TeleportManager
             if (plugin.getTeleportManager() != null) {
                 // close GUI immediately
-                try { p.closeInventory(); } catch (Throwable ignored) {}
+                try {
+                    p.closeInventory();
+                } catch (Throwable ignored) {
+                }
                 // play tripwire click
-                try { p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f); } catch (Throwable ignored) {}
+                try {
+                    p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_TRIPWIRE_CLICK_ON, 1.0f, 1.0f);
+                } catch (Throwable ignored) {
+                }
                 String spawnName = names.get(idx);
                 org.bukkit.Location tgt = null;
-                try { tgt = plugin.getSpawnManager().getSpawn(spawnName); } catch (Throwable ignored) {}
-                if (tgt == null) tgt = p.getWorld().getSpawnLocation();
-                // display spawn numbers as 1-based (users see 1..N), avoid showing 0 for first slot
+                try {
+                    tgt = plugin.getSpawnManager().getSpawn(spawnName);
+                } catch (Throwable ignored) {
+                }
+                if (tgt == null)
+                    tgt = p.getWorld().getSpawnLocation();
+                // display spawn numbers as 1-based (users see 1..N), avoid showing 0 for first
+                // slot
                 plugin.getTeleportManager().startCountdown(p, tgt, 5, String.valueOf(idx + 1));
             }
         }
@@ -68,23 +115,40 @@ public class SpawnClickListener implements Listener {
 
     private void cancelPending(UUID uid, boolean playSound) {
         TeleportContext t = pending.remove(uid);
-        if (t == null) return;
-        try { t.task.cancel(); } catch (Throwable ignored) {}
+        if (t == null)
+            return;
+        try {
+            t.task.cancel();
+        } catch (Throwable ignored) {
+        }
         try {
             Player p = plugin.getServer().getPlayer(uid);
             if (p != null) {
                 String cancel = ChatColor.translateAlternateColorCodes('&', "&cTeleport cancelled");
-                try { p.sendMessage(cancel); } catch (Throwable ignored) {}
-                try { p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(cancel)); } catch (Throwable ignored) {}
-                if (playSound) try { p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f); } catch (Throwable ignored) {}
+                try {
+                    p.sendMessage(cancel);
+                } catch (Throwable ignored) {
+                }
+                try {
+                    p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(cancel));
+                } catch (Throwable ignored) {
+                }
+                if (playSound)
+                    try {
+                        p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_VILLAGER_NO, 1.0f, 1.0f);
+                    } catch (Throwable ignored) {
+                    }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent e) {
-        if (e.getView() == null || e.getView().getTitle() == null) return;
-        if (!e.getView().getTitle().equals(SpawnCommand.GUI_TITLE)) return;
+        if (e.getView() == null || e.getView().getTitle() == null)
+            return;
+        if (!e.getView().getTitle().equals(SpawnCommand.GUI_TITLE))
+            return;
         e.setCancelled(true);
     }
 }

@@ -823,6 +823,12 @@ public class EmporiumSurvival extends JavaPlugin {
         } catch (Throwable ignored) {
         }
 
+        // Hook into PlaceholderAPI
+        try {
+            new com.emporium.survival.placeholder.PAPIHook(this).register();
+        } catch (Throwable ignored) {
+        }
+
         // Start the stacking task
         startStackingTask();
     }
