@@ -10,6 +10,7 @@ softdepend:
   - Vault
 depend:
   - ProtocolLib
+folia-supported: true
 permissions:
   emporium.enderchest.extend:
     description: Allow player to use extended ender chest (larger slot count)

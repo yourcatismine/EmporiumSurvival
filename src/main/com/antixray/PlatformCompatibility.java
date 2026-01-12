@@ -10,14 +10,15 @@ import java.util.function.Consumer;
 
 /**
  * Platform compatibility layer for handling different server implementations
- * Supports both Folia (region-based threading) and Paper/Spigot (traditional threading)
+ * Supports both Folia (region-based threading) and Paper/Spigot (traditional
+ * threading)
  */
 public class PlatformCompatibility {
-    
+
     private static Boolean isFolia = null;
     private static Boolean hasGlobalRegionScheduler = null;
     private static Boolean hasRegionScheduler = null;
-    
+
     /**
      * Detect if the server is running Folia
      */
@@ -32,7 +33,7 @@ public class PlatformCompatibility {
         }
         return isFolia;
     }
-    
+
     /**
      * Check if GlobalRegionScheduler is available
      */
@@ -47,7 +48,7 @@ public class PlatformCompatibility {
         }
         return hasGlobalRegionScheduler;
     }
-    
+
     /**
      * Check if RegionScheduler is available
      */
@@ -62,7 +63,7 @@ public class PlatformCompatibility {
         }
         return hasRegionScheduler;
     }
-    
+
     /**
      * Run a task on the appropriate scheduler
      * For Folia: Uses GlobalRegionScheduler
@@ -77,15 +78,17 @@ public class PlatformCompatibility {
                 runMethod.invoke(globalScheduler, plugin, (Consumer<Object>) scheduledTask -> task.run());
             } catch (Exception e) {
                 // Fallback to Bukkit scheduler if Folia method fails
-                plugin.getLogger().warning("Failed to use Folia GlobalRegionScheduler, falling back to Bukkit scheduler: " + e.getMessage());
-                Bukkit.getScheduler().runTask(plugin, task);
+                plugin.getLogger()
+                        .warning("Failed to use Folia GlobalRegionScheduler, falling back to Bukkit scheduler: "
+                                + e.getMessage());
+                ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(task);
             }
         } else {
             // Use traditional Bukkit scheduler for Paper/Spigot
-            Bukkit.getScheduler().runTask(plugin, task);
+            ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(task);
         }
     }
-    
+
     /**
      * Run a task later on the appropriate scheduler
      */
@@ -94,20 +97,25 @@ public class PlatformCompatibility {
             try {
                 // Use Folia's GlobalRegionScheduler with delay
                 Object globalScheduler = Bukkit.class.getMethod("getGlobalRegionScheduler").invoke(null);
-                Method runDelayedMethod = globalScheduler.getClass().getMethod("runDelayed", Plugin.class, Consumer.class, long.class);
-                Object scheduledTask = runDelayedMethod.invoke(globalScheduler, plugin, (Consumer<Object>) st -> task.run(), delay);
-                
+                Method runDelayedMethod = globalScheduler.getClass().getMethod("runDelayed", Plugin.class,
+                        Consumer.class, long.class);
+                Object scheduledTask = runDelayedMethod.invoke(globalScheduler, plugin,
+                        (Consumer<Object>) st -> task.run(), delay);
+
                 // Return a dummy BukkitTask for compatibility
                 return new FoliaTaskWrapper(scheduledTask);
             } catch (Exception e) {
-                plugin.getLogger().warning("Failed to use Folia GlobalRegionScheduler for delayed task, falling back to Bukkit scheduler: " + e.getMessage());
-                return Bukkit.getScheduler().runTaskLater(plugin, task, delay);
+                plugin.getLogger().warning(
+                        "Failed to use Folia GlobalRegionScheduler for delayed task, falling back to Bukkit scheduler: "
+                                + e.getMessage());
+                return ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskLater(task,
+                        delay);
             }
         } else {
-            return Bukkit.getScheduler().runTaskLater(plugin, task, delay);
+            return ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskLater(task, delay);
         }
     }
-    
+
     /**
      * Run a task at a specific location (region-aware for Folia)
      */
@@ -116,18 +124,20 @@ public class PlatformCompatibility {
             try {
                 // Use Folia's RegionScheduler
                 Object regionScheduler = Bukkit.class.getMethod("getRegionScheduler").invoke(null);
-                Method runMethod = regionScheduler.getClass().getMethod("run", Plugin.class, Location.class, Consumer.class);
+                Method runMethod = regionScheduler.getClass().getMethod("run", Plugin.class, Location.class,
+                        Consumer.class);
                 runMethod.invoke(regionScheduler, plugin, location, (Consumer<Object>) scheduledTask -> task.run());
             } catch (Exception e) {
-                plugin.getLogger().warning("Failed to use Folia RegionScheduler, falling back to Bukkit scheduler: " + e.getMessage());
-                Bukkit.getScheduler().runTask(plugin, task);
+                plugin.getLogger().warning(
+                        "Failed to use Folia RegionScheduler, falling back to Bukkit scheduler: " + e.getMessage());
+                ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(task);
             }
         } else {
             // For Paper/Spigot, just run the task normally
-            Bukkit.getScheduler().runTask(plugin, task);
+            ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(task);
         }
     }
-    
+
     /**
      * Check if current thread owns the region for the given location
      * For Folia: Uses Bukkit.isOwnedByCurrentRegion()
@@ -147,7 +157,7 @@ public class PlatformCompatibility {
             return true;
         }
     }
-    
+
     /**
      * Get platform information for debugging
      */
@@ -159,32 +169,32 @@ public class PlatformCompatibility {
         info.append(", Server Version: ").append(Bukkit.getVersion());
         return info.toString();
     }
-    
+
     /**
      * Wrapper class for Folia tasks to provide BukkitTask compatibility
      */
     private static class FoliaTaskWrapper implements BukkitTask {
         private final Object foliaTask;
-        
+
         public FoliaTaskWrapper(Object foliaTask) {
             this.foliaTask = foliaTask;
         }
-        
+
         @Override
         public int getTaskId() {
             return -1; // Folia tasks don't have traditional IDs
         }
-        
+
         @Override
         public Plugin getOwner() {
             return null; // Not easily accessible from Folia task
         }
-        
+
         @Override
         public boolean isSync() {
             return true; // Folia tasks are always sync within their region
         }
-        
+
         @Override
         public boolean isCancelled() {
             try {
@@ -194,7 +204,7 @@ public class PlatformCompatibility {
                 return false;
             }
         }
-        
+
         @Override
         public void cancel() {
             try {

@@ -46,7 +46,8 @@ public class MathematicsQuestions implements Listener {
     private void loadConfig() {
         File data = plugin.getDataFolder();
         File folder = new File(data, "mathemathics");
-        if (!folder.exists()) folder.mkdirs();
+        if (!folder.exists())
+            folder.mkdirs();
         File file = new File(folder, "config.yml");
         if (!file.exists()) {
             plugin.saveResource("mathemathics/config.yml", false);
@@ -69,7 +70,8 @@ public class MathematicsQuestions implements Listener {
     }
 
     private void startEvent() {
-        if (active) return;
+        if (active)
+            return;
         answeredPlayers.clear();
         active = true;
         generateQuestion();
@@ -80,7 +82,8 @@ public class MathematicsQuestions implements Listener {
             String chatTpl = cfg.getString("chat_message", "&6Math Question: &a{question} &7(Answer in chat)");
             String chat = colorize(chatTpl.replace("{question}", currentQuestion));
             Bukkit.broadcastMessage(chat);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
 
         countdownTask = new BukkitRunnable() {
             @Override
@@ -95,7 +98,8 @@ public class MathematicsQuestions implements Listener {
                     return;
                 }
                 playTickSounds();
-                sendActionbarAll(replacePlaceholders(cfg.getString("actionbar", "&fTime Remaining : &a{countdown}"), "{countdown}", String.valueOf(countdownRemaining)));
+                sendActionbarAll(replacePlaceholders(cfg.getString("actionbar", "&fTime Remaining : &a{countdown}"),
+                        "{countdown}", String.valueOf(countdownRemaining)));
                 countdownRemaining--;
             }
         };
@@ -106,7 +110,8 @@ public class MathematicsQuestions implements Listener {
         active = false;
         currentQuestion = null;
         currentAnswer = 0;
-        if (countdownTask != null) countdownTask.cancel();
+        if (countdownTask != null)
+            countdownTask.cancel();
     }
 
     private void generateQuestion() {
@@ -156,8 +161,10 @@ public class MathematicsQuestions implements Listener {
     }
 
     private static final Pattern HEX_PATTERN = Pattern.compile("#([A-Fa-f0-9]{6})");
+
     private static String colorize(String input) {
-        if (input == null) return "";
+        if (input == null)
+            return "";
         // First translate ampersand codes
         String out = ChatColor.translateAlternateColorCodes('&', input);
         // Replace hex codes like #RRGGBB with ChatColor.of(...) sequences
@@ -188,16 +195,19 @@ public class MathematicsQuestions implements Listener {
 
     @EventHandler
     public void onChat(AsyncPlayerChatEvent e) {
-        if (!active) return;
+        if (!active)
+            return;
         Player p = e.getPlayer();
-        if (answeredPlayers.contains(p.getUniqueId())) return;
+        if (answeredPlayers.contains(p.getUniqueId()))
+            return;
         String msg = e.getMessage().trim();
         try {
             int guess = Integer.parseInt(msg);
             if (guess == currentAnswer) {
                 answeredPlayers.add(p.getUniqueId());
                 // announceWinner interacts with Bukkit API; schedule on main thread
-                Bukkit.getScheduler().runTask(plugin, () -> announceWinner(p, msg));
+                ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter()
+                        .runTask(() -> announceWinner(p, msg));
             }
         } catch (NumberFormatException ignored) {
         }
@@ -205,13 +215,17 @@ public class MathematicsQuestions implements Listener {
 
     private void announceWinner(Player p, String response) {
         active = false;
-        if (countdownTask != null) countdownTask.cancel();
+        if (countdownTask != null)
+            countdownTask.cancel();
         String title = ChatColor.translateAlternateColorCodes('&', cfg.getString("success.title", "&aᴄᴏɴɢʀᴀᴛᴜʟᴀᴛɪᴏɴѕ"));
         String rawSub = cfg.getString("success.subtitle", "&a{PLAYER} &a{question}&7 = &a{answer}");
-        String sub = ChatColor.translateAlternateColorCodes('&', rawSub.replace("{PLAYER}", p.getName()).replace("{question}", currentQuestion).replace("{answer}", String.valueOf(currentAnswer)).replace("{response}", response));
+        String sub = ChatColor.translateAlternateColorCodes('&',
+                rawSub.replace("{PLAYER}", p.getName()).replace("{question}", currentQuestion)
+                        .replace("{answer}", String.valueOf(currentAnswer)).replace("{response}", response));
         p.sendTitle(title, sub, 10, cfg.getInt("title_ticks", 60), 10);
         List<String> sounds = cfg.getStringList("success.sounds");
-        for (String s : sounds) playSoundSafe(p, s);
+        for (String s : sounds)
+            playSoundSafe(p, s);
         // Give configured rewards for this question type if available
         try {
             File rewardsDir = new File(plugin.getDataFolder(), "mathemathics/rewards");
@@ -225,26 +239,32 @@ public class MathematicsQuestions implements Listener {
                     for (Object o : items) {
                         if (o instanceof org.bukkit.inventory.ItemStack) {
                             org.bukkit.inventory.ItemStack is = (org.bukkit.inventory.ItemStack) o;
-                            if (is != null) stacks.add(is);
+                            if (is != null)
+                                stacks.add(is);
                         }
                     }
                     if (!stacks.isEmpty()) {
                         // pick one random item to give
                         org.bukkit.inventory.ItemStack chosen = stacks.get(random.nextInt(stacks.size()));
                         if (chosen != null) {
-                            java.util.Map<Integer, org.bukkit.inventory.ItemStack> left = p.getInventory().addItem(chosen);
+                            java.util.Map<Integer, org.bukkit.inventory.ItemStack> left = p.getInventory()
+                                    .addItem(chosen);
                             if (left != null && !left.isEmpty()) {
                                 p.getWorld().dropItemNaturally(p.getLocation(), left.values().iterator().next());
                             }
                         }
                         // notify the player about received reward
-                        String recvTpl = cfg.getString("messages.reward_received", "&aYou received rewards for answering {question} = {answer}");
-                        String recvMsg = colorize(recvTpl.replace("{question}", currentQuestion).replace("{answer}", String.valueOf(currentAnswer)).replace("{type}", (currentType == null ? "default" : currentType)));
+                        String recvTpl = cfg.getString("messages.reward_received",
+                                "&aYou received rewards for answering {question} = {answer}");
+                        String recvMsg = colorize(recvTpl.replace("{question}", currentQuestion)
+                                .replace("{answer}", String.valueOf(currentAnswer))
+                                .replace("{type}", (currentType == null ? "default" : currentType)));
                         p.sendMessage(recvMsg);
                     }
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
         endEvent();
     }
 
@@ -252,17 +272,20 @@ public class MathematicsQuestions implements Listener {
         String rawTitle = cfg.getString("no_answer.title", "&cTime's Up!");
         String rawSub = cfg.getString("no_answer.subtitle", "&7The answer was: &a{question} = {answer}");
         String title = colorize(rawTitle);
-        String sub = colorize(rawSub.replace("{question}", currentQuestion).replace("{answer}", String.valueOf(currentAnswer)));
+        String sub = colorize(
+                rawSub.replace("{question}", currentQuestion).replace("{answer}", String.valueOf(currentAnswer)));
         for (Player p : Bukkit.getOnlinePlayers()) {
             p.sendTitle(title, sub, 10, cfg.getInt("title_ticks", 60), 10);
             // play configured no-answer sounds per player
             List<String> sounds = cfg.getStringList("no_answer.sounds");
-            for (String s : sounds) playSoundSafe(p, s);
+            for (String s : sounds)
+                playSoundSafe(p, s);
         }
     }
 
     private void playSoundSafe(Player p, String name) {
-        if (name == null || name.isEmpty()) return;
+        if (name == null || name.isEmpty())
+            return;
         try {
             Sound sound = Sound.valueOf(name.toUpperCase().replace(':', '_').replace('.', '_'));
             p.playSound(p.getLocation(), sound, 1f, 1f);
@@ -272,7 +295,8 @@ public class MathematicsQuestions implements Listener {
     }
 
     private String replacePlaceholders(String input, String key, String val) {
-        if (input == null) return "";
+        if (input == null)
+            return "";
         return input.replace(key, val);
     }
 }

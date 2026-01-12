@@ -12,6 +12,9 @@ import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.plugin.PluginManager;
 
 import com.emporium.survival.commands.admin.ReloadCommand;
+import com.emporium.survival.scheduler.SchedulerAdapter;
+import com.emporium.survival.scheduler.BukkitSchedulerAdapter;
+import com.emporium.survival.scheduler.FoliaSchedulerAdapter;
 
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
@@ -92,6 +95,8 @@ public class EmporiumSurvival extends JavaPlugin {
     private com.emporium.survival.commands.survival.economy.ShopCommand shopCommand;
     private com.emporium.survival.security.SurvivalDefense survivalDefense;
     private com.emporium.survival.commands.admin.player.OffendPlugin offendPlugin;
+    // Scheduler adapter for Folia/Paper compatibility
+    private SchedulerAdapter schedulerAdapter;
     // One-time queued update book pages (cleared after shown once)
     private volatile java.util.List<String> queuedUpdateBookPages = null;
     // Players who were presented the update book GUI and are expected to edit/sign
@@ -195,8 +200,37 @@ public class EmporiumSurvival extends JavaPlugin {
         restoreConfig = YamlConfiguration.loadConfiguration(restoreFile);
     }
 
+    /**
+     * Initialize the scheduler adapter based on whether the server is running Folia
+     * or Bukkit/Paper
+     */
+    private void initializeSchedulerAdapter() {
+        try {
+            // Try to load a Folia-specific class to detect if we're running on Folia
+            Class.forName("io.papermc.paper.threadedregions.scheduler.RegionScheduler");
+            schedulerAdapter = new FoliaSchedulerAdapter(this);
+            getLogger().info("Folia detected - using Folia scheduler adapter");
+        } catch (ClassNotFoundException e) {
+            // Folia classes not found, use standard Bukkit scheduler
+            schedulerAdapter = new BukkitSchedulerAdapter(this);
+            getLogger().info("Using Bukkit/Paper scheduler adapter");
+        }
+    }
+
+    /**
+     * Get the scheduler adapter for cross-platform scheduling
+     * 
+     * @return the scheduler adapter
+     */
+    public SchedulerAdapter getSchedulerAdapter() {
+        return schedulerAdapter;
+    }
+
     @Override
     public void onEnable() {
+        // Initialize scheduler adapter based on platform (Folia or Bukkit/Paper)
+        initializeSchedulerAdapter();
+
         // Load configuration
         saveDefaultConfig();
         loadConfigValues();

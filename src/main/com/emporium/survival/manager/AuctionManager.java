@@ -89,12 +89,12 @@ public class AuctionManager {
         // cancel existing
         try {
             if (purgeTaskId != -1)
-                Bukkit.getScheduler().cancelTask(purgeTaskId);
+                plugin.getSchedulerAdapter().cancelTask(purgeTaskId);
         } catch (Exception ignored) {
         }
 
         // Run every hour (72000 ticks)
-        purgeTaskId = Bukkit.getScheduler().runTaskTimer(plugin, this::purgeExpiredAuctions, 20L, 72000L).getTaskId();
+        purgeTaskId = plugin.getSchedulerAdapter().runTaskTimer(this::purgeExpiredAuctions, 20L, 72000L).getTaskId();
         plugin.getLogger().info("Scheduled auction purge task (every hour). TaskId=" + purgeTaskId);
     }
 

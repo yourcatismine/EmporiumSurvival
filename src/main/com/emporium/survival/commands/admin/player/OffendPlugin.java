@@ -145,7 +145,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             String input = args[0];
 
             // ASYNC Processing
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            plugin.getSchedulerAdapter().runTaskAsynchronously(() -> {
                 DatabaseManager.BanInfo info = null;
 
                 // 1. Try online player first (Fast)
@@ -169,7 +169,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                 // names.
 
                 DatabaseManager.BanInfo finalInfo = info;
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                plugin.getSchedulerAdapter().runTask(() -> {
                     if (finalInfo != null
                             && (finalInfo.expire == -1 || finalInfo.expire > System.currentTimeMillis())) {
                         SimpleDateFormat sdf = new SimpleDateFormat("MMM dd, yyyy HH:mm");
@@ -211,7 +211,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             }
 
             String targetName = args[0];
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            plugin.getSchedulerAdapter().runTaskAsynchronously(() -> {
                 DatabaseManager.BanInfo info = dbManager.getBanInfoByName(targetName);
                 if (info != null) {
                     // Safe unban by name (verified in DB)
@@ -222,7 +222,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                         dbManager.resetOffenseCount(info.uuid, info.reasonKey);
                     }
 
-                    Bukkit.getScheduler().runTask(plugin, () -> sender
+                    plugin.getSchedulerAdapter().runTask(() -> sender
                             .sendMessage(
                                     ChatColor.GREEN + "Successfully unbanned " + ChatColor.YELLOW + info.playerName));
                 } else {
@@ -238,7 +238,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                                 dbManager.resetOffenseCount(u.toString(), uuidInfo.reasonKey);
                             }
 
-                            Bukkit.getScheduler().runTask(plugin, () -> sender
+                            plugin.getSchedulerAdapter().runTask(() -> sender
                                     .sendMessage(
                                             ChatColor.GREEN + "Successfully unbanned UUID " + ChatColor.YELLOW + u));
                             return;
@@ -247,7 +247,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                     }
 
                     // Report failure without attempting API lookup
-                    Bukkit.getScheduler().runTask(plugin,
+                    plugin.getSchedulerAdapter().runTask(
                             () -> sender.sendMessage(ChatColor.RED + "No active ban found for '" + targetName + "'."));
                 }
             });
@@ -283,7 +283,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
 
             // Async lookup for offline player
             sender.sendMessage(ChatColor.GRAY + "Looking up player '" + targetName + "'...");
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            plugin.getSchedulerAdapter().runTaskAsynchronously(() -> {
                 try {
                     OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
                     if (!target.hasPlayedBefore() && !target.isOnline()) {
@@ -312,7 +312,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
         // Let's ensure this runs on async thread.
 
         if (Bukkit.isPrimaryThread()) {
-            Bukkit.getScheduler().runTaskAsynchronously(plugin,
+            plugin.getSchedulerAdapter().runTaskAsynchronously(
                     () -> processOffend(sender, target, displayTargetName, reasonKey));
             return;
         }
@@ -361,7 +361,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
 
         // 5. Switch back to Main Thread for Kick & Effects
         String finalRawDuration = rawDuration; // For lambda
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        plugin.getSchedulerAdapter().runTask(() -> {
             if (wipeData)
                 wipePlayerData(target);
 
@@ -508,13 +508,13 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
     }
 
     public void systemBan(OfflinePlayer target, String reason, String source) {
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.getSchedulerAdapter().runTaskAsynchronously(() -> {
             // Check if player is already permanently banned
             if (dbManager.isBanned(target.getUniqueId())) {
                 DatabaseManager.BanInfo existingBan = dbManager.getBanInfo(target.getUniqueId());
                 if (existingBan != null && existingBan.expire == -1) {
                     // Player is already permanently banned, just kick them if online
-                    Bukkit.getScheduler().runTask(plugin, () -> {
+                    plugin.getSchedulerAdapter().runTask(() -> {
                         if (target.isOnline()) {
                             String kickMsg = ChatColor.translateAlternateColorCodes('&',
                                     "&cYou have been banned.\n&fReason: " + existingBan.reason);
@@ -545,7 +545,7 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                     source); // Banned By
 
             // Kick player & Wipe Data (Sync)
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            plugin.getSchedulerAdapter().runTask(() -> {
                 // Wipe player data on main thread
                 wipePlayerData(target);
 

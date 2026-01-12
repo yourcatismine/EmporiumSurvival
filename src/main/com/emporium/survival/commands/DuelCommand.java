@@ -757,7 +757,7 @@ public class DuelCommand implements CommandExecutor, TabCompleter {
                             target.playSound(target.getLocation(), "minecraft:block.note_block.bell", 1.0f, 1.0f);
                         }
                         // repeat shortly after to ensure client receives it
-                        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                        plugin.getSchedulerAdapter().runTaskLater(() -> {
                             try {
                                 target.playSound(target.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_BELL, 1.0f,
                                         1.0f);

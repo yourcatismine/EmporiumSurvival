@@ -664,7 +664,7 @@ public class ShopCommand implements CommandExecutor, Listener {
                     new net.md_5.bungee.api.chat.TextComponent(errorMsg));
             playSound(player, Sound.ENTITY_VILLAGER_NO);
             // Re-open the confirmation GUI to keep it open
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            plugin.getSchedulerAdapter().runTaskLater(() -> {
                 if (shardPurchaseSessions.containsKey(player.getUniqueId())) {
                     openShardConfirmation(player, session);
                 }

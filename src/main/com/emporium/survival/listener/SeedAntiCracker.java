@@ -36,13 +36,17 @@ public class SeedAntiCracker implements Listener {
         this.action = plugin.getConfig().getString("settings.seed-anti-cracker.action", "cancel").toLowerCase();
         long minutes = plugin.getConfig().getLong("settings.seed-anti-cracker.ban-duration-minutes", 0L);
         this.banDurationMillis = minutes > 0 ? minutes * 60L * 1000L : 0L;
-        this.banReason = plugin.getConfig().getString("settings.seed-anti-cracker.ban-reason", "Attempted to obtain world seed");
-        this.kickMessage = plugin.getConfig().getString("settings.seed-anti-cracker.kick-message", "You are not allowed to use that command.");
+        this.banReason = plugin.getConfig().getString("settings.seed-anti-cracker.ban-reason",
+                "Attempted to obtain world seed");
+        this.kickMessage = plugin.getConfig().getString("settings.seed-anti-cracker.kick-message",
+                "You are not allowed to use that command.");
 
         // Spoof settings
         this.spoofMode = plugin.getConfig().getString("settings.seed-anti-cracker.spoof.mode", "random").toLowerCase();
-        this.spoofStaticSeed = plugin.getConfig().getString("settings.seed-anti-cracker.spoof.static-seed", "1234567890123456789");
-        this.spoofFormat = plugin.getConfig().getString("settings.seed-anti-cracker.spoof.message-format", "World seed: {seed}");
+        this.spoofStaticSeed = plugin.getConfig().getString("settings.seed-anti-cracker.spoof.static-seed",
+                "1234567890123456789");
+        this.spoofFormat = plugin.getConfig().getString("settings.seed-anti-cracker.spoof.message-format",
+                "World seed: {seed}");
 
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
     }
@@ -50,17 +54,21 @@ public class SeedAntiCracker implements Listener {
     @EventHandler
     public void onPlayerCommand(PlayerCommandPreprocessEvent event) {
         String message = event.getMessage();
-        if (message == null) return;
+        if (message == null)
+            return;
         String lower = message.toLowerCase().trim();
 
         // match commands starting with /seed (covers /seed and /seed ...)
-        if (!lower.startsWith("/seed")) return;
+        if (!lower.startsWith("/seed"))
+            return;
 
         Player player = event.getPlayer();
-        if (player.isOp()) return; // allow ops
+        if (player.isOp())
+            return; // allow ops
 
         String worldName = player.getWorld().getName();
-        if (worlds != null && !worlds.isEmpty() && !worlds.contains(worldName)) return;
+        if (worlds != null && !worlds.isEmpty() && !worlds.contains(worldName))
+            return;
 
         // Cancel the command and take configured action
         event.setCancelled(true);
@@ -86,7 +94,7 @@ public class SeedAntiCracker implements Listener {
                     }
                     if (banDurationMillis > 0) {
                         long ticks = Math.max(1L, banDurationMillis / 50L);
-                        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                        ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskLater(() -> {
                             String pardCmd = "pardon " + player.getName();
                             try {
                                 Bukkit.dispatchCommand(Bukkit.getConsoleSender(), pardCmd);
@@ -103,7 +111,8 @@ public class SeedAntiCracker implements Listener {
                     fakeSeed = spoofStaticSeed;
                 } else {
                     long v = random.nextLong();
-                    if (v == Long.MIN_VALUE) v = 0;
+                    if (v == Long.MIN_VALUE)
+                        v = 0;
                     fakeSeed = Long.toString(Math.abs(v));
                 }
                 String msg = spoofFormat.replace("{seed}", fakeSeed);

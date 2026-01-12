@@ -37,7 +37,7 @@ public class ShardsCommand implements CommandExecutor, TabCompleter, Listener {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
 
         // Async Cache Loading
-        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+        plugin.getSchedulerAdapter().runTaskAsynchronously(() -> {
             for (OfflinePlayer p : Bukkit.getOfflinePlayers()) {
                 if (p.getName() != null) {
                     playerCache.add(p.getName());

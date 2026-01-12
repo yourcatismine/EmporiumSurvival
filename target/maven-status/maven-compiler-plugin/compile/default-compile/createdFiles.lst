@@ -21,6 +21,7 @@ com\emporium\survival\listener\TpaClickListener.class
 com\antixray\ChunkPacketListenerPE.class
 com\emporium\survival\manager\AuctionManager.class
 com\emporium\survival\listener\SeedAntiCracker.class
+com\emporium\survival\scheduler\FoliaSchedulerAdapter$FoliaBukkitTaskWrapper.class
 com\antixray\EmporiumAntiXPlugin.class
 com\emporium\survival\commands\auction\AuctionCommand.class
 com\emporium\survival\commands\survival\economy\BaltopCommand$1.class
@@ -107,6 +108,7 @@ com\emporium\survival\manager\PlayerDataManager.class
 com\emporium\survival\commands\premium\milk_plus_rank\RepairCommand.class
 com\emporium\survival\listener\UpdateBookListener.class
 com\emporium\survival\manager\RestoreManager$5.class
+com\emporium\survival\scheduler\SchedulerAdapter.class
 com\emporium\survival\commands\premium\milk_rank\BottleXpStore.class
 com\emporium\survival\listener\SpawnClickListener.class
 com\emporium\survival\listener\DuelListener.class
@@ -134,6 +136,7 @@ com\lunarclient\apollo\module\richpresence\ServerRichPresence.class
 com\emporium\survival\commands\premium\milk_plus_rank\flyCommand.class
 com\emporium\survival\security\SurvivalDefense.class
 com\lunarclient\apollo\module\richpresence\ServerRichPresence$Builder.class
+com\emporium\survival\scheduler\FoliaSchedulerAdapter.class
 com\emporium\survival\commands\admin\RestoreCommand.class
 com\emporium\survival\listener\DeathMessageListener$1.class
 com\emporium\survival\listener\DuelMovementListener.class
@@ -150,6 +153,7 @@ com\emporium\survival\commands\admin\server\AmethystCommand.class
 com\lunarclient\apollo\module\richpresence\RichPresence.class
 com\emporium\survival\commands\EmporiumCommand.class
 com\emporium\survival\commands\survival\economy\BaltopCommand$1$1.class
+com\emporium\survival\scheduler\BukkitSchedulerAdapter.class
 com\antixray\MessageFormatter.class
 com\emporium\survival\listener\ReturnOnDeathListener.class
 com\antixray\GeyserFloodgateSupport.class

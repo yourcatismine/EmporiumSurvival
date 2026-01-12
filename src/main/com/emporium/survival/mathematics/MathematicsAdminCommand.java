@@ -75,8 +75,10 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
     }
 
     private static final Pattern HEX_PATTERN = Pattern.compile("#([A-Fa-f0-9]{6})");
+
     private static String colorize(String input) {
-        if (input == null) return "";
+        if (input == null)
+            return "";
         String out = ChatColor.translateAlternateColorCodes('&', input);
         Matcher m = HEX_PATTERN.matcher(out);
         StringBuffer sb = new StringBuffer();
@@ -92,10 +94,19 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
     // InventoryHolder used to reliably identify rewards GUIs
     public static class RewardsHolder implements org.bukkit.inventory.InventoryHolder {
         private final String type;
-        public RewardsHolder(String type) { this.type = type; }
-        public String getType() { return type; }
+
+        public RewardsHolder(String type) {
+            this.type = type;
+        }
+
+        public String getType() {
+            return type;
+        }
+
         @Override
-        public Inventory getInventory() { return null; }
+        public Inventory getInventory() {
+            return null;
+        }
     }
 
     @Override
@@ -132,20 +143,23 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
         ItemMeta fm = filler.getItemMeta();
         fm.setDisplayName(fillerName);
         filler.setItemMeta(fm);
-        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, filler);
+        for (int i = 0; i < inv.getSize(); i++)
+            inv.setItem(i, filler);
 
         // Get question types from mathematics config
         File cfgFile = new File(plugin.getDataFolder(), "mathemathics/config.yml");
         YamlConfiguration cfg = YamlConfiguration.loadConfiguration(cfgFile);
         List<String> types = cfg.getStringList("question_types");
-        if (types.isEmpty()) types = Arrays.asList("multiply", "add", "subtract", "divide");
+        if (types.isEmpty())
+            types = Arrays.asList("multiply", "add", "subtract", "divide");
 
-        int[] slots = {10, 12, 14, 16};
+        int[] slots = { 10, 12, 14, 16 };
         for (int i = 0; i < Math.min(slots.length, types.size()); i++) {
             String t = types.get(i);
             ItemStack glass = new ItemStack(Material.GREEN_STAINED_GLASS_PANE);
             ItemMeta m = glass.getItemMeta();
-            String name = ChatColor.translateAlternateColorCodes('&', typeItemNameFmt.replace("{type}", t.substring(0,1).toUpperCase() + t.substring(1)));
+            String name = ChatColor.translateAlternateColorCodes('&',
+                    typeItemNameFmt.replace("{type}", t.substring(0, 1).toUpperCase() + t.substring(1)));
             m.setDisplayName(name);
             List<String> lore = new ArrayList<>();
             lore.add(ChatColor.translateAlternateColorCodes('&', typeItemLoreFmt.replace("{type}", t)));
@@ -180,16 +194,19 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
 
         // Load existing rewards file, populate inventory (excluding back slot)
         File rewardsDir = new File(plugin.getDataFolder(), "mathemathics/rewards");
-        if (!rewardsDir.exists()) rewardsDir.mkdirs();
+        if (!rewardsDir.exists())
+            rewardsDir.mkdirs();
         File f = new File(rewardsDir, type + ".yml");
         if (f.exists()) {
             YamlConfiguration yc = YamlConfiguration.loadConfiguration(f);
             List<?> items = yc.getList("items");
             if (items != null) {
                 for (int i = 0; i < Math.min(items.size(), inv.getSize()); i++) {
-                    if (i == 53) continue;
+                    if (i == 53)
+                        continue;
                     Object o = items.get(i);
-                    if (o instanceof ItemStack) inv.setItem(i, (ItemStack) o);
+                    if (o instanceof ItemStack)
+                        inv.setItem(i, (ItemStack) o);
                 }
             }
         }
@@ -199,13 +216,15 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent e) {
-        if (!(e.getWhoClicked() instanceof Player)) return;
+        if (!(e.getWhoClicked() instanceof Player))
+            return;
         Player p = (Player) e.getWhoClicked();
         // Use InventoryHolder to detect our custom GUIs reliably
         Inventory topInv = e.getView().getTopInventory();
         org.bukkit.inventory.InventoryHolder holder = topInv.getHolder();
         String strippedMainTitle = ChatColor.stripColor(mainTitle);
-        if (holder instanceof RewardsHolder == false && ChatColor.stripColor(e.getView().getTitle()).equals(strippedMainTitle)) {
+        if (holder instanceof RewardsHolder == false
+                && ChatColor.stripColor(e.getView().getTitle()).equals(strippedMainTitle)) {
             e.setCancelled(true);
             int slot = e.getRawSlot();
             if (slot == 26) {
@@ -214,11 +233,12 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
                 p.sendMessage(ChatColor.GREEN + "Use each reward editor to save individual rewards.");
                 return;
             }
-            int[] slots = {10,12,14,16};
+            int[] slots = { 10, 12, 14, 16 };
             File cfgFile = new File(plugin.getDataFolder(), "mathemathics/config.yml");
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(cfgFile);
             List<String> types = cfg.getStringList("question_types");
-            if (types.isEmpty()) types = Arrays.asList("multiply","add","subtract","divide");
+            if (types.isEmpty())
+                types = Arrays.asList("multiply", "add", "subtract", "divide");
             for (int i = 0; i < slots.length; i++) {
                 if (slot == slots[i] && i < types.size()) {
                     openRewardsEditor(p, types.get(i));
@@ -229,57 +249,82 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
             RewardsHolder rh = (RewardsHolder) holder;
             int slot = e.getRawSlot();
             String type = rh.getType();
-                // Back button at bottom-right for 54-slot inventory
-                if (slot == 53) {
-                    // Always cancel interactions that would remove or move the back item
-                    e.setCancelled(true);
-                    // Ensure cursor is cleared so client does not get the item
-                    try { e.setCursor(null); } catch (Throwable ignored) {}
-                    // Mark to suppress the auto-save that will occur on inventory close
-                    suppressNextCloseSave.add(p.getUniqueId());
-                    // Save inventory contents (exclude back slot)
-                    Inventory inv = e.getView().getTopInventory();
-                    List<ItemStack> items = new ArrayList<>();
-                    for (int i = 0; i < inv.getSize(); i++) {
-                        if (i == 53) { items.add(null); continue; }
-                        items.add(inv.getItem(i));
+            // Back button at bottom-right for 54-slot inventory
+            if (slot == 53) {
+                // Always cancel interactions that would remove or move the back item
+                e.setCancelled(true);
+                // Ensure cursor is cleared so client does not get the item
+                try {
+                    e.setCursor(null);
+                } catch (Throwable ignored) {
+                }
+                // Mark to suppress the auto-save that will occur on inventory close
+                suppressNextCloseSave.add(p.getUniqueId());
+                // Save inventory contents (exclude back slot)
+                Inventory inv = e.getView().getTopInventory();
+                List<ItemStack> items = new ArrayList<>();
+                for (int i = 0; i < inv.getSize(); i++) {
+                    if (i == 53) {
+                        items.add(null);
+                        continue;
                     }
-                    File rewardsDir = new File(plugin.getDataFolder(), "mathemathics/rewards");
-                    if (!rewardsDir.exists()) rewardsDir.mkdirs();
-                    File f = new File(rewardsDir, type + ".yml");
-                    YamlConfiguration yc = new YamlConfiguration();
-                    yc.set("items", items);
-                    try { yc.save(f); p.sendMessage(msgSavedRewards.replace("{type}", type)); } catch (IOException ex) { p.sendMessage(msgFailedSave.replace("{error}", ex.getMessage())); }
-                    // Re-open main GUI to return (schedule on main thread)
-                    Bukkit.getScheduler().runTask(plugin, () -> openMainGui(p));
+                    items.add(inv.getItem(i));
+                }
+                File rewardsDir = new File(plugin.getDataFolder(), "mathemathics/rewards");
+                if (!rewardsDir.exists())
+                    rewardsDir.mkdirs();
+                File f = new File(rewardsDir, type + ".yml");
+                YamlConfiguration yc = new YamlConfiguration();
+                yc.set("items", items);
+                try {
+                    yc.save(f);
+                    p.sendMessage(msgSavedRewards.replace("{type}", type));
+                } catch (IOException ex) {
+                    p.sendMessage(msgFailedSave.replace("{error}", ex.getMessage()));
+                }
+                // Re-open main GUI to return (schedule on main thread)
+                ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(() -> openMainGui(p));
+                return;
+            }
+            // Also block any action that would move/pick the back slot via hotbar swap or
+            // move actions
+            InventoryAction act = e.getAction();
+            if (act == InventoryAction.HOTBAR_SWAP || act == InventoryAction.HOTBAR_MOVE_AND_READD
+                    || act == InventoryAction.MOVE_TO_OTHER_INVENTORY
+                    || act == InventoryAction.PICKUP_ALL || act == InventoryAction.PICKUP_HALF
+                    || act == InventoryAction.PICKUP_ONE
+                    || act == InventoryAction.PLACE_ALL || act == InventoryAction.PLACE_ONE
+                    || act == InventoryAction.PLACE_SOME) {
+                if (e.getRawSlot() == 53 || e.getHotbarButton() == 53) {
+                    e.setCancelled(true);
                     return;
                 }
-                // Also block any action that would move/pick the back slot via hotbar swap or move actions
-                InventoryAction act = e.getAction();
-                if (act == InventoryAction.HOTBAR_SWAP || act == InventoryAction.HOTBAR_MOVE_AND_READD || act == InventoryAction.MOVE_TO_OTHER_INVENTORY
-                        || act == InventoryAction.PICKUP_ALL || act == InventoryAction.PICKUP_HALF || act == InventoryAction.PICKUP_ONE
-                        || act == InventoryAction.PLACE_ALL || act == InventoryAction.PLACE_ONE || act == InventoryAction.PLACE_SOME) {
-                    if (e.getRawSlot() == 53 || e.getHotbarButton() == 53) {
-                        e.setCancelled(true);
-                        return;
-                    }
-                }
-                // Prevent non-admins from taking items; admins can edit
-                if (!p.hasPermission("emporium.admin.mathematics")) {
-                    e.setCancelled(true);
-                    try { e.setCursor(null); } catch (Throwable ignored) {}
-                }
-                // Additionally, prevent taking the back glass
-                if (slot == 53) { e.setCancelled(true); try { e.setCursor(null); } catch (Throwable ignored) {} }
             }
-        else {
+            // Prevent non-admins from taking items; admins can edit
+            if (!p.hasPermission("emporium.admin.mathematics")) {
+                e.setCancelled(true);
+                try {
+                    e.setCursor(null);
+                } catch (Throwable ignored) {
+                }
+            }
+            // Additionally, prevent taking the back glass
+            if (slot == 53) {
+                e.setCancelled(true);
+                try {
+                    e.setCursor(null);
+                } catch (Throwable ignored) {
+                }
+            }
+        } else {
             // not our GUI — ignore
         }
     }
 
     @EventHandler
     public void onInventoryDrag(org.bukkit.event.inventory.InventoryDragEvent e) {
-        if (!(e.getWhoClicked() instanceof Player)) return;
+        if (!(e.getWhoClicked() instanceof Player))
+            return;
         Player p = (Player) e.getWhoClicked();
         String strippedViewTitle = ChatColor.stripColor(e.getView().getTitle());
         String strippedMainTitle = ChatColor.stripColor(mainTitle);
@@ -291,17 +336,22 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
             }
             // Also prevent dragging into the back slot (53)
             for (Integer slot : e.getRawSlots()) {
-                if (slot == 53) { e.setCancelled(true); return; }
+                if (slot == 53) {
+                    e.setCancelled(true);
+                    return;
+                }
             }
         }
     }
 
     @EventHandler
     public void onInventoryCreative(InventoryCreativeEvent e) {
-        if (!(e.getWhoClicked() instanceof Player)) return;
+        if (!(e.getWhoClicked() instanceof Player))
+            return;
         Player p = (Player) e.getWhoClicked();
         String strippedViewTitle = ChatColor.stripColor(e.getView().getTitle());
-        if (strippedViewTitle.startsWith("Rewards - ") || strippedViewTitle.equalsIgnoreCase(ChatColor.stripColor(mainTitle))) {
+        if (strippedViewTitle.startsWith("Rewards - ")
+                || strippedViewTitle.equalsIgnoreCase(ChatColor.stripColor(mainTitle))) {
             // Prevent creative-mode set/clear on protected slots
             if (e.getRawSlot() == 53) {
                 e.setCancelled(true);
@@ -312,12 +362,15 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent e) {
         // ensure no items leak to players; remove items on close for non-admins
-        if (!(e.getPlayer() instanceof Player)) return;
+        if (!(e.getPlayer() instanceof Player))
+            return;
         Player p = (Player) e.getPlayer();
         String title = e.getView().getTitle();
-        if (title.equals(mainTitle) || title.startsWith(ChatColor.translateAlternateColorCodes('&', rewardsTitlePrefix.replace("{type}", "")))) {
+        if (title.equals(mainTitle) || title
+                .startsWith(ChatColor.translateAlternateColorCodes('&', rewardsTitlePrefix.replace("{type}", "")))) {
             // If player closes a rewards editor, auto-save if they have permission
-            if (title.startsWith(ChatColor.translateAlternateColorCodes('&', rewardsTitlePrefix.replace("{type}", ""))) && p.hasPermission("emporium.admin.mathematics")) {
+            if (title.startsWith(ChatColor.translateAlternateColorCodes('&', rewardsTitlePrefix.replace("{type}", "")))
+                    && p.hasPermission("emporium.admin.mathematics")) {
                 // Skip saving if the player triggered a back-click save (to avoid double save)
                 if (suppressNextCloseSave.remove(p.getUniqueId())) {
                     // already saved via click; do not save again
@@ -327,15 +380,24 @@ public class MathematicsAdminCommand implements CommandExecutor, TabCompleter, L
                     Inventory inv = e.getView().getTopInventory();
                     List<ItemStack> items = new ArrayList<>();
                     for (int i = 0; i < inv.getSize(); i++) {
-                        if (i == 53) { items.add(null); continue; }
+                        if (i == 53) {
+                            items.add(null);
+                            continue;
+                        }
                         items.add(inv.getItem(i));
                     }
                     File rewardsDir = new File(plugin.getDataFolder(), "mathemathics/rewards");
-                    if (!rewardsDir.exists()) rewardsDir.mkdirs();
+                    if (!rewardsDir.exists())
+                        rewardsDir.mkdirs();
                     File f = new File(rewardsDir, type + ".yml");
                     YamlConfiguration yc = new YamlConfiguration();
                     yc.set("items", items);
-                    try { yc.save(f); p.sendMessage(msgSavedRewards.replace("{type}", type)); } catch (IOException ex) { p.sendMessage(msgFailedSave.replace("{error}", ex.getMessage())); }
+                    try {
+                        yc.save(f);
+                        p.sendMessage(msgSavedRewards.replace("{type}", type));
+                    } catch (IOException ex) {
+                        p.sendMessage(msgFailedSave.replace("{error}", ex.getMessage()));
+                    }
                 }
             }
             // If the player is not an admin, clear inventory to prevent item leaks

@@ -47,13 +47,17 @@ public class SettingsCommand implements CommandExecutor, Listener {
         if (data != null && data.isConfigurationSection("players")) {
             for (String key : data.getConfigurationSection("players").getKeys(false)) {
                 if (data.getBoolean("players." + key + ".hidden", false)) {
-                    try { UserSettings.setHideChat(UUID.fromString(key), true); } catch (IllegalArgumentException ignored) {}
+                    try {
+                        UserSettings.setHideChat(UUID.fromString(key), true);
+                    } catch (IllegalArgumentException ignored) {
+                    }
                 }
                 try {
                     if (data.getBoolean("players." + key + ".private_messages", false)) {
                         UserSettings.setPrivateMessagesDisabled(UUID.fromString(key), true);
                     }
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
         }
         // load persisted tpa/tpahere toggles into TpaCommand if available
@@ -70,26 +74,31 @@ public class SettingsCommand implements CommandExecutor, Listener {
                         tc.setTpaDisabled(id, tpaDisabled);
                         tc.setTpahereDisabled(id, tpahereDisabled);
                         tc.setTpaconfirmHidden(id, tpaconfirmHidden);
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {
+                    }
                 }
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private void ensureSettingsLoaded() {
         try {
             // Ensure folder exists
             File sfolder = new File(plugin.getDataFolder(), "settings");
-            if (!sfolder.exists()) sfolder.mkdirs();
+            if (!sfolder.exists())
+                sfolder.mkdirs();
             // Copy default resource if missing
             if (!settingsFile.exists()) {
                 try {
                     plugin.saveResource("settings/config.yml", false);
-                } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {
+                }
             }
             if (!settingsFile.exists()) {
                 // Try loading directly from bundled resource stream
-                settingsCfg = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(plugin.getResource("settings/config.yml"), java.nio.charset.StandardCharsets.UTF_8));
+                settingsCfg = YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(
+                        plugin.getResource("settings/config.yml"), java.nio.charset.StandardCharsets.UTF_8));
                 return;
             }
             settingsCfg = YamlConfiguration.loadConfiguration(settingsFile);
@@ -99,17 +108,20 @@ public class SettingsCommand implements CommandExecutor, Listener {
     }
 
     private String getSettingString(String path, String def) {
-        if (settingsCfg != null && settingsCfg.contains(path)) return settingsCfg.getString(path, def);
+        if (settingsCfg != null && settingsCfg.contains(path))
+            return settingsCfg.getString(path, def);
         return plugin.getConfig().getString(path, def);
     }
 
     private int getSettingInt(String path, int def) {
-        if (settingsCfg != null && settingsCfg.contains(path)) return settingsCfg.getInt(path, def);
+        if (settingsCfg != null && settingsCfg.contains(path))
+            return settingsCfg.getInt(path, def);
         return plugin.getConfig().getInt(path, def);
     }
 
     private boolean getSettingBoolean(String path, boolean def) {
-        if (settingsCfg != null && settingsCfg.contains(path)) return settingsCfg.getBoolean(path, def);
+        if (settingsCfg != null && settingsCfg.contains(path))
+            return settingsCfg.getBoolean(path, def);
         return plugin.getConfig().getBoolean(path, def);
     }
 
@@ -121,7 +133,8 @@ public class SettingsCommand implements CommandExecutor, Listener {
         }
 
         Player p = (Player) sender;
-        String title = ChatColor.translateAlternateColorCodes('&', getSettingString("settings.gui.title", "&fSettings"));
+        String title = ChatColor.translateAlternateColorCodes('&',
+                getSettingString("settings.gui.title", "&fSettings"));
         Inventory inv = Bukkit.createInventory(null, 27, title);
 
         int signSlot = getSettingInt("settings.gui.sign-slot", 0);
@@ -129,7 +142,8 @@ public class SettingsCommand implements CommandExecutor, Listener {
         Material signMat = Material.matchMaterial(getSettingString("settings.gui.sign-item", "OAK_SIGN"));
 
         // Slot: Sign item only
-        ItemStack sign = createNamedItem(signMat, getSettingString("settings.gui.sign-name", "&fsettings/[config.yml]"), buildSignLore(p, signSlot));
+        ItemStack sign = createNamedItem(signMat, getSettingString("settings.gui.sign-name", "&fsettings/[config.yml]"),
+                buildSignLore(p, signSlot));
         inv.setItem(Math.max(0, Math.min(26, signSlot)), sign);
 
         // Add TPA and TPAHERE toggle items if configured
@@ -145,13 +159,15 @@ public class SettingsCommand implements CommandExecutor, Listener {
                 com.emporium.survival.commands.survival.TpaCommand tc = (com.emporium.survival.commands.survival.TpaCommand) exec;
                 tpaDisabled = tc.isTpaDisabled(p.getUniqueId());
             }
-            String statusRaw = tpaDisabled ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
-            
+            String statusRaw = tpaDisabled ? getSettingString("settings.gui.status-off", "&cOFF")
+                    : getSettingString("settings.gui.status-on", "&aON");
+
             // FIX: Don't strip color here. Keep the colors from config.
             String displayStatus = ChatColor.translateAlternateColorCodes('&', statusRaw);
-            
+
             String tpaLore = tpaLoreTpl.replace("{status}", displayStatus).replace("{slot}", String.valueOf(tpaSlot));
-            inv.setItem(Math.max(0, Math.min(26, tpaSlot)), createNamedItem(tpaMat != null ? tpaMat : Material.ENDER_PEARL, tpaName, Collections.singletonList(tpaLore)));
+            inv.setItem(Math.max(0, Math.min(26, tpaSlot)), createNamedItem(
+                    tpaMat != null ? tpaMat : Material.ENDER_PEARL, tpaName, Collections.singletonList(tpaLore)));
 
             // tpahere
             int hereSlot = getSettingInt("settings.tpahere.slot", 19);
@@ -163,13 +179,15 @@ public class SettingsCommand implements CommandExecutor, Listener {
                 com.emporium.survival.commands.survival.TpaCommand tc = (com.emporium.survival.commands.survival.TpaCommand) exec;
                 hereDisabled = tc.isTpahereDisabled(p.getUniqueId());
             }
-            String hereStatusRaw = hereDisabled ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
-            
+            String hereStatusRaw = hereDisabled ? getSettingString("settings.gui.status-off", "&cOFF")
+                    : getSettingString("settings.gui.status-on", "&aON");
+
             // FIX: Don't strip color here.
             String hereDisplay = ChatColor.translateAlternateColorCodes('&', hereStatusRaw);
-            
+
             String hereLore = hereLoreTpl.replace("{status}", hereDisplay).replace("{slot}", String.valueOf(hereSlot));
-            inv.setItem(Math.max(0, Math.min(26, hereSlot)), createNamedItem(hereMat != null ? hereMat : Material.ENDER_EYE, hereName, Collections.singletonList(hereLore)));
+            inv.setItem(Math.max(0, Math.min(26, hereSlot)), createNamedItem(
+                    hereMat != null ? hereMat : Material.ENDER_EYE, hereName, Collections.singletonList(hereLore)));
 
             // tpaconfirm (hide local confirm GUI)
             int tpaconfirmSlot = getSettingInt("settings.tpaconfirm.slot", 11);
@@ -181,10 +199,14 @@ public class SettingsCommand implements CommandExecutor, Listener {
                 com.emporium.survival.commands.survival.TpaCommand tc = (com.emporium.survival.commands.survival.TpaCommand) exec;
                 tpaconfirmHidden = tc.isTpaconfirmHidden(p.getUniqueId());
             }
-            String tpaconfirmStatusRaw = tpaconfirmHidden ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
+            String tpaconfirmStatusRaw = tpaconfirmHidden ? getSettingString("settings.gui.status-off", "&cOFF")
+                    : getSettingString("settings.gui.status-on", "&aON");
             String tpaconfirmDisplay = ChatColor.translateAlternateColorCodes('&', tpaconfirmStatusRaw);
-            String tpaconfirmLore = tpaconfirmLoreTpl.replace("{status}", tpaconfirmDisplay).replace("{slot}", String.valueOf(tpaconfirmSlot));
-            inv.setItem(Math.max(0, Math.min(26, tpaconfirmSlot)), createNamedItem(tpaconfirmMat != null ? tpaconfirmMat : Material.COMPASS, tpaconfirmName, Collections.singletonList(tpaconfirmLore)));
+            String tpaconfirmLore = tpaconfirmLoreTpl.replace("{status}", tpaconfirmDisplay).replace("{slot}",
+                    String.valueOf(tpaconfirmSlot));
+            inv.setItem(Math.max(0, Math.min(26, tpaconfirmSlot)),
+                    createNamedItem(tpaconfirmMat != null ? tpaconfirmMat : Material.COMPASS, tpaconfirmName,
+                            Collections.singletonList(tpaconfirmLore)));
             // private messages toggle
             try {
                 int pmSlot = getSettingInt("settings.private_messages.slot", 1);
@@ -192,12 +214,16 @@ public class SettingsCommand implements CommandExecutor, Listener {
                 String pmName = getSettingString("settings.private_messages.name", "&aPrivate Messages");
                 String pmLoreTpl = getSettingString("settings.private_messages.lore", "Currently: {status}");
                 boolean pmDisabled = UserSettings.isPrivateMessagesDisabled(p.getUniqueId());
-                String pmStatusRaw = pmDisabled ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
+                String pmStatusRaw = pmDisabled ? getSettingString("settings.gui.status-off", "&cOFF")
+                        : getSettingString("settings.gui.status-on", "&aON");
                 String pmDisplay = ChatColor.translateAlternateColorCodes('&', pmStatusRaw);
                 String pmLore = pmLoreTpl.replace("{status}", pmDisplay).replace("{slot}", String.valueOf(pmSlot));
-                inv.setItem(Math.max(0, Math.min(26, pmSlot)), createNamedItem(pmMat != null ? pmMat : Material.OAK_SIGN, pmName, Collections.singletonList(pmLore)));
-            } catch (Throwable ignored) {}
-        } catch (Throwable ignored) {}
+                inv.setItem(Math.max(0, Math.min(26, pmSlot)), createNamedItem(
+                        pmMat != null ? pmMat : Material.OAK_SIGN, pmName, Collections.singletonList(pmLore)));
+            } catch (Throwable ignored) {
+            }
+        } catch (Throwable ignored) {
+        }
 
         p.openInventory(inv);
         return true;
@@ -226,13 +252,18 @@ public class SettingsCommand implements CommandExecutor, Listener {
                 return lore;
             }
         }
-        lore.add(ChatColor.translateAlternateColorCodes('&', "&7Click slot " + signSlot + " to toggle Hide Chat — Status: " + (hidden ? statusOff : statusOn)));
+        lore.add(ChatColor.translateAlternateColorCodes('&',
+                "&7Click slot " + signSlot + " to toggle Hide Chat — Status: " + (hidden ? statusOff : statusOn)));
         return lore;
     }
 
     private ItemStack createNamedItem(Material mat, String name, List<String> lore) {
         ItemStack item;
-        try { item = new ItemStack(mat); } catch (Throwable t) { item = new ItemStack(Material.OAK_SIGN); }
+        try {
+            item = new ItemStack(mat);
+        } catch (Throwable t) {
+            item = new ItemStack(Material.OAK_SIGN);
+        }
         ItemMeta meta = item.getItemMeta();
         if (meta != null) {
             meta.setDisplayName(ChatColor.translateAlternateColorCodes('&', name));
@@ -240,8 +271,9 @@ public class SettingsCommand implements CommandExecutor, Listener {
                 List<String> pretty = new ArrayList<>();
                 for (String s : lore) {
                     // FIX: REMOVED stripColor().
-                    // FIX: ADDED "&f" to the front. 
-                    // This forces the text to be White/Normal by default, preventing purple italics.
+                    // FIX: ADDED "&f" to the front.
+                    // This forces the text to be White/Normal by default, preventing purple
+                    // italics.
                     // If your config has "&cOFF", the &c will override the &f automatically.
                     pretty.add(ChatColor.translateAlternateColorCodes('&', "&f" + s));
                 }
@@ -255,34 +287,45 @@ public class SettingsCommand implements CommandExecutor, Listener {
 
     @EventHandler
     public void onInventoryClick(InventoryClickEvent evt) {
-        if (evt.getView() == null) return;
-        String title = ChatColor.translateAlternateColorCodes('&', getSettingString("settings.gui.title", "&fSettings"));
-        if (!title.equals(evt.getView().getTitle())) return;
+        if (evt.getView() == null)
+            return;
+        String title = ChatColor.translateAlternateColorCodes('&',
+                getSettingString("settings.gui.title", "&fSettings"));
+        if (!title.equals(evt.getView().getTitle()))
+            return;
         evt.setCancelled(true);
-        if (!(evt.getWhoClicked() instanceof Player)) return;
+        if (!(evt.getWhoClicked() instanceof Player))
+            return;
         Player p = (Player) evt.getWhoClicked();
         int slot = evt.getRawSlot();
         int signSlotCfg = getSettingInt("settings.gui.sign-slot", 0);
-        if (slot != signSlotCfg) return;
+        if (slot != signSlotCfg)
+            return;
 
         toggleForPlayer(p);
 
         // Refresh the inventory visuals
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        plugin.getSchedulerAdapter().runTask(() -> {
             if (p.getOpenInventory() != null && title.equals(p.getOpenInventory().getTitle())) {
                 Inventory inv = p.getOpenInventory().getTopInventory();
                 int signSlot = Math.max(0, Math.min(26, signSlotCfg));
                 Material signMatLocal = Material.matchMaterial(getSettingString("settings.gui.sign-item", "OAK_SIGN"));
-                inv.setItem(signSlot, createNamedItem(signMatLocal, getSettingString("settings.gui.sign-name", "&fsettings/[config.yml]"), buildSignLore(p, signSlot)));
+                inv.setItem(signSlot,
+                        createNamedItem(signMatLocal,
+                                getSettingString("settings.gui.sign-name", "&fsettings/[config.yml]"),
+                                buildSignLore(p, signSlot)));
             }
         });
     }
 
     // helper to save arbitrary boolean under players.<uuid>.<key>
     private void saveToggleEntry(UUID id, String key, boolean enabled) {
-        if (data == null) loadData();
-        if (enabled) data.set("players." + id.toString() + "." + key, true);
-        else data.set("players." + id.toString() + "." + key, null);
+        if (data == null)
+            loadData();
+        if (enabled)
+            data.set("players." + id.toString() + "." + key, true);
+        else
+            data.set("players." + id.toString() + "." + key, null);
         saveFile();
     }
 
@@ -293,112 +336,157 @@ public class SettingsCommand implements CommandExecutor, Listener {
 
     @EventHandler
     public void onInventoryClickFull(InventoryClickEvent evt) {
-        if (evt.getView() == null) return;
-        String title = ChatColor.translateAlternateColorCodes('&', getSettingString("settings.gui.title", "&fSettings"));
-        if (!title.equals(evt.getView().getTitle())) return;
+        if (evt.getView() == null)
+            return;
+        String title = ChatColor.translateAlternateColorCodes('&',
+                getSettingString("settings.gui.title", "&fSettings"));
+        if (!title.equals(evt.getView().getTitle()))
+            return;
         evt.setCancelled(true);
-        if (!(evt.getWhoClicked() instanceof Player)) return;
+        if (!(evt.getWhoClicked() instanceof Player))
+            return;
         Player p = (Player) evt.getWhoClicked();
         int slot = evt.getRawSlot();
 
         int signSlotCfg = getSettingInt("settings.gui.sign-slot", 0);
-        if (slot == signSlotCfg) return; 
+        if (slot == signSlotCfg)
+            return;
 
         int tpaSlot = getSettingInt("settings.tpa.slot", 18);
         int hereSlot = getSettingInt("settings.tpahere.slot", 19);
         int tpaconfirmSlot = getSettingInt("settings.tpaconfirm.slot", 11);
         Object exec = plugin.getCommand("tpa") != null ? plugin.getCommand("tpa").getExecutor() : null;
         if (slot == tpaSlot) {
-            if (!(exec instanceof com.emporium.survival.commands.survival.TpaCommand)) return;
+            if (!(exec instanceof com.emporium.survival.commands.survival.TpaCommand))
+                return;
             com.emporium.survival.commands.survival.TpaCommand tc = (com.emporium.survival.commands.survival.TpaCommand) exec;
             UUID id = p.getUniqueId();
             boolean cur = tc.isTpaDisabled(id);
             tc.setTpaDisabled(id, !cur);
             saveToggleEntry(id, "tpa", !cur);
             // notify according to config if set
-            String msg = !cur ? getSettingString("settings.tpa.notify-enabled", "") : getSettingString("settings.tpa.notify-disabled", "");
+            String msg = !cur ? getSettingString("settings.tpa.notify-enabled", "")
+                    : getSettingString("settings.tpa.notify-disabled", "");
             if (msg != null && !msg.isEmpty()) {
                 p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
-                try { p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(ChatColor.translateAlternateColorCodes('&', msg))); } catch (Throwable ignored) {}
+                try {
+                    p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
+                            new net.md_5.bungee.api.chat.TextComponent(
+                                    ChatColor.translateAlternateColorCodes('&', msg)));
+                } catch (Throwable ignored) {
+                }
             }
             boolean newDisabled = !cur;
-            try { playSoundFromConfig(p, newDisabled ? getSettingString("settings.tpa.sound-off", "") : getSettingString("settings.tpa.sound-on", "")); } catch (Throwable ignored) {}
+            try {
+                playSoundFromConfig(p, newDisabled ? getSettingString("settings.tpa.sound-off", "")
+                        : getSettingString("settings.tpa.sound-on", ""));
+            } catch (Throwable ignored) {
+            }
             // refresh GUI
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            plugin.getSchedulerAdapter().runTask(() -> {
                 if (p.getOpenInventory() != null && title.equals(p.getOpenInventory().getTitle())) {
                     Inventory inv = p.getOpenInventory().getTopInventory();
                     Material tpaMat = Material.matchMaterial(getSettingString("settings.tpa.item", "ENDER_PEARL"));
                     String tpaName = getSettingString("settings.tpa.name", "&aTPA Requests");
                     String tpaLoreTpl = getSettingString("settings.tpa.lore", "Currently: {status}");
                     boolean currentDisabled = tc.isTpaDisabled(id);
-                    String status = currentDisabled ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
-                    
+                    String status = currentDisabled ? getSettingString("settings.gui.status-off", "&cOFF")
+                            : getSettingString("settings.gui.status-on", "&aON");
+
                     // FIX: Don't strip color here
                     String display = ChatColor.translateAlternateColorCodes('&', status);
-                    
+
                     String lore = tpaLoreTpl.replace("{status}", display).replace("{slot}", String.valueOf(tpaSlot));
-                    inv.setItem(tpaSlot, createNamedItem(tpaMat != null ? tpaMat : Material.ENDER_PEARL, tpaName, Collections.singletonList(lore)));
+                    inv.setItem(tpaSlot, createNamedItem(tpaMat != null ? tpaMat : Material.ENDER_PEARL, tpaName,
+                            Collections.singletonList(lore)));
                 }
             });
             return;
         }
         if (slot == tpaconfirmSlot) {
-            if (!(exec instanceof com.emporium.survival.commands.survival.TpaCommand)) return;
+            if (!(exec instanceof com.emporium.survival.commands.survival.TpaCommand))
+                return;
             com.emporium.survival.commands.survival.TpaCommand tc = (com.emporium.survival.commands.survival.TpaCommand) exec;
             UUID id = p.getUniqueId();
             boolean cur = tc.isTpaconfirmHidden(id);
             tc.setTpaconfirmHidden(id, !cur);
             saveToggleEntry(id, "tpaconfirm", !cur);
-            String msg = !cur ? getSettingString("settings.tpaconfirm.notify-enabled", "") : getSettingString("settings.tpaconfirm.notify-disabled", "");
+            String msg = !cur ? getSettingString("settings.tpaconfirm.notify-enabled", "")
+                    : getSettingString("settings.tpaconfirm.notify-disabled", "");
             if (msg != null && !msg.isEmpty()) {
                 p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
-                try { p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(ChatColor.translateAlternateColorCodes('&', msg))); } catch (Throwable ignored) {}
+                try {
+                    p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
+                            new net.md_5.bungee.api.chat.TextComponent(
+                                    ChatColor.translateAlternateColorCodes('&', msg)));
+                } catch (Throwable ignored) {
+                }
             }
             boolean newDisabled = !cur;
-            try { playSoundFromConfig(p, newDisabled ? getSettingString("settings.tpaconfirm.sound-off", "") : getSettingString("settings.tpaconfirm.sound-on", "")); } catch (Throwable ignored) {}
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            try {
+                playSoundFromConfig(p, newDisabled ? getSettingString("settings.tpaconfirm.sound-off", "")
+                        : getSettingString("settings.tpaconfirm.sound-on", ""));
+            } catch (Throwable ignored) {
+            }
+            plugin.getSchedulerAdapter().runTask(() -> {
                 if (p.getOpenInventory() != null && title.equals(p.getOpenInventory().getTitle())) {
                     Inventory inv = p.getOpenInventory().getTopInventory();
                     Material mat = Material.matchMaterial(getSettingString("settings.tpaconfirm.item", "COMPASS"));
                     String name = getSettingString("settings.tpaconfirm.name", "&aHide TPA Confirm");
                     String loreTpl = getSettingString("settings.tpaconfirm.lore", "Currently: {status}");
                     boolean currentHidden = tc.isTpaconfirmHidden(id);
-                    String status = currentHidden ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
+                    String status = currentHidden ? getSettingString("settings.gui.status-off", "&cOFF")
+                            : getSettingString("settings.gui.status-on", "&aON");
                     String display = ChatColor.translateAlternateColorCodes('&', status);
-                    String lore = loreTpl.replace("{status}", display).replace("{slot}", String.valueOf(tpaconfirmSlot));
-                    inv.setItem(tpaconfirmSlot, createNamedItem(mat != null ? mat : Material.COMPASS, name, Collections.singletonList(lore)));
+                    String lore = loreTpl.replace("{status}", display).replace("{slot}",
+                            String.valueOf(tpaconfirmSlot));
+                    inv.setItem(tpaconfirmSlot, createNamedItem(mat != null ? mat : Material.COMPASS, name,
+                            Collections.singletonList(lore)));
                 }
             });
             return;
         }
         if (slot == hereSlot) {
-            if (!(exec instanceof com.emporium.survival.commands.survival.TpaCommand)) return;
+            if (!(exec instanceof com.emporium.survival.commands.survival.TpaCommand))
+                return;
             com.emporium.survival.commands.survival.TpaCommand tc = (com.emporium.survival.commands.survival.TpaCommand) exec;
             UUID id = p.getUniqueId();
             boolean cur = tc.isTpahereDisabled(id);
             tc.setTpahereDisabled(id, !cur);
             saveToggleEntry(id, "tpahere", !cur);
-            String msg = !cur ? getSettingString("settings.tpahere.notify-enabled", "") : getSettingString("settings.tpahere.notify-disabled", "");
+            String msg = !cur ? getSettingString("settings.tpahere.notify-enabled", "")
+                    : getSettingString("settings.tpahere.notify-disabled", "");
             if (msg != null && !msg.isEmpty()) {
                 p.sendMessage(ChatColor.translateAlternateColorCodes('&', msg));
-                try { p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR, new net.md_5.bungee.api.chat.TextComponent(ChatColor.translateAlternateColorCodes('&', msg))); } catch (Throwable ignored) {}
+                try {
+                    p.spigot().sendMessage(net.md_5.bungee.api.ChatMessageType.ACTION_BAR,
+                            new net.md_5.bungee.api.chat.TextComponent(
+                                    ChatColor.translateAlternateColorCodes('&', msg)));
+                } catch (Throwable ignored) {
+                }
             }
             boolean newDisabled = !cur;
-            try { playSoundFromConfig(p, newDisabled ? getSettingString("settings.tpahere.sound-off", "") : getSettingString("settings.tpahere.sound-on", "")); } catch (Throwable ignored) {}
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            try {
+                playSoundFromConfig(p, newDisabled ? getSettingString("settings.tpahere.sound-off", "")
+                        : getSettingString("settings.tpahere.sound-on", ""));
+            } catch (Throwable ignored) {
+            }
+            plugin.getSchedulerAdapter().runTask(() -> {
                 if (p.getOpenInventory() != null && title.equals(p.getOpenInventory().getTitle())) {
                     Inventory inv = p.getOpenInventory().getTopInventory();
                     Material hereMat = Material.matchMaterial(getSettingString("settings.tpahere.item", "ENDER_EYE"));
                     String hereName = getSettingString("settings.tpahere.name", "&aTPAHERE Requests");
                     String hereLoreTpl = getSettingString("settings.tpahere.lore", "Currently: {status}");
                     boolean currentDisabled = tc.isTpahereDisabled(id);
-                    String status = currentDisabled ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
-                    
+                    String status = currentDisabled ? getSettingString("settings.gui.status-off", "&cOFF")
+                            : getSettingString("settings.gui.status-on", "&aON");
+
                     // FIX: Don't strip color here
                     String display = ChatColor.translateAlternateColorCodes('&', status);
-                    
+
                     String lore = hereLoreTpl.replace("{status}", display).replace("{slot}", String.valueOf(hereSlot));
-                    inv.setItem(hereSlot, createNamedItem(hereMat != null ? hereMat : Material.ENDER_EYE, hereName, Collections.singletonList(lore)));
+                    inv.setItem(hereSlot, createNamedItem(hereMat != null ? hereMat : Material.ENDER_EYE, hereName,
+                            Collections.singletonList(lore)));
                 }
             });
             return;
@@ -411,18 +499,25 @@ public class SettingsCommand implements CommandExecutor, Listener {
             saveToggleEntry(id, "private_messages", !cur);
             // No chat/actionbar notification when toggling private messages (silent toggle)
             boolean newDisabled = !cur;
-            try { playSoundFromConfig(p, newDisabled ? getSettingString("settings.private_messages.sound-off", "") : getSettingString("settings.private_messages.sound-on", "")); } catch (Throwable ignored) {}
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            try {
+                playSoundFromConfig(p, newDisabled ? getSettingString("settings.private_messages.sound-off", "")
+                        : getSettingString("settings.private_messages.sound-on", ""));
+            } catch (Throwable ignored) {
+            }
+            plugin.getSchedulerAdapter().runTask(() -> {
                 if (p.getOpenInventory() != null && title.equals(p.getOpenInventory().getTitle())) {
                     Inventory inv = p.getOpenInventory().getTopInventory();
-                    Material pmMat = Material.matchMaterial(getSettingString("settings.private_messages.item", "OAK_SIGN"));
+                    Material pmMat = Material
+                            .matchMaterial(getSettingString("settings.private_messages.item", "OAK_SIGN"));
                     String pmName = getSettingString("settings.private_messages.name", "&aPrivate Messages");
                     String pmLoreTpl = getSettingString("settings.private_messages.lore", "Currently: {status}");
                     boolean currentDisabled = UserSettings.isPrivateMessagesDisabled(id);
-                    String status = currentDisabled ? getSettingString("settings.gui.status-off", "&cOFF") : getSettingString("settings.gui.status-on", "&aON");
+                    String status = currentDisabled ? getSettingString("settings.gui.status-off", "&cOFF")
+                            : getSettingString("settings.gui.status-on", "&aON");
                     String display = ChatColor.translateAlternateColorCodes('&', status);
                     String lore = pmLoreTpl.replace("{status}", display).replace("{slot}", String.valueOf(pmSlot));
-                    inv.setItem(pmSlot, createNamedItem(pmMat != null ? pmMat : Material.OAK_SIGN, pmName, Collections.singletonList(lore)));
+                    inv.setItem(pmSlot, createNamedItem(pmMat != null ? pmMat : Material.OAK_SIGN, pmName,
+                            Collections.singletonList(lore)));
                 }
             });
             return;
@@ -453,7 +548,8 @@ public class SettingsCommand implements CommandExecutor, Listener {
     }
 
     private void saveEntry(UUID id, boolean hidden) {
-        if (data == null) loadData();
+        if (data == null)
+            loadData();
         if (hidden) {
             data.set("players." + id.toString() + ".hidden", true);
         } else {
@@ -464,8 +560,10 @@ public class SettingsCommand implements CommandExecutor, Listener {
 
     private void loadData() {
         try {
-            if (!plugin.getDataFolder().exists()) plugin.getDataFolder().mkdirs();
-            if (!dataFile.exists()) dataFile.createNewFile();
+            if (!plugin.getDataFolder().exists())
+                plugin.getDataFolder().mkdirs();
+            if (!dataFile.exists())
+                dataFile.createNewFile();
             data = YamlConfiguration.loadConfiguration(dataFile);
         } catch (Throwable t) {
             data = new YamlConfiguration();
@@ -474,18 +572,22 @@ public class SettingsCommand implements CommandExecutor, Listener {
 
     private void saveFile() {
         try {
-            if (data == null) data = new YamlConfiguration();
+            if (data == null)
+                data = new YamlConfiguration();
             data.save(dataFile);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private void playSoundFromConfig(Player p, String soundCfg) {
-        if (p == null || soundCfg == null || soundCfg.isEmpty()) return;
+        if (p == null || soundCfg == null || soundCfg.isEmpty())
+            return;
         try {
-            String enumName = soundCfg.contains(":" ) ? soundCfg.split(":", 2)[1] : soundCfg;
+            String enumName = soundCfg.contains(":") ? soundCfg.split(":", 2)[1] : soundCfg;
             enumName = enumName.replace('.', '_').replace('-', '_').toUpperCase();
             Sound sound = Sound.valueOf(enumName);
             p.playSound(p.getLocation(), sound, 1.0f, 1.0f);
-        } catch (IllegalArgumentException ignored) {}
+        } catch (IllegalArgumentException ignored) {
+        }
     }
 }

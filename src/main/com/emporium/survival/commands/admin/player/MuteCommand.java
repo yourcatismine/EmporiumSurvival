@@ -28,7 +28,7 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
     private final JavaPlugin plugin;
     private final String PREFIX = ChatColor.DARK_GRAY + toSmallCaps("security") + " " + ChatColor.RESET;
     private org.bukkit.configuration.file.FileConfiguration muteConfig;
-    
+
     // Cache: UUID -> Expiry Time (Long)
     private final Map<UUID, Long> activeMuteCache = new HashMap<>();
 
@@ -36,11 +36,14 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
         this.plugin = plugin;
         try {
             File muteDir = new File(plugin.getDataFolder(), "mute");
-            if (!muteDir.exists()) muteDir.mkdirs();
+            if (!muteDir.exists())
+                muteDir.mkdirs();
             File muteCfg = new File(muteDir, "config.yml");
-            if (!muteCfg.exists()) plugin.saveResource("mute/config.yml", false);
+            if (!muteCfg.exists())
+                plugin.saveResource("mute/config.yml", false);
             muteConfig = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(muteCfg);
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
 
         initializeDatabase();
         loadActiveMutesIntoCache();
@@ -49,7 +52,7 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
     // --- FONT HELPER ---
     private String toSmallCaps(String input) {
         String normal = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        String small  = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
+        String small = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
         StringBuilder builder = new StringBuilder();
         for (char c : input.toCharArray()) {
             int index = normal.indexOf(c);
@@ -61,7 +64,8 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
     // --- DATABASE ---
     private Connection getConnection() throws SQLException {
         File dbDir = new File(plugin.getDataFolder(), "mute" + File.separator + "database");
-        if (!dbDir.exists()) dbDir.mkdirs();
+        if (!dbDir.exists())
+            dbDir.mkdirs();
         File dbFile = new File(dbDir, "mutes.db");
         return DriverManager.getConnection("jdbc:sqlite:" + dbFile.getAbsolutePath());
     }
@@ -69,16 +73,16 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
     private void initializeDatabase() {
         try (Connection conn = getConnection(); Statement stmt = conn.createStatement()) {
             String sql = "CREATE TABLE IF NOT EXISTS mutes (" +
-                         "id TEXT PRIMARY KEY, " +
-                         "uuid TEXT NOT NULL, " +
-                         "player_name TEXT NOT NULL, " +
-                         "staff TEXT NOT NULL, " +
-                         "reason TEXT, " +
-                         "date TEXT, " +
-                         "offense_count INTEGER, " +
-                         "expiry INTEGER, " +
-                         "active INTEGER" + 
-                         ");";
+                    "id TEXT PRIMARY KEY, " +
+                    "uuid TEXT NOT NULL, " +
+                    "player_name TEXT NOT NULL, " +
+                    "staff TEXT NOT NULL, " +
+                    "reason TEXT, " +
+                    "date TEXT, " +
+                    "offense_count INTEGER, " +
+                    "expiry INTEGER, " +
+                    "active INTEGER" +
+                    ");";
             stmt.execute(sql);
         } catch (SQLException e) {
             e.printStackTrace();
@@ -87,7 +91,8 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
 
     private void loadActiveMutesIntoCache() {
         activeMuteCache.clear();
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement("SELECT uuid, expiry FROM mutes WHERE active = 1")) {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement("SELECT uuid, expiry FROM mutes WHERE active = 1")) {
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
                 activeMuteCache.put(UUID.fromString(rs.getString("uuid")), rs.getLong("expiry"));
@@ -98,20 +103,27 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
     }
 
     private int getPlayerOffenseCount(String uuid) {
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM mutes WHERE uuid = ?")) {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM mutes WHERE uuid = ?")) {
             ps.setString(1, uuid);
             ResultSet rs = ps.executeQuery();
-            if (rs.next()) return rs.getInt(1);
-        } catch (SQLException e) { e.printStackTrace(); }
+            if (rs.next())
+                return rs.getInt(1);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return 0;
     }
 
     // --- COMMANDS ---
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-        if (cmd.getName().equalsIgnoreCase("mute")) return handleMute(sender, args);
-        if (cmd.getName().equalsIgnoreCase("unmute")) return handleUnmute(sender, args);
-        if (cmd.getName().equalsIgnoreCase("checkmute")) return handleCheckMute(sender, args);
+        if (cmd.getName().equalsIgnoreCase("mute"))
+            return handleMute(sender, args);
+        if (cmd.getName().equalsIgnoreCase("unmute"))
+            return handleUnmute(sender, args);
+        if (cmd.getName().equalsIgnoreCase("checkmute"))
+            return handleCheckMute(sender, args);
         return false;
     }
 
@@ -138,16 +150,17 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
         }
 
         String reason = getReason(args, 1);
-        String id = generateID(); 
+        String id = generateID();
         String date = new SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date());
-        
+
         int offense = getPlayerOffenseCount(target.getUniqueId().toString()) + 1;
         long durationMillis = getDurationForOffense(offense);
         long expiryTimestamp = (durationMillis == 0) ? 0 : System.currentTimeMillis() + durationMillis;
         String durationText = (durationMillis == 0) ? toSmallCaps("permanent") : formatDuration(durationMillis);
 
-        try (Connection conn = getConnection(); 
-             PreparedStatement ps = conn.prepareStatement("INSERT INTO mutes (id, uuid, player_name, staff, reason, date, offense_count, expiry, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement(
+                        "INSERT INTO mutes (id, uuid, player_name, staff, reason, date, offense_count, expiry, active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             ps.setString(1, id);
             ps.setString(2, target.getUniqueId().toString());
             ps.setString(3, target.getName());
@@ -167,9 +180,12 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
 
         Bukkit.broadcastMessage("");
         Bukkit.broadcastMessage(ChatColor.RED + " " + toSmallCaps("system mute"));
-        Bukkit.broadcastMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("target") + ": " + ChatColor.WHITE + target.getName());
-        Bukkit.broadcastMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("offense") + ": " + ChatColor.WHITE + "#" + offense);
-        Bukkit.broadcastMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("duration") + ": " + ChatColor.WHITE + durationText);
+        Bukkit.broadcastMessage(
+                ChatColor.DARK_GRAY + " " + toSmallCaps("target") + ": " + ChatColor.WHITE + target.getName());
+        Bukkit.broadcastMessage(
+                ChatColor.DARK_GRAY + " " + toSmallCaps("offense") + ": " + ChatColor.WHITE + "#" + offense);
+        Bukkit.broadcastMessage(
+                ChatColor.DARK_GRAY + " " + toSmallCaps("duration") + ": " + ChatColor.WHITE + durationText);
         Bukkit.broadcastMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("reason") + ": " + ChatColor.WHITE + reason);
         Bukkit.broadcastMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("id") + ": " + ChatColor.WHITE + id);
         Bukkit.broadcastMessage("");
@@ -178,7 +194,8 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
 
     // --- /UNMUTE ---
     private boolean handleUnmute(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("emporium.admin.unmute")) return true;
+        if (!sender.hasPermission("emporium.admin.unmute"))
+            return true;
         if (args.length < 1) {
             sender.sendMessage(ChatColor.RED + toSmallCaps("usage") + ": /unmute <player>");
             return true;
@@ -193,23 +210,28 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
             return true;
         }
 
-        try (Connection conn = getConnection(); 
-             PreparedStatement ps = conn.prepareStatement("UPDATE mutes SET active = 0 WHERE uuid = ? AND active = 1")) {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn
+                        .prepareStatement("UPDATE mutes SET active = 0 WHERE uuid = ? AND active = 1")) {
             ps.setString(1, targetUUID.toString());
             ps.executeUpdate();
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
 
         activeMuteCache.remove(targetUUID);
         sender.sendMessage(PREFIX + ChatColor.WHITE + toSmallCaps("unmuted") + " " + targetName);
-        
+
         Player target = Bukkit.getPlayer(targetUUID);
-        if (target != null) target.sendMessage(PREFIX + ChatColor.WHITE + toSmallCaps("you have been unmuted"));
+        if (target != null)
+            target.sendMessage(PREFIX + ChatColor.WHITE + toSmallCaps("you have been unmuted"));
         return true;
     }
 
     // --- /CHECKMUTE ---
     private boolean handleCheckMute(CommandSender sender, String[] args) {
-        if (!sender.hasPermission("emporium.admin.checkmute")) return true;
+        if (!sender.hasPermission("emporium.admin.checkmute"))
+            return true;
         if (args.length < 1) {
             sender.sendMessage(ChatColor.RED + toSmallCaps("usage") + ": /checkmute <id/player>");
             return true;
@@ -221,8 +243,8 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
             query = "SELECT * FROM mutes WHERE player_name = ? ORDER BY date DESC LIMIT 1";
         }
 
-        try (Connection conn = getConnection(); 
-             PreparedStatement ps = conn.prepareStatement(query)) {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement(query)) {
             ps.setString(1, input);
             ResultSet rs = ps.executeQuery();
 
@@ -240,19 +262,24 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
             long expiry = rs.getLong("expiry");
             boolean active = rs.getInt("active") == 1;
 
-            if (active && expiry > 0 && System.currentTimeMillis() > expiry) active = false;
+            if (active && expiry > 0 && System.currentTimeMillis() > expiry)
+                active = false;
 
             sender.sendMessage("");
             sender.sendMessage(ChatColor.RED + " " + toSmallCaps("case lookup") + " #" + id);
             sender.sendMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("player") + ": " + ChatColor.WHITE + player);
-            sender.sendMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("offense") + ": " + ChatColor.WHITE + "#" + offense);
+            sender.sendMessage(
+                    ChatColor.DARK_GRAY + " " + toSmallCaps("offense") + ": " + ChatColor.WHITE + "#" + offense);
             sender.sendMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("staff") + ": " + ChatColor.WHITE + staff);
             sender.sendMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("date") + ": " + ChatColor.WHITE + date);
             sender.sendMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("reason") + ": " + ChatColor.WHITE + reason);
-            sender.sendMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("status") + ": " + (active ? ChatColor.RED + toSmallCaps("active") : ChatColor.WHITE + toSmallCaps("resolved")));
+            sender.sendMessage(ChatColor.DARK_GRAY + " " + toSmallCaps("status") + ": "
+                    + (active ? ChatColor.RED + toSmallCaps("active") : ChatColor.WHITE + toSmallCaps("resolved")));
             sender.sendMessage("");
 
-        } catch (SQLException e) { e.printStackTrace(); }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         return true;
     }
 
@@ -262,7 +289,7 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
         String id;
         int attempts = 0;
         do {
-            int num = r.nextInt(1000); 
+            int num = r.nextInt(1000);
             id = String.format("%03d", num);
             attempts++;
         } while (idExists(id) && attempts < 100);
@@ -270,10 +297,13 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
     }
 
     private boolean idExists(String id) {
-        try (Connection conn = getConnection(); PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM mutes WHERE id = ?")) {
+        try (Connection conn = getConnection();
+                PreparedStatement ps = conn.prepareStatement("SELECT 1 FROM mutes WHERE id = ?")) {
             ps.setString(1, id);
             return ps.executeQuery().next();
-        } catch (SQLException e) { return false; }
+        } catch (SQLException e) {
+            return false;
+        }
     }
 
     // --- CHAT BLOCKER ---
@@ -284,22 +314,27 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
             long expiry = activeMuteCache.get(uuid);
             if (expiry > 0 && System.currentTimeMillis() > expiry) {
                 activeMuteCache.remove(uuid);
-                Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-                    try (Connection conn = getConnection(); 
-                         PreparedStatement ps = conn.prepareStatement("UPDATE mutes SET active = 0 WHERE uuid = ? AND active = 1")) {
+                ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskAsynchronously(() -> {
+                    try (Connection conn = getConnection();
+                            PreparedStatement ps = conn
+                                    .prepareStatement("UPDATE mutes SET active = 0 WHERE uuid = ? AND active = 1")) {
                         ps.setString(1, uuid.toString());
                         ps.executeUpdate();
-                    } catch (SQLException ex) { ex.printStackTrace(); }
+                    } catch (SQLException ex) {
+                        ex.printStackTrace();
+                    }
                 });
                 return;
             }
             e.setCancelled(true);
             e.getRecipients().clear();
             e.setMessage("");
-            String timeRemaining = (expiry == 0) ? toSmallCaps("permanent") : formatDuration(expiry - System.currentTimeMillis());
-            Bukkit.getScheduler().runTask(plugin, () -> {
+            String timeRemaining = (expiry == 0) ? toSmallCaps("permanent")
+                    : formatDuration(expiry - System.currentTimeMillis());
+            ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTask(() -> {
                 e.getPlayer().sendMessage(ChatColor.RED + toSmallCaps("you are muted"));
-                e.getPlayer().sendMessage(ChatColor.DARK_GRAY + toSmallCaps("remaining") + ": " + ChatColor.WHITE + timeRemaining);
+                e.getPlayer().sendMessage(
+                        ChatColor.DARK_GRAY + toSmallCaps("remaining") + ": " + ChatColor.WHITE + timeRemaining);
             });
         }
     }
@@ -307,28 +342,35 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
     // --- BLOCK COMMAND BYPASS ---
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onCommandPreprocess(PlayerCommandPreprocessEvent e) {
-        if (!(e.getPlayer() instanceof Player)) return;
+        if (!(e.getPlayer() instanceof Player))
+            return;
         Player player = e.getPlayer();
         UUID uuid = player.getUniqueId();
 
-        if (!activeMuteCache.containsKey(uuid)) return;
+        if (!activeMuteCache.containsKey(uuid))
+            return;
 
         long expiry = activeMuteCache.get(uuid);
         if (expiry > 0 && System.currentTimeMillis() > expiry) {
             activeMuteCache.remove(uuid);
-            Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskAsynchronously(() -> {
                 try (Connection conn = getConnection();
-                     PreparedStatement ps = conn.prepareStatement("UPDATE mutes SET active = 0 WHERE uuid = ? AND active = 1")) {
+                        PreparedStatement ps = conn
+                                .prepareStatement("UPDATE mutes SET active = 0 WHERE uuid = ? AND active = 1")) {
                     ps.setString(1, uuid.toString());
                     ps.executeUpdate();
-                } catch (SQLException ex) { ex.printStackTrace(); }
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
             });
             return;
         }
 
         String msg = e.getMessage();
-        if (msg == null || msg.length() == 0) return;
-        if (msg.charAt(0) == '/') msg = msg.substring(1);
+        if (msg == null || msg.length() == 0)
+            return;
+        if (msg.charAt(0) == '/')
+            msg = msg.substring(1);
         String cmd = msg.split(" ", 2)[0].toLowerCase(Locale.ROOT);
 
         // Commands that should be blocked for muted players
@@ -341,8 +383,10 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
             case "team":
                 e.setCancelled(true);
                 player.sendMessage(ChatColor.RED + toSmallCaps("you are muted"));
-                String timeRemaining = (expiry == 0) ? toSmallCaps("permanent") : formatDuration(expiry - System.currentTimeMillis());
-                player.sendMessage(ChatColor.DARK_GRAY + toSmallCaps("remaining") + ": " + ChatColor.WHITE + timeRemaining);
+                String timeRemaining = (expiry == 0) ? toSmallCaps("permanent")
+                        : formatDuration(expiry - System.currentTimeMillis());
+                player.sendMessage(
+                        ChatColor.DARK_GRAY + toSmallCaps("remaining") + ": " + ChatColor.WHITE + timeRemaining);
                 break;
             default:
                 // allow other commands
@@ -357,8 +401,9 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
         List<String> suggestions = new ArrayList<>();
 
         if (cmd.getName().equalsIgnoreCase("mute")) {
-            if (!sender.hasPermission("emporium.admin.mute")) return Collections.emptyList();
-            
+            if (!sender.hasPermission("emporium.admin.mute"))
+                return Collections.emptyList();
+
             if (args.length == 1) {
                 // Shows online players to mute
                 for (Player p : Bukkit.getOnlinePlayers()) {
@@ -367,29 +412,32 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
                     }
                 }
                 StringUtil.copyPartialMatches(args[0], suggestions, completions);
-            } 
-            else if (args.length == 2) {
+            } else if (args.length == 2) {
                 // Shows reasons from config
-                List<String> reasons = (muteConfig != null) ? muteConfig.getStringList("mute-reasons") : plugin.getConfig().getStringList("mute-reasons");
-                if (reasons != null) suggestions.addAll(reasons);
+                List<String> reasons = (muteConfig != null) ? muteConfig.getStringList("mute-reasons")
+                        : plugin.getConfig().getStringList("mute-reasons");
+                if (reasons != null)
+                    suggestions.addAll(reasons);
                 StringUtil.copyPartialMatches(args[1], suggestions, completions);
             }
-        } 
-        else if (cmd.getName().equalsIgnoreCase("unmute")) {
-            if (!sender.hasPermission("emporium.admin.unmute")) return Collections.emptyList();
-            
+        } else if (cmd.getName().equalsIgnoreCase("unmute")) {
+            if (!sender.hasPermission("emporium.admin.unmute"))
+                return Collections.emptyList();
+
             if (args.length == 1) {
                 // Show ONLY muted players
                 for (UUID uuid : activeMuteCache.keySet()) {
                     Player p = Bukkit.getPlayer(uuid);
-                    if (p != null) suggestions.add(p.getName());
-                    else suggestions.add(Bukkit.getOfflinePlayer(uuid).getName());
+                    if (p != null)
+                        suggestions.add(p.getName());
+                    else
+                        suggestions.add(Bukkit.getOfflinePlayer(uuid).getName());
                 }
                 StringUtil.copyPartialMatches(args[0], suggestions, completions);
             }
-        }
-        else if (cmd.getName().equalsIgnoreCase("checkmute")) {
-            if (!sender.hasPermission("emporium.admin.checkmute")) return Collections.emptyList();
+        } else if (cmd.getName().equalsIgnoreCase("checkmute")) {
+            if (!sender.hasPermission("emporium.admin.checkmute"))
+                return Collections.emptyList();
 
             if (args.length == 1) {
                 // Suggest online players for quick lookup
@@ -413,13 +461,17 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
                 for (String key : muteConfig.getConfigurationSection("mute-offenses").getKeys(false)) {
                     try {
                         int keyInt = Integer.parseInt(key);
-                        if (keyInt > maxKey) maxKey = keyInt;
-                    } catch (NumberFormatException ignored) {}
+                        if (keyInt > maxKey)
+                            maxKey = keyInt;
+                    } catch (NumberFormatException ignored) {
+                    }
                 }
             }
-            if (maxKey > 0 && muteConfig != null) timeString = muteConfig.getString("mute-offenses." + maxKey);
+            if (maxKey > 0 && muteConfig != null)
+                timeString = muteConfig.getString("mute-offenses." + maxKey);
         }
-        if (timeString == null || timeString.equalsIgnoreCase("permanent")) return 0;
+        if (timeString == null || timeString.equalsIgnoreCase("permanent"))
+            return 0;
         return parseDuration(timeString);
     }
 
@@ -430,28 +482,35 @@ public class MuteCommand implements CommandExecutor, Listener, TabCompleter {
             int value = Integer.parseInt(matcher.group(1));
             String unit = matcher.group(2);
             switch (unit) {
-                case "m": return value * 60 * 1000L;
-                case "h": return value * 60 * 60 * 1000L;
-                case "d": return value * 24 * 60 * 60 * 1000L;
+                case "m":
+                    return value * 60 * 1000L;
+                case "h":
+                    return value * 60 * 60 * 1000L;
+                case "d":
+                    return value * 24 * 60 * 60 * 1000L;
             }
         }
         return 0;
     }
 
     private String formatDuration(long millis) {
-        if (millis <= 0) return toSmallCaps("expired");
+        if (millis <= 0)
+            return toSmallCaps("expired");
         long seconds = millis / 1000;
         long minutes = seconds / 60;
         long hours = minutes / 60;
         long days = hours / 24;
-        if (days > 0) return days + "d " + (hours % 24) + "h";
-        if (hours > 0) return hours + "h " + (minutes % 60) + "m";
+        if (days > 0)
+            return days + "d " + (hours % 24) + "h";
+        if (hours > 0)
+            return hours + "h " + (minutes % 60) + "m";
         return minutes + "m " + (seconds % 60) + "s";
     }
-    
+
     private String getReason(String[] args, int start) {
         StringBuilder sb = new StringBuilder();
-        for (int i = start; i < args.length; i++) sb.append(args[i]).append(" ");
+        for (int i = start; i < args.length; i++)
+            sb.append(args[i]).append(" ");
         return sb.toString().trim();
     }
 }

@@ -44,7 +44,7 @@ public class ChatListener implements Listener {
         final String finalMessage = message;
         final Player sender = player;
 
-        Bukkit.getScheduler().runTask(plugin, () -> {
+        plugin.getSchedulerAdapter().runTask(() -> {
             // Create hover-enabled components
             net.md_5.bungee.api.chat.BaseComponent[] components = formatter.formatWithHover(sender, finalMessage);
 

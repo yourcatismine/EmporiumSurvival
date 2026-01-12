@@ -129,10 +129,12 @@ public class RedstoneManager implements Listener, CommandExecutor {
         }
 
         // Start the monitoring task (Runs every 1 second / 20 ticks)
-        Bukkit.getScheduler().runTaskTimer(plugin, this::checkThresholds, 20L, 20L);
+        ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskTimer(this::checkThresholds, 20L,
+                20L);
 
         // Start live GUI update task (Runs every 1 second / 20 ticks)
-        Bukkit.getScheduler().runTaskTimer(plugin, this::updateLiveGUI, 20L, 20L);
+        ((com.emporium.survival.EmporiumSurvival) plugin).getSchedulerAdapter().runTaskTimer(this::updateLiveGUI, 20L,
+                20L);
 
         // plugin.getLogger().info("RedstoneManager has been enabled!");
     }
