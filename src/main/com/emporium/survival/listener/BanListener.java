@@ -19,7 +19,7 @@ public class BanListener implements Listener {
         this.plugin = plugin;
     }
 
-    @EventHandler
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGHEST)
     public void onLogin(AsyncPlayerPreLoginEvent event) {
         UUID uuid = event.getUniqueId();
 
@@ -28,6 +28,8 @@ public class BanListener implements Listener {
 
             if (info != null) {
                 event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, formatBanMessage(info));
+            } else {
+                event.disallow(AsyncPlayerPreLoginEvent.Result.KICK_BANNED, "You are banned.");
             }
         }
     }

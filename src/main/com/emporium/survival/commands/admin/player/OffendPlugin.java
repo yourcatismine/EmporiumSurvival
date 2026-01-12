@@ -24,6 +24,12 @@ import java.util.Date;
 import java.util.List;
 import java.util.Random;
 import java.util.UUID;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
 
 public class OffendPlugin implements CommandExecutor, TabCompleter {
 
@@ -285,7 +291,14 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             sender.sendMessage(ChatColor.GRAY + "Looking up player '" + targetName + "'...");
             plugin.getSchedulerAdapter().runTaskAsynchronously(() -> {
                 try {
-                    OfflinePlayer target = Bukkit.getOfflinePlayer(targetName);
+                    OfflinePlayer target = resolveOfflinePlayer(targetName);
+
+                    if (target == null) {
+                        sender.sendMessage(
+                                ChatColor.RED + "Player '" + targetName + "' does not exist (Mojang lookup failed).");
+                        return;
+                    }
+
                     if (!target.hasPlayedBefore() && !target.isOnline()) {
                         sender.sendMessage(
                                 ChatColor.YELLOW + "Warning: " + targetName + " has never played on this server.");
@@ -452,7 +465,8 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
 
             // 4. Wipe Sell History (SellHistoryCommand)
             try {
-                File sellFile = new File("src/main/resources/economy/sell/" + target.getUniqueId() + "-history.db");
+                File sellFile = new File(plugin.getDataFolder(),
+                        "economy/sell/" + target.getUniqueId() + "-history.db");
                 if (sellFile.exists()) {
                     sellFile.delete();
                 }
@@ -557,5 +571,50 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                 plugin.getLogger().warning("System Ban: " + target.getName() + " for " + reason);
             });
         });
+    }
+
+    private OfflinePlayer resolveOfflinePlayer(String name) {
+        // Skip checking online players here as it's unsafe async and we already checked
+        // sync
+
+        // Try to fetch UUID from Mojang to avoid console spam for invalid names
+        UUID uuid = fetchUUID(name);
+        if (uuid != null) {
+            return Bukkit.getOfflinePlayer(uuid);
+        }
+        return null;
+    }
+
+    private UUID fetchUUID(String name) {
+        try {
+            URL url = new URL("https://api.mojang.com/users/profiles/minecraft/" + name);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(5000);
+
+            if (conn.getResponseCode() == 200) {
+                BufferedReader in = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                StringBuilder response = new StringBuilder();
+                String line;
+                while ((line = in.readLine()) != null)
+                    response.append(line);
+                in.close();
+
+                // Use simple parsing to work across versions (JsonParser construction vs
+                // static)
+                // Assuming newer Gson in 1.21
+                JsonObject json = JsonParser.parseString(response.toString()).getAsJsonObject();
+                String id = json.get("id").getAsString();
+                // Add dashes to UUID string: 8-4-4-4-12
+                String uuidStr = id.replaceFirst(
+                        "(\\p{XDigit}{8})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}{4})(\\p{XDigit}+)",
+                        "$1-$2-$3-$4-$5");
+                return UUID.fromString(uuidStr);
+            }
+        } catch (Throwable ignored) {
+            // Ignore errors (connection, parsing), return null implies not found
+        }
+        return null;
     }
 }

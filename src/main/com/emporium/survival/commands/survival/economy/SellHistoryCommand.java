@@ -124,7 +124,10 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
     private List<AggEntry> loadAggregatedHistory(UUID uid) {
         List<AggEntry> out = new ArrayList<>();
         try {
-            File f = new File("src/main/resources/economy/sell/" + uid.toString() + "-history.db");
+            File histDir = new File(plugin.getDataFolder(), "economy/sell");
+            if (!histDir.exists())
+                return out;
+            File f = new File(histDir, uid.toString() + "-history.db");
             if (!f.exists())
                 return out;
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);
@@ -270,7 +273,12 @@ public class SellHistoryCommand implements CommandExecutor, Listener {
     public static double getTotalSold(UUID uid) {
         double total = 0.0;
         try {
-            File f = new File("src/main/resources/economy/sell/" + uid.toString() + "-history.db");
+            File dataFolder = new File("plugins/EmporiumSurvival"); // Fallback if no instance
+            org.bukkit.plugin.Plugin p = Bukkit.getPluginManager().getPlugin("EmporiumSurvival");
+            if (p != null)
+                dataFolder = p.getDataFolder();
+
+            File f = new File(dataFolder, "economy/sell/" + uid.toString() + "-history.db");
             if (!f.exists())
                 return 0.0;
             YamlConfiguration cfg = YamlConfiguration.loadConfiguration(f);

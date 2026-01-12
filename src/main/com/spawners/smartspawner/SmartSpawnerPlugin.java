@@ -854,6 +854,48 @@ public class SmartSpawnerPlugin implements Listener, CommandExecutor, TabComplet
                 return;
             }
 
+            // Record sold items into per-player history (save to
+            // plugin/economy/sell/{uuid}-history.db)
+            try {
+                File histDir = new File(plugin.getDataFolder(), "economy/sell");
+                if (!histDir.exists())
+                    histDir.mkdirs();
+                File hf = new File(histDir, player.getUniqueId().toString() + "-history.db");
+                YamlConfiguration hcfg = YamlConfiguration.loadConfiguration(hf);
+                List<?> existing = hcfg.getMapList("history");
+                List<Map<String, Object>> hist = new ArrayList<>();
+                if (existing != null) {
+                    for (Object o : existing) {
+                        if (!(o instanceof Map))
+                            continue;
+                        Map<?, ?> m = (Map<?, ?>) o;
+                        Map<String, Object> copy = new HashMap<>();
+                        for (Map.Entry<?, ?> e : m.entrySet()) {
+                            if (e.getKey() != null)
+                                copy.put(e.getKey().toString(), e.getValue());
+                        }
+                        hist.add(copy);
+                    }
+                }
+                // Add new entries from lootToSell
+                for (Map.Entry<Material, Integer> entry : lootToSell.entrySet()) {
+                    Material mat = entry.getKey();
+                    int count = entry.getValue();
+                    if (isSellable(mat)) {
+                        double price = getSellPrice(mat);
+                        Map<String, Object> newEntry = new HashMap<>();
+                        newEntry.put("item", mat.name());
+                        newEntry.put("amount", count);
+                        newEntry.put("total", price * count);
+                        newEntry.put("when", System.currentTimeMillis());
+                        hist.add(newEntry);
+                    }
+                }
+                hcfg.set("history", hist);
+                hcfg.save(hf);
+            } catch (Throwable ignored) {
+            }
+
             // Clear the spawner loot by resetting timer
             if (block.getState() instanceof CreatureSpawner) {
                 CreatureSpawner cs = (CreatureSpawner) block.getState();

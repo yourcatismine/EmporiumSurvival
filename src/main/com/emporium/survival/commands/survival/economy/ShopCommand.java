@@ -685,7 +685,8 @@ public class ShopCommand implements CommandExecutor, Listener {
         } else if (session.spawnerType != null) {
             // It's a spawner - execute spawner command
             String cmd = "spawner give " + player.getName() + " " + session.spawnerType + " 1";
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd);
+            // Dispatch command on global scheduler (required for console commands on Folia)
+            plugin.getSchedulerAdapter().runTask(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), cmd));
         } else {
             player.sendMessage(ChatColor.RED + "Error: Item type not recognized!");
             // Refund shards

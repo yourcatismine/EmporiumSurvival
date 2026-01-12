@@ -11,7 +11,6 @@ import java.util.UUID;
 public class DatabaseManager {
 
     private final String url;
-    private Connection connection;
 
     public DatabaseManager(EmporiumSurvival plugin) {
         File offendDir = new File(plugin.getDataFolder(), "offend");
@@ -64,10 +63,7 @@ public class DatabaseManager {
     }
 
     public Connection getConnection() throws SQLException {
-        if (connection == null || connection.isClosed()) {
-            connection = DriverManager.getConnection(url);
-        }
-        return connection;
+        return DriverManager.getConnection(url);
     }
 
     // --- Ban Operations ---
@@ -127,18 +123,16 @@ public class DatabaseManager {
             pstmt.setString(1, uuid.toString());
             ResultSet rs = pstmt.executeQuery();
             if (rs.next()) {
-                if (rs.next()) {
-                    return new BanInfo(
-                            rs.getString("uuid"),
-                            rs.getString("ban_id"),
-                            rs.getString("player_name"),
-                            rs.getString("reason_key"),
-                            rs.getString("display_reason"),
-                            rs.getInt("offense_count"),
-                            rs.getLong("banned_on"),
-                            rs.getLong("expires_at"),
-                            rs.getString("banned_by"));
-                }
+                return new BanInfo(
+                        rs.getString("uuid"),
+                        rs.getString("ban_id"),
+                        rs.getString("player_name"),
+                        rs.getString("reason_key"),
+                        rs.getString("display_reason"),
+                        rs.getInt("offense_count"),
+                        rs.getLong("banned_on"),
+                        rs.getLong("expires_at"),
+                        rs.getString("banned_by"));
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -152,18 +146,16 @@ public class DatabaseManager {
             pstmt.setString(1, banId);
             ResultSet rs = pstmt.executeQuery();
             if (rs.next()) {
-                if (rs.next()) {
-                    return new BanInfo(
-                            rs.getString("uuid"),
-                            rs.getString("ban_id"),
-                            rs.getString("player_name"),
-                            rs.getString("reason_key"),
-                            rs.getString("display_reason"),
-                            rs.getInt("offense_count"),
-                            rs.getLong("banned_on"),
-                            rs.getLong("expires_at"),
-                            rs.getString("banned_by"));
-                }
+                return new BanInfo(
+                        rs.getString("uuid"),
+                        rs.getString("ban_id"),
+                        rs.getString("player_name"),
+                        rs.getString("reason_key"),
+                        rs.getString("display_reason"),
+                        rs.getInt("offense_count"),
+                        rs.getLong("banned_on"),
+                        rs.getLong("expires_at"),
+                        rs.getString("banned_by"));
             }
         } catch (SQLException e) {
             e.printStackTrace();
