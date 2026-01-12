@@ -976,6 +976,16 @@ public class EmporiumSurvival extends JavaPlugin {
         }
 
         getLogger().info("EmporiumSurvival configs reloaded successfully!");
+
+        // Reload Security Config
+        try {
+            if (survivalDefense != null) {
+                survivalDefense.reloadConfig();
+                getLogger().info("Reloaded security config");
+            }
+        } catch (Throwable e) {
+            getLogger().warning("Failed to reload security config: " + e.getMessage());
+        }
     }
 
     private void shutdownTimedEvents() {

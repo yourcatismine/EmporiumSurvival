@@ -95,6 +95,10 @@ public class SurvivalDefense implements Listener {
         maxPotionDuration = securityConfig.getInt("security.limits.max-potion-duration", 12000);
     }
 
+    public void reloadConfig() {
+        loadSecurityConfig();
+    }
+
     // =========================================================================
     // SECURITY SCANNER (OP/CREATIVE)
     // =========================================================================
