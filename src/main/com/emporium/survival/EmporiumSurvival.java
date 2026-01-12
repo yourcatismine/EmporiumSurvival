@@ -1044,6 +1044,10 @@ public class EmporiumSurvival extends JavaPlugin {
         return this.teleportManager;
     }
 
+    public com.emporium.survival.manager.AuctionManager getAuctionManager() {
+        return this.auctionManager;
+    }
+
     // Normalize configured key names by stripping a trailing " Key" if present.
     public String normalizeKeyName(String s) {
         if (s == null)

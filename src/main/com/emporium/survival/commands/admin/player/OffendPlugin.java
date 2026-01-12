@@ -60,8 +60,9 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             plugin.getDataFolder().mkdirs();
 
         File offendDir = new File(plugin.getDataFolder(), "offend");
-        if (!offendDir.exists())
+        if (!offendDir.exists()) {
             offendDir.mkdirs();
+        }
 
         File configFile = new File(offendDir, "config.yml");
         if (!configFile.exists()) {
@@ -72,6 +73,27 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             }
         }
         offendConfig = YamlConfiguration.loadConfiguration(configFile);
+
+        // Validation: Check if it has the "reasons" section which is unique to
+        // offend/config.yml
+        if (!offendConfig.contains("reasons")) {
+            plugin.getLogger().warning("Offend config appears invalid (missing 'reasons'). Regenerating...");
+
+            // Backup bad config
+            File backup = new File(offendDir, "config_bad_" + System.currentTimeMillis() + ".yml");
+            if (configFile.renameTo(backup)) {
+                plugin.getLogger().info("Backed up invalid config to " + backup.getName());
+            }
+
+            // Force regenerate
+            try {
+                plugin.saveResource("offend/config.yml", true);
+                offendConfig = YamlConfiguration.loadConfiguration(configFile);
+                plugin.getLogger().info("Regenerated offend config successfully.");
+            } catch (Exception e) {
+                plugin.getLogger().severe("Failed to regenerate offend config: " + e.getMessage());
+            }
+        }
     }
 
     public FileConfiguration getOffendConfig() {
@@ -293,6 +315,67 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
 
     private void wipePlayerData(OfflinePlayer target) {
         try {
+            // 1. Wipe Economy (Money)
+            try {
+                net.milkbowl.vault.economy.Economy econ = plugin.getServer().getServicesManager()
+                        .getRegistration(net.milkbowl.vault.economy.Economy.class).getProvider();
+                if (econ != null && econ.hasAccount(target)) {
+                    econ.withdrawPlayer(target, econ.getBalance(target));
+                }
+            } catch (Throwable ignored) {
+            }
+
+            // 2. Wipe Shards & Custom PlayerData
+            try {
+                com.emporium.survival.manager.PlayerData pd = plugin.getPlayerDataManager().get(target.getUniqueId());
+                if (pd != null) {
+                    pd.setShards(0);
+                    pd.setShopSpent(0);
+                    pd.getAllKeys().clear(); // Wipe all keys
+                    plugin.getPlayerDataManager().savePlayer(target.getUniqueId());
+                }
+            } catch (Throwable ignored) {
+            }
+
+            // 3. Wipe Auctions
+            try {
+                com.emporium.survival.manager.AuctionManager am = plugin.getAuctionManager();
+                if (am != null) {
+                    // Remove from global list
+                    List<com.emporium.survival.manager.AuctionItem> toRemove = new ArrayList<>();
+                    for (com.emporium.survival.manager.AuctionItem item : am.getAllAuctions()) {
+                        if (item.getOwnerUUID().equals(target.getUniqueId())) {
+                            toRemove.add(item);
+                        }
+                    }
+                    for (com.emporium.survival.manager.AuctionItem item : toRemove) {
+                        am.removeAuction(item);
+                    }
+
+                    // Remove from player's personal auction DB (requires a dummy item to match
+                    // owner, or iteration?
+                    // Actually AuctionManager doesn't expose a "wipe all for player" easily without
+                    // iterating.
+                    // But we can delete the player's auction DB file directly!
+                    File playerAuctionFile = new File(plugin.getDataFolder(),
+                            "resources/economy/auction/players/" + target.getUniqueId() + "-auction.db");
+                    if (playerAuctionFile.exists()) {
+                        playerAuctionFile.delete();
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+
+            // 4. Wipe Sell History (SellHistoryCommand)
+            try {
+                File sellFile = new File("src/main/resources/economy/sell/" + target.getUniqueId() + "-history.db");
+                if (sellFile.exists()) {
+                    sellFile.delete();
+                }
+            } catch (Throwable ignored) {
+            }
+
+            // 5. Wipe Vanilla Data (Inventory, EnderChest, Stats)
             if (target.isOnline()) {
                 Player p = (Player) target;
                 p.getInventory().clear();
@@ -300,7 +383,37 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                 p.setExp(0);
                 p.setLevel(0);
                 p.setHealth(0);
+
+                // Reset General Stats
+                try {
+                    p.setStatistic(org.bukkit.Statistic.PLAY_ONE_MINUTE, 0);
+                    p.setStatistic(org.bukkit.Statistic.PLAYER_KILLS, 0);
+                    p.setStatistic(org.bukkit.Statistic.DEATHS, 0);
+                    p.setStatistic(org.bukkit.Statistic.MOB_KILLS, 0);
+                } catch (Throwable ignored) {
+                }
+
+                // Reset Block Stats (Placed/Broken)
+                for (org.bukkit.Material m : org.bukkit.Material.values()) {
+                    try {
+                        if (m.isBlock()) {
+                            try {
+                                p.setStatistic(org.bukkit.Statistic.MINE_BLOCK, m, 0);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        if (m.isItem()) {
+                            try {
+                                p.setStatistic(org.bukkit.Statistic.USE_ITEM, m, 0);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
             } else {
+                // Delete player.dat file for offline players (wipes inv, echest, stats,
+                // location)
                 File worldFolder = Bukkit.getWorlds().get(0).getWorldFolder();
                 File playerData = new File(worldFolder, "playerdata/" + target.getUniqueId() + ".dat");
                 if (playerData.exists())
@@ -347,11 +460,11 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
                     expiresAt,
                     source); // Banned By
 
-            // Wipe player data
-            wipePlayerData(target);
-
-            // Kick player
+            // Kick player & Wipe Data (Sync)
             Bukkit.getScheduler().runTask(plugin, () -> {
+                // Wipe player data on main thread
+                wipePlayerData(target);
+
                 if (target.isOnline()) {
                     String kickMsg = ChatColor.translateAlternateColorCodes('&',
                             "&cYou have been banned.\n&fReason: " + reason);
