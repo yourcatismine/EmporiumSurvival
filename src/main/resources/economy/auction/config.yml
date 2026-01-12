@@ -2,7 +2,6 @@
 ignore-blocks:
   - BARRIER
   - BEDROCK
-  - TEST_BLOCK
   - COMMAND_BLOCK
   - STRUCTURE_BLOCK
   - JIGSAW

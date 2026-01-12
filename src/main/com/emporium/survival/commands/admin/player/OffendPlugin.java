@@ -66,12 +66,9 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
         File configFile = new File(offendDir, "config.yml");
         if (!configFile.exists()) {
             try {
-                plugin.saveResource("config.yml", true);
-                File rootConfig = new File(plugin.getDataFolder(), "config.yml");
-                File targetConfig = new File(offendDir, "config.yml");
-                if (rootConfig.exists() && !targetConfig.exists())
-                    rootConfig.renameTo(targetConfig);
-            } catch (Exception ignored) {
+                plugin.saveResource("offend/config.yml", false);
+            } catch (Exception e) {
+                plugin.getLogger().warning("Could not save default offend config: " + e.getMessage());
             }
         }
         offendConfig = YamlConfiguration.loadConfiguration(configFile);
@@ -311,5 +308,57 @@ public class OffendPlugin implements CommandExecutor, TabCompleter {
             }
         } catch (Exception ignored) {
         }
+    }
+
+    public void systemBan(OfflinePlayer target, String reason, String source) {
+        Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+            // Check if player is already permanently banned
+            if (dbManager.isBanned(target.getUniqueId())) {
+                DatabaseManager.BanInfo existingBan = dbManager.getBanInfo(target.getUniqueId());
+                if (existingBan != null && existingBan.expire == -1) {
+                    // Player is already permanently banned, just kick them if online
+                    Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (target.isOnline()) {
+                            String kickMsg = ChatColor.translateAlternateColorCodes('&',
+                                    "&cYou have been banned.\n&fReason: " + existingBan.reason);
+                            ((Player) target).kickPlayer(kickMsg);
+                        }
+                        plugin.getLogger().info(
+                                "Player " + target.getName() + " tried to join but is already permanently banned.");
+                    });
+                    return; // Don't add another ban entry
+                }
+            }
+
+            String banId = String.valueOf(new Random().nextInt(900) + 100);
+
+            // Permanent ban for system detected exploits
+            long expiresAt = -1;
+            int offenseCount = 0; // System bans don't have offense counts
+
+            // Log to DB
+            dbManager.addBan(target.getUniqueId(),
+                    target.getName(),
+                    banId,
+                    "EXPLOIT", // Internal key
+                    reason, // Display reason (the custom one we pass)
+                    offenseCount,
+                    System.currentTimeMillis(),
+                    expiresAt,
+                    source); // Banned By
+
+            // Wipe player data
+            wipePlayerData(target);
+
+            // Kick player
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                if (target.isOnline()) {
+                    String kickMsg = ChatColor.translateAlternateColorCodes('&',
+                            "&cYou have been banned.\n&fReason: " + reason);
+                    ((Player) target).kickPlayer(kickMsg);
+                }
+                plugin.getLogger().warning("System Ban: " + target.getName() + " for " + reason);
+            });
+        });
     }
 }

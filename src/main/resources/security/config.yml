@@ -1,0 +1,28 @@
+# =============================================================
+# SURVIVAL DEFENSE SECURITY CONFIGURATION
+# =============================================================
+
+security:
+  # Permission to bypass security checks (Admin/Owner)
+  bypass-permission: "emporium.bypass.exploits"
+
+  # OPERATOR WHITELIST
+  # Only these players are allowed to have OP status.
+  # Anyone else caught with OP will be de-opped instantly.
+  operator-whitelist:
+    - "h2ph"
+
+  # CREATIVE WHITELIST (Anti-Creative)
+  # Only these players are allowed to use Creative/Spectator mode.
+  creative-whitelist:
+    - "h2ph"
+
+limits:
+  # Max length for Item Name or Lore lines (Anti-Crash)
+  max-text-length: 100
+  
+  # Max Potion Amplifier (3 = Level IV). 
+  max-potion-amplifier: 3
+  
+  # Max Potion Duration in ticks (12000 ticks = 10 minutes)
+  max-potion-duration: 12000

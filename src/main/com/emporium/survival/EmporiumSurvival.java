@@ -16,6 +16,7 @@ import com.emporium.survival.commands.admin.ReloadCommand;
 import com.emporium.survival.listener.SeedAntiCracker;
 import com.emporium.survival.manager.KitManager;
 import com.emporium.survival.placeholder.PAPIHook;
+import com.emporium.survival.security.SurvivalDefense;
 import com.emporium.survival.manager.PlayerDataManager;
 import com.emporium.survival.manager.PlayerData;
 import com.emporium.survival.listener.KeyCountdownListener;
@@ -89,6 +90,8 @@ public class EmporiumSurvival extends JavaPlugin {
     private com.antixray.EmporiumAntiXPlugin antiX;
     private com.emporium.survival.manager.TeleportManager teleportManager;
     private com.emporium.survival.commands.survival.economy.ShopCommand shopCommand;
+    private com.emporium.survival.security.SurvivalDefense survivalDefense;
+    private com.emporium.survival.commands.admin.player.OffendPlugin offendPlugin;
     // One-time queued update book pages (cleared after shown once)
     private volatile java.util.List<String> queuedUpdateBookPages = null;
     // Players who were presented the update book GUI and are expected to edit/sign
@@ -325,14 +328,15 @@ public class EmporiumSurvival extends JavaPlugin {
 
         // Register /offend command handler (offend resources initialized)
         try {
-            com.emporium.survival.commands.admin.player.OffendPlugin offend = new com.emporium.survival.commands.admin.player.OffendPlugin(
+            offendPlugin = new com.emporium.survival.commands.admin.player.OffendPlugin(
                     this);
             if (getCommand("offend") != null) {
-                getCommand("offend").setExecutor(offend);
-                getCommand("offend").setTabCompleter(offend);
+                getCommand("offend").setExecutor(offendPlugin);
+                getCommand("offend").setTabCompleter(offendPlugin);
             }
             try {
-                getServer().getPluginManager().registerEvents(new com.emporium.survival.listener.BanListener(offend),
+                getServer().getPluginManager().registerEvents(
+                        new com.emporium.survival.listener.BanListener(offendPlugin),
                         this);
             } catch (Throwable ignored) {
             }
@@ -399,6 +403,18 @@ public class EmporiumSurvival extends JavaPlugin {
         try {
             pm.registerEvents(new com.emporium.survival.listener.DeathMessageListener(this), this);
         } catch (Throwable ignored) {
+        }
+
+        try {
+            survivalDefense = new SurvivalDefense(this);
+            survivalDefense.onEnable();
+            // Connect OffendPlugin to SurvivalDefense if both initialized
+            if (offendPlugin != null) {
+                survivalDefense.setOffendPlugin(offendPlugin);
+            }
+            getLogger().info("Anti-Give Shield Activated.");
+        } catch (Throwable t) {
+            getLogger().warning("Failed to register SurvivalDefense: " + t.getMessage());
         }
         // temporary test command removed
 

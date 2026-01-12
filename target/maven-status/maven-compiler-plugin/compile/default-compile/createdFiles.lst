@@ -89,6 +89,7 @@ com\emporium\survival\commands\auction\AuctionCommand$PendingPurchase.class
 com\emporium\survival\commands\premium\milk_plus_rank\flyCommand$1.class
 com\emporium\survival\commands\DuelCommand$3.class
 com\emporium\survival\commands\auction\AuctionCommand$FilterType.class
+com\emporium\survival\security\SurvivalDefense$1.class
 com\emporium\survival\manager\DatabaseManager$BanInfo.class
 com\emporium\survival\mathematics\MathematicsQuestions$2.class
 com\emporium\survival\mathematics\MathematicsAdminCommand$RewardsHolder.class
@@ -125,6 +126,7 @@ com\emporium\survival\commands\survival\economy\SellCommand.class
 com\emporium\survival\manager\TeleportManager.class
 com\lunarclient\apollo\module\richpresence\ServerRichPresence.class
 com\emporium\survival\commands\premium\milk_plus_rank\flyCommand.class
+com\emporium\survival\security\SurvivalDefense.class
 com\lunarclient\apollo\module\richpresence\ServerRichPresence$Builder.class
 com\emporium\survival\commands\admin\RestoreCommand.class
 com\emporium\survival\listener\DeathMessageListener$1.class
@@ -133,9 +135,11 @@ com\emporium\survival\EmporiumSurvival.class
 com\emporium\survival\events\AmethystListener.class
 com\antixray\EntityPacketListener.class
 com\antixray\PaperOptimizer.class
+com\emporium\survival\security\SurvivalDefense$2.class
 com\emporium\survival\commands\premium\milk_rank\AnvilCommand.class
 com\emporium\survival\manager\KitManager.class
 com\emporium\survival\commands\admin\player\RedstoneLogger$1.class
+com\emporium\survival\security\SurvivalDefense$2$1.class
 com\emporium\survival\commands\admin\server\AmethystCommand.class
 com\lunarclient\apollo\module\richpresence\RichPresence.class
 com\emporium\survival\commands\EmporiumCommand.class
